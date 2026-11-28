@@ -19,3 +19,4 @@ components:
   scaling: true
   modularMonolith: true
   cdcDebezium: true
+  cqrsEventSourcing: true

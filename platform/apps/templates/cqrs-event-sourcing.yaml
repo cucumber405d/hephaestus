@@ -1,6 +1,6 @@
 {{- if .Values.components.cqrsEventSourcing }}
 # 16-cqrs-event-sourcing: Forge's work orders and stock as an event journal with projections (http://es.localtest.me).
-# Needs gateway, cnpg, strimzi and kafka.
+# Needs gateway, cnpg, strimzi and kafka: on in profiles "scaling" and "full".
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:

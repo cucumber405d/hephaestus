@@ -55,4 +55,5 @@ platform/bootstrap.sh scaling
 16-cqrs-event-sourcing/scripts/live.sh                     # заказ → журнал → кузнец live → READY, проекции lag 0
 ```
 
-Через Argo CD — флаг `cqrsEventSourcing` (пока `false`; включается отдельным PR после публикации образов).
+Через Argo CD — профили `scaling` и `full` (флаг `cqrsEventSourcing`), образы `sha-2fd162e` из GHCR:
+`platform/bootstrap.sh scaling`, затем `scripts/live.sh`.
