@@ -95,8 +95,20 @@ sys.exit(0 if all(p["lag"]==0 and p["lastError"]=="" for p in json.load(sys.stdi
     return 1
 }
 # A reconciliation over zero accepted orders proves nothing: it fails too
+# A request accepted last may still be on its way (Ordering's relay -> Kafka -> Forge) when the projections are at
+# the journal's head: a missing work order gets up to RECONCILE_WAIT seconds (60) to arrive; a duplicate never goes
+# away and fails at once.
 reconcile_ok() {
-    scripts/reconcile.sh "$RUN/orders.txt" > "$RUN/reconcile.txt" || { cat "$RUN/reconcile.txt" >&2; return 1; }
+    local waited=0
+    until scripts/reconcile.sh "$RUN/orders.txt" > "$RUN/reconcile.txt"; do
+        if ! grep -q ' duplicated=0' "$RUN/reconcile.txt" || [ "$waited" -ge "${RECONCILE_WAIT:-60}" ]; then
+            cat "$RUN/reconcile.txt" >&2
+            return 1
+        fi
+        sleep 1
+        waited=$((waited + 1))
+    done
+    [ "$waited" -eq 0 ] || echo "      reconciled after ${waited}s (requests still in flight)"
     ! grep -q 'accepted=0 ' "$RUN/reconcile.txt" || { echo "no accepted order to reconcile" >&2; return 1; }
 }
 reconciled() { head -1 "$RUN/reconcile.txt" | tr -d '\r'; }

@@ -20,14 +20,14 @@ configMapGenerator:
     files:
       - schema-init/register-schemas.sh
 
-# Published by CI on main (sha-<7>); set to the merge commit's sha when the platform app is enabled
+# Published by CI on main: sha-<7> of the merge commit 2fd162e (PR #23)
 images:
   - name: ordering
     newName: ghcr.io/cucumber405d/hephaestus/cqrs-es-ordering
-    newTag: latest
+    newTag: sha-2fd162e
   - name: forge-service
     newName: ghcr.io/cucumber405d/hephaestus/cqrs-es-forge-service
-    newTag: latest
+    newTag: sha-2fd162e
   - name: supplier-stub
     newName: ghcr.io/cucumber405d/hephaestus/cqrs-es-supplier-stub
-    newTag: latest
+    newTag: sha-2fd162e

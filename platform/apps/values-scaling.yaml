@@ -1,6 +1,6 @@
-# Only what 12-scaling-operations, 13-modular-monolith and 15-cdc-debezium need (lighter than "full", fits a laptop
-# next to the load and the CI runner): Gateway, CNPG, observability, Kafka, KEDA, metrics-server, the saga of 12, the
-# Workshop of 13 and the CDC flow of 15
+# Only what 12-scaling-operations, 13-modular-monolith, 15-cdc-debezium and 16-cqrs-event-sourcing need (lighter than
+# "full", fits a laptop next to the load and the CI runner): Gateway, CNPG, observability, Kafka, KEDA, metrics-server,
+# the saga of 12, the Workshop of 13, the CDC flow of 15 and the event-sourced Forge of 16
 components:
   argocd: true
   gateway: true
@@ -20,3 +20,5 @@ components:
   modularMonolith: true
   # 15: Ordering -> Forge with the outbox delivered by Debezium (same needs as 13)
   cdcDebezium: true
+  # 16: Forge as an event journal with projections (same needs as 13)
+  cqrsEventSourcing: true

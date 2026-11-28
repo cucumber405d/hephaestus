@@ -75,6 +75,26 @@ window. Стоит обычно в API gateway, балансировщике, CD
 уважать `Retry-After`, client-side rate limiter (например, Resilience4j `RateLimiter`). Рядом: quota (лимит на
 длинный период), load shedding (сброс нагрузки, обычно 503), backpressure (сигнал «медленнее» в потоках).
 
+**Q: Если другой job ещё крутится, это повышает шансы на 429?**
+Да. Лимит считается по IP, а jobs одного workflow (verify, checks, e2e, drills) — отдельные раннеры, и каждый при
+промахе кэша `setup-java` качает всё дерево зависимостей сам. Первый прогон новой ветки — пик: кэш пуст во всех
+jobs сразу. Добавляются чужие сборки на том же пуле IP GitHub. Меньше запросов: `needs` (последовательно, но
+дольше), один job «прогревает» кэш (`dependency:go-offline`) для остальных, общий кэш по хэшу POM.
+
+**Q: Какие готовые решения против 429 есть в Java?**
+- Maven сам (Resolver 1.9.16+): повторы на 429/503 — `aether.connector.http.retryHandler.count` (по умолчанию 3),
+  `...interval` / `...intervalMax`, `...serviceUnavailable=429,503`; в Resolver 2 префикс `aether.transport.http.`.
+  Ставится в `.mvn/maven.config` или `-D…` в CI.
+- Repository manager как прокси Central: Sonatype Nexus, JFrog Artifactory, Reposilite.
+- Повторы в коде (клиент): Spring Framework 7 `@Retryable` / `RetryTemplate` (backoff, jitter) и
+  `@ConcurrencyLimit` (`@EnableResilientMethods`) — без зависимостей; Resilience4j (`Retry`, `RateLimiter`,
+  `CircuitBreaker`, `Bulkhead`); Failsafe (`dev.failsafe`); Spring Retry (предшественник, теперь в ядре).
+- Ограничение у себя (сервер или клиент): Bucket4j (token bucket, в т.ч. распределённый через Redis/Hazelcast),
+  Guava `RateLimiter`, Resilience4j `RateLimiter`; на входе — Spring Cloud Gateway `RequestRateLimiter`, Envoy
+  rate limit.
+Правило клиента: повторять только идемпотентные запросы, exponential backoff + jitter, уважать `Retry-After`,
+ограничить число попыток.
+
 ### Учения (drills)
 
 **Q: Что такое drill?**
