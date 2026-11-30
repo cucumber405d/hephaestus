@@ -45,8 +45,8 @@ public final class FakeSupplier {
                     case "MITHRIL-01" -> 42;
                     default -> 17;
                 };
-                var answer = "<Antwort><Status>" + status + "</Status><Liefermenge>" + (status == 0 ? Math.max(menge - shortBy, 0) : 0)
-                        + "</Liefermenge></Antwort>";
+                var answer = "<Antwort><Status>" + status + "</Status><Liefermenge>"
+                        + (status == 0 ? Math.max(menge - shortBy, 0) : 0) + "</Liefermenge></Antwort>";
                 var bytes = answer.getBytes(StandardCharsets.UTF_8);
                 exchange.getResponseHeaders().add("Content-Type", "application/xml");
                 exchange.sendResponseHeaders(200, bytes.length);
