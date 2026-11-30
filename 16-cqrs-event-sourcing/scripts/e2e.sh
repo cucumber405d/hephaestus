@@ -44,6 +44,8 @@ cleanup() {
     fi
 }
 trap cleanup EXIT
+# under set -e a failing command (a curl -sf inside $(...), say) ends the run: say which one
+trap 'echo "FAIL  line $LINENO: $BASH_COMMAND" >&2' ERR
 mkdir -p "$RUN"
 
 place() {
