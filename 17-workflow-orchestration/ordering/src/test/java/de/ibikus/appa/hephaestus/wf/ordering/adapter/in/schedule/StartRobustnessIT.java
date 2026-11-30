@@ -28,7 +28,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
  * starts what is missing; a duplicate start is rejected by the server and swallowed. Runs on the in-memory Temporal
  * server; without participant workers the workflows simply wait at the payment step.
  */
-@SpringBootTest(properties = {"spring.temporal.test-server.enabled=true", "orders.rescue.enabled=false"})
+@SpringBootTest(properties = {"spring.temporal.test-server.enabled=true", "orders.rescue.enabled=false", "orders.digest.schedule-at-startup=false"})
 @Import(Containers.class)
 class StartRobustnessIT {
 

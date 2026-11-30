@@ -20,6 +20,7 @@ spring:
       - task-queue: ordering
         workflow-classes:
           - de.ibikus.appa.hephaestus.wf.ordering.workflow.OrderWorkflowImpl
+          - de.ibikus.appa.hephaestus.wf.ordering.workflow.DigestWorkflowImpl
         activity-beans:
           - orderingActivities
 
@@ -33,6 +34,10 @@ orders:
     enabled: true
     interval: ${ORDERS_RESCUE_INTERVAL:30s}
     stale-after: 1m
+  digest:
+    # Daily schedule orders-digest: orders waiting for the receipt longer than this
+    older-than: ${ORDERS_DIGEST_OLDER_THAN:3d}
+    schedule-at-startup: true
 
 server:
   port: ${PORT:8080}

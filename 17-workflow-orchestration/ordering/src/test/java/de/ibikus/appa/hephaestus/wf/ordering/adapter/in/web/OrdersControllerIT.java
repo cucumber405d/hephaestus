@@ -28,7 +28,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 /** The REST API on a real database; Temporal is replaced by a mock of the {@link OrderFlows} port. */
-@SpringBootTest(properties = {"spring.temporal.test-server.enabled=true", "orders.rescue.enabled=false"})
+@SpringBootTest(properties = {"spring.temporal.test-server.enabled=true", "orders.rescue.enabled=false", "orders.digest.schedule-at-startup=false"})
 @AutoConfigureMockMvc
 @Import(Containers.class)
 class OrdersControllerIT {
