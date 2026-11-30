@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>de.ibikus.appa.hephaestus</groupId>
+        <artifactId>hephaestus-parent</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
+
+    <artifactId>workflow-orchestration</artifactId>
+    <packaging>pom</packaging>
+    <name>Hephaestus :: 17-workflow-orchestration</name>
+    <description>The order saga of 10 on Temporal: workflow in Ordering, activities in the participant services on their own task queues, a long human step, versioning</description>
+
+    <properties>
+        <!-- Temporal Java SDK and its Spring Boot starter (Spring Boot 4 from 1.34.0) -->
+        <temporal.version>1.38.0</temporal.version>
+        <jre.image>eclipse-temurin:25-jre</jre.image>
+        <!-- Git commit of the images; CI passes -Dimage.revision=$GITHUB_SHA -->
+        <image.revision>unknown</image.revision>
+    </properties>
+
+    <modules>
+        <module>payment</module>
+        <module>inventory</module>
+        <module>delivery</module>
+    </modules>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>io.temporal</groupId>
+                <artifactId>temporal-spring-boot-starter</artifactId>
+                <version>${temporal.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.temporal</groupId>
+                <artifactId>temporal-sdk</artifactId>
+                <version>${temporal.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.temporal</groupId>
+                <artifactId>temporal-testing</artifactId>
+                <version>${temporal.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <build>
+        <pluginManagement>
+            <plugins>
+                <plugin>
+                    <!-- Same image shape as 03: non-root, JVM sized from the container limit; each module sets
+                         service.name and main.class -->
+                    <groupId>com.google.cloud.tools</groupId>
+                    <artifactId>jib-maven-plugin</artifactId>
+                    <configuration>
+                        <from>
+                            <image>${jre.image}</image>
+                        </from>
+                        <to>
+                            <image>hephaestus/wf-${service.name}:jib</image>
+                        </to>
+                        <container>
+                            <mainClass>${main.class}</mainClass>
+                            <user>1000:1000</user>
+                            <ports>
+                                <port>8080</port>
+                            </ports>
+                            <environment>
+                                <JAVA_TOOL_OPTIONS>-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError</JAVA_TOOL_OPTIONS>
+                            </environment>
+                            <labels>
+                                <org.opencontainers.image.source>https://github.com/cucumber405d/hephaestus</org.opencontainers.image.source>
+                                <org.opencontainers.image.revision>${image.revision}</org.opencontainers.image.revision>
+                                <org.opencontainers.image.title>wf-${service.name}</org.opencontainers.image.title>
+                            </labels>
+                        </container>
+                    </configuration>
+                </plugin>
+            </plugins>
+        </pluginManagement>
+    </build>
+</project>
