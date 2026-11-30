@@ -1,6 +1,7 @@
 package de.ibikus.appa.hephaestus.es.forge.adapter.out.projection;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
 import de.ibikus.appa.hephaestus.es.forge.application.eventstore.RecordedEvent;
 import de.ibikus.appa.hephaestus.es.forge.application.projection.Projection;
@@ -16,11 +17,18 @@ import de.ibikus.appa.hephaestus.es.forge.domain.workorder.WorkOrderEvent.WorkOr
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.time.Duration;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 
+@ExtendWith(OutputCaptureExtension.class)
 class ProjectionRunnerIT {
 
     static ProjectionHarness h;
@@ -95,20 +103,31 @@ class ProjectionRunnerIT {
         assertThat(count("select count(*) from read.flaky_seen")).isEqualTo(count("select count(*) from forge.event"));
     }
 
+    /**
+     * A rebuild requested while a batch is half applied: the rebuild waits for the batch's checkpoint lock (asserted,
+     * not hoped for), resets, and the board ends equal to a clean rebuild.
+     */
     @Test
     void rebuildDuringCatchUpEqualsCleanRebuild() throws Exception {
         for (int i = 0; i < 100; i++) {
             workOrder("smith-" + (i % 5), i % 2 == 0);
         }
-        var projections = List.<Projection>of(h.board);
+        var gate = new Gated(h.board, 5);
+        var projections = List.<Projection>of(gate);
         var runner = h.runner(projections, name -> true, 20);
         var admin = h.admin(projections, runner);
         var catchingUp = new Thread(() -> {
             while (runner.runOnce() > 0) {}
         });
         catchingUp.start();
-        Thread.sleep(50);
-        admin.rebuild(h.board.name());
+        assertThat(gate.inBatch.await(10, TimeUnit.SECONDS)).isTrue();
+
+        var rebuild = new Thread(() -> admin.rebuild(h.board.name()));
+        rebuild.start();
+        await().atMost(Duration.ofSeconds(10))
+                .until(() -> count("select count(*) from pg_stat_activity where wait_event_type = 'Lock'") > 0);
+        gate.release.countDown();
+        rebuild.join();
         catchingUp.join();
         while (runner.runOnce() > 0) {}
         var afterRace = boardSnapshot();
@@ -117,6 +136,23 @@ class ProjectionRunnerIT {
         while (runner.runOnce() > 0) {}
 
         assertThat(afterRace).isEqualTo(boardSnapshot());
+    }
+
+    /** A projection stuck on an event logs the stack trace once, not on every poll. */
+    @Test
+    void aStuckProjectionLogsItsErrorOnce(CapturedOutput output) {
+        h.jdbc.sql("insert into read.projection_checkpoint (name, tx_id, position) values ('stuck', '0', 0)"
+                        + " on conflict do nothing")
+                .update();
+        workOrder("erik", false);
+        var runner = h.runner(List.of(new Stuck()), name -> true, 500);
+
+        runner.runOnce();
+        runner.runOnce();
+        runner.runOnce();
+
+        assertThat(runner.lastError("stuck")).contains("stuck (test)");
+        assertThat(output.getAll().split("projection stuck stopped before an event", -1)).hasSize(2);
     }
 
     @Test
@@ -178,6 +214,61 @@ class ProjectionRunnerIT {
     }
 
     /** Records every position it sees; fails once, on the second event of its first batch. */
+    /** Delegates to a projection, but holds the first batch after its {@code n}-th event until released. */
+    static final class Gated implements Projection {
+
+        final Projection delegate;
+        final int n;
+        final CountDownLatch inBatch = new CountDownLatch(1);
+        final CountDownLatch release = new CountDownLatch(1);
+        int applied;
+
+        Gated(Projection delegate, int n) {
+            this.delegate = delegate;
+            this.n = n;
+        }
+
+        @Override
+        public String name() {
+            return delegate.name();
+        }
+
+        @Override
+        public void apply(Object event, RecordedEvent meta) {
+            delegate.apply(event, meta);
+            if (++applied == n) {
+                inBatch.countDown();
+                try {
+                    release.await(30, TimeUnit.SECONDS);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }
+        }
+
+        @Override
+        public void reset() {
+            delegate.reset();
+        }
+    }
+
+    /** Fails on every event: a projection that cannot go on. */
+    static final class Stuck implements Projection {
+
+        @Override
+        public String name() {
+            return "stuck";
+        }
+
+        @Override
+        public void apply(Object event, RecordedEvent meta) {
+            throw new IllegalStateException("stuck (test)");
+        }
+
+        @Override
+        public void reset() {}
+    }
+
     static final class Flaky implements Projection {
 
         final ProjectionHarness h;
