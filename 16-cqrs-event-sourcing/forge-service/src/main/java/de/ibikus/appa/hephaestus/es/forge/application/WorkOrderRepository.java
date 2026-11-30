@@ -25,8 +25,12 @@ public class WorkOrderRepository {
 
     public record Loaded(WorkOrderState state, int version) {}
 
+    /** The work order's stream; a stream of another type (a material's) is no work order: {@link WorkOrderNotFound}. */
     public Loaded load(String id) {
         var rows = store.readStream(id);
+        if (!rows.isEmpty() && !STREAM_TYPE.equals(rows.getFirst().streamType())) {
+            throw new WorkOrderNotFound(id);
+        }
         var events =
                 rows.stream().map(row -> (WorkOrderEvent) codec.decode(row)).toList();
         return new Loaded(WorkOrderDecider.fold(events), rows.size());
