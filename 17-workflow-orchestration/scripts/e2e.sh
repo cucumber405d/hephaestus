@@ -6,7 +6,8 @@
 # view against the database, and the digest schedule triggered by hand.
 #   17-workflow-orchestration/scripts/e2e.sh     (SKIP_BUILD=true reuses images, KEEP_STACK=true keeps the stack up)
 # Needs JDK 25, Docker, curl, python3. Takes about three minutes.
-set -euo pipefail
+# -E: the ERR trap also fires inside functions (without it a failing curl in a helper exits silently)
+set -Eeuo pipefail
 
 cd "$(dirname "$0")/.."   # 17-workflow-orchestration
 PROJECT=hephaestus-17
@@ -70,7 +71,14 @@ wait_entry() {
 }
 has_entry() { entries "$1" | grep -qx "$2"; }
 admin() { curl -sf "$1/admin/$2" | json "$3"; }
-faults() { curl -sf -o /dev/null -X PUT -H 'Content-Type: application/json' -d "$2" "$1/admin/faults"; }
+# faults <service url> <fail customers JSON array> <transient failures> <delay ms>: every field is sent (Jackson 3
+# rejects a missing primitive)
+faults() {
+    local status
+    status=$(curl -s -o "$RUN/faults.json" -w '%{http_code}' -X PUT -H 'Content-Type: application/json' \
+        -d "{\"failCustomers\":$2,\"transientFailures\":$3,\"delayMs\":$4}" "$1/admin/faults")
+    [ "$status" = 200 ] || fail "faults $1: $status $(cat "$RUN/faults.json")"
+}
 heal() { for s in "$PAYMENT" "$INVENTORY" "$DELIVERY"; do curl -sf -o /dev/null -X DELETE "$s/admin/faults"; done; }
 wait_ready() {
     for url in "$@"; do
@@ -119,7 +127,7 @@ has_entry "$tongs" "stock released" && fail "tongs: stock was never reserved, ye
 ok "REJECTED: out of stock: TONGS-01, payment refunded"
 
 echo "==> 4 delivery fails (release + refund)"
-faults "$DELIVERY" '{"failCustomers":["alice"]}'
+faults "$DELIVERY" '["alice"]' 0 0
 nocourier=$(place alice HAMMER-01 1)
 wait_status "$nocourier" REJECTED 20
 wait_entry "$nocourier" "payment refunded" 10
@@ -148,7 +156,7 @@ for e in "delivery cancelled" "stock released" "payment refunded"; do has_entry 
 ok "REJECTED: timeout at step delivery; cancel, release, refund once Delivery was back"
 
 echo "==> 7 cancel while Payment is slow"
-faults "$PAYMENT" '{"delayMs":6000}'
+faults "$PAYMENT" '[]' 0 6000
 slow=$(place alice HAMMER-01 1)
 sleep 2
 [ "$(code -X POST -H 'Content-Type: application/json' -d '{"reason":"changed my mind"}' "$ORDERING/api/orders/$slow/cancel")" = 202 ] \
