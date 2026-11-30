@@ -8,6 +8,7 @@ on:
       - "03-containers-ci/**"
       - "pom.xml"
       - ".mvn/**"
+      - ".github/actions/maven-cache/**"
       - "mvnw"
       - "mvnw.cmd"
       - ".gitattributes"
@@ -19,6 +20,7 @@ on:
       - "03-containers-ci/**"
       - "pom.xml"
       - ".mvn/**"
+      - ".github/actions/maven-cache/**"
       - "mvnw"
       - "mvnw.cmd"
       - ".gitattributes"
@@ -56,7 +58,10 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
-          cache: maven
+
+      - uses: ./.github/actions/maven-cache
+        with:
+          subproject: 03-containers-ci
 
       - name: Build image
         env:

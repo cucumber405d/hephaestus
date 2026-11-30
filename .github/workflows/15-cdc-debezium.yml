@@ -9,6 +9,7 @@ on:
       - "15-cdc-debezium/**"
       - "pom.xml"
       - ".mvn/**"
+      - ".github/actions/maven-cache/**"
       - "mvnw"
       - "mvnw.cmd"
       - ".gitattributes"
@@ -19,6 +20,7 @@ on:
       - "15-cdc-debezium/**"
       - "pom.xml"
       - ".mvn/**"
+      - ".github/actions/maven-cache/**"
       - "mvnw"
       - "mvnw.cmd"
       - ".gitattributes"
@@ -45,7 +47,11 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
-          cache: maven
+
+      - uses: ./.github/actions/maven-cache
+        with:
+          subproject: 15-cdc-debezium
+          save: "true"
 
       # The gRPC plugin of Pact is a native binary from GitHub, not a Maven artifact
       - name: Pact protobuf plugin
@@ -133,7 +139,10 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
-          cache: maven
+
+      - uses: ./.github/actions/maven-cache
+        with:
+          subproject: 15-cdc-debezium
 
       - name: End to end, outbox mode ${{ matrix.mode }}
         env:
@@ -163,7 +172,10 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
-          cache: maven
+
+      - uses: ./.github/actions/maven-cache
+        with:
+          subproject: 15-cdc-debezium
 
       - name: Failure drills, outbox mode ${{ matrix.mode }}
         env:

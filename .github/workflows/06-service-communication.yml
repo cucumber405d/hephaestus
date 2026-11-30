@@ -8,6 +8,7 @@ on:
       - "06-service-communication/**"
       - "pom.xml"
       - ".mvn/**"
+      - ".github/actions/maven-cache/**"
       - "mvnw"
       - "mvnw.cmd"
       - ".gitattributes"
@@ -19,6 +20,7 @@ on:
       - "06-service-communication/**"
       - "pom.xml"
       - ".mvn/**"
+      - ".github/actions/maven-cache/**"
       - "mvnw"
       - "mvnw.cmd"
       - ".gitattributes"
@@ -53,7 +55,10 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
-          cache: maven
+
+      - uses: ./.github/actions/maven-cache
+        with:
+          subproject: 06-service-communication
 
       - name: End-to-end test
         run: 06-service-communication/scripts/e2e.sh

@@ -9,6 +9,7 @@ on:
       - "16-cqrs-event-sourcing/**"
       - "pom.xml"
       - ".mvn/**"
+      - ".github/actions/maven-cache/**"
       - "mvnw"
       - "mvnw.cmd"
       - ".gitattributes"
@@ -19,6 +20,7 @@ on:
       - "16-cqrs-event-sourcing/**"
       - "pom.xml"
       - ".mvn/**"
+      - ".github/actions/maven-cache/**"
       - "mvnw"
       - "mvnw.cmd"
       - ".gitattributes"
@@ -45,7 +47,11 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
-          cache: maven
+
+      - uses: ./.github/actions/maven-cache
+        with:
+          subproject: 16-cqrs-event-sourcing
+          save: "true"
 
       # The gRPC plugin of Pact is a native binary from GitHub, not a Maven artifact
       - name: Pact protobuf plugin
@@ -130,7 +136,10 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
-          cache: maven
+
+      - uses: ./.github/actions/maven-cache
+        with:
+          subproject: 16-cqrs-event-sourcing
 
       - name: End to end
         run: 16-cqrs-event-sourcing/scripts/e2e.sh
@@ -154,7 +163,10 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
-          cache: maven
+
+      - uses: ./.github/actions/maven-cache
+        with:
+          subproject: 16-cqrs-event-sourcing
 
       - name: Drills
         env:

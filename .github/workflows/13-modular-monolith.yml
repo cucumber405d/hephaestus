@@ -8,6 +8,7 @@ on:
       - "13-modular-monolith/**"
       - "pom.xml"
       - ".mvn/**"
+      - ".github/actions/maven-cache/**"
       - "mvnw"
       - "mvnw.cmd"
       - ".gitattributes"
@@ -19,6 +20,7 @@ on:
       - "13-modular-monolith/**"
       - "pom.xml"
       - ".mvn/**"
+      - ".github/actions/maven-cache/**"
       - "mvnw"
       - "mvnw.cmd"
       - ".gitattributes"
@@ -74,7 +76,10 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
-          cache: maven
+
+      - uses: ./.github/actions/maven-cache
+        with:
+          subproject: 13-modular-monolith
 
       - name: Strangler Fig end to end (before -> cutover -> drain -> decommission, reconciliation)
         run: 13-modular-monolith/scripts/e2e.sh

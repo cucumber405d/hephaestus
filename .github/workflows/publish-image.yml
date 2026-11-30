@@ -35,7 +35,10 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
-          cache: maven
+
+      - uses: ./.github/actions/maven-cache
+        with:
+          subproject: ${{ inputs.subproject }}
 
       # Jib reads the credentials docker login writes to ~/.docker/config.json
       - uses: docker/login-action@v3

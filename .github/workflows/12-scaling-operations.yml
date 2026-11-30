@@ -10,6 +10,7 @@ on:
       - "platform/**"
       - "mvnw"
       - ".mvn/**"
+      - ".github/actions/maven-cache/**"
       - ".github/workflows/12-scaling-operations.yml"
   pull_request:
     paths:
@@ -17,6 +18,7 @@ on:
       - "platform/**"
       - "mvnw"
       - ".mvn/**"
+      - ".github/actions/maven-cache/**"
       - ".github/workflows/12-scaling-operations.yml"
   workflow_dispatch:
 
@@ -38,7 +40,11 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
-          cache: maven
+
+      - uses: ./.github/actions/maven-cache
+        with:
+          subproject: 12-scaling-operations
+          save: "true"
 
       - name: Load module tests
         run: ./mvnw -B -ntp -f 12-scaling-operations/load/pom.xml test
@@ -68,7 +74,10 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
-          cache: maven
+
+      - uses: ./.github/actions/maven-cache
+        with:
+          subproject: 12-scaling-operations
 
       # Three kind nodes exceed the runner's default inotify limits ("too many open files")
       - name: Raise inotify limits
