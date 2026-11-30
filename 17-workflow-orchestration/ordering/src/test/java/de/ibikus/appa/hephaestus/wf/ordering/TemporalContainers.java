@@ -12,7 +12,7 @@ import org.testcontainers.utility.DockerImageName;
 public class TemporalContainers {
 
     /** The image of the Temporal CLI; the same tag as in compose.yaml. */
-    public static final String IMAGE = "temporalio/temporal:1.4.1";
+    public static final String IMAGE = "temporalio/temporal:1.10.1";
 
     @Bean
     GenericContainer<?> temporal() {

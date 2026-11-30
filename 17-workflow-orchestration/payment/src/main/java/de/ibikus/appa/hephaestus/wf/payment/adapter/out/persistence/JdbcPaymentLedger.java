@@ -2,7 +2,6 @@ package de.ibikus.appa.hephaestus.wf.payment.adapter.out.persistence;
 
 import de.ibikus.appa.hephaestus.wf.payment.application.PaymentLedger;
 import de.ibikus.appa.hephaestus.wf.payment.domain.Outcome;
-
 import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.time.Instant;
@@ -63,7 +62,8 @@ class JdbcPaymentLedger implements PaymentLedger {
     public boolean refund(UUID orderId, String customerId) {
         var status = status(orderId);
         if (status.isEmpty()) {
-            // Refund before any reservation (the workflow gave up on the step): remember it, so a late reservation is refused
+            // Refund before any reservation (the workflow gave up on the step): remember it, so a late reservation is
+            // refused
             record(orderId, customerId, BigDecimal.ZERO, "REFUNDED");
             return false;
         }

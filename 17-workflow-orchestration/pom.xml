@@ -18,7 +18,11 @@
 
     <properties>
         <!-- Temporal Java SDK and its Spring Boot starter (Spring Boot 4 from 1.34.0) -->
-        <temporal.version>1.38.0</temporal.version>
+        <temporal.version>1.41.1</temporal.version>
+        <!-- Dependency convergence (root enforcer): the newest of the versions Temporal's gRPC and OpenTracing bring -->
+        <error-prone-annotations.version>2.50.0</error-prone-annotations.version>
+        <!-- The JVM flavour; gRPC and temporal-opentracing bring different -android versions -->
+        <guava.version>33.6.0-jre</guava.version>
         <jre.image>eclipse-temurin:25-jre</jre.image>
         <!-- Git commit of the images; CI passes -Dimage.revision=$GITHUB_SHA -->
         <image.revision>unknown</image.revision>
@@ -33,6 +37,16 @@
 
     <dependencyManagement>
         <dependencies>
+            <dependency>
+                <groupId>com.google.guava</groupId>
+                <artifactId>guava</artifactId>
+                <version>${guava.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.google.errorprone</groupId>
+                <artifactId>error_prone_annotations</artifactId>
+                <version>${error-prone-annotations.version}</version>
+            </dependency>
             <dependency>
                 <groupId>io.temporal</groupId>
                 <artifactId>temporal-spring-boot-starter</artifactId>
