@@ -170,9 +170,13 @@ for _ in $(seq 1 20); do [ "$(admin "$PAYMENT" "reservations/$slow" status)" = R
 ok "CANCELLED while the payment was in flight; refunded"
 
 echo "==> 8 receipt step on seconds"
-[ "$(code -X POST "$ORDERING/api/orders/$happy/receipt")" = 202 ] || fail "receipt: not accepted"
-wait_status "$happy" RECEIVED 10
-[ "$(curl -sf "$ORDERING/api/orders/$happy/live" | json status)" = RECEIVED ] || fail "receipt: live view of the closed workflow"
+# A fresh order: the one of scenario 1 was closed by its 20 s timer long ago
+[ "$(order "$happy" | json status)" = CLOSED ] || fail "happy: not CLOSED after its 20 s ($(order "$happy" | json status))"
+got=$(place alice HAMMER-01 1)
+wait_status "$got" CONFIRMED 20
+[ "$(code -X POST "$ORDERING/api/orders/$got/receipt")" = 202 ] || fail "receipt: not accepted"
+wait_status "$got" RECEIVED 10
+[ "$(curl -sf "$ORDERING/api/orders/$got/live" | json status)" = RECEIVED ] || fail "receipt: live view of the closed workflow"
 ok "RECEIVED; the closed workflow still answers its query"
 quiet=$(place alice HAMMER-01 1)
 wait_status "$quiet" CONFIRMED 20
@@ -192,7 +196,7 @@ done
 [ "$now" -gt "$before" ] || fail "digest: no new row"
 ok "schedule orders-digest triggered: a new digest row"
 
-for id in "$happy" "$bob" "$tongs" "$nocourier" "$down" "$slow" "$quiet"; do
+for id in "$happy" "$got" "$bob" "$tongs" "$nocourier" "$down" "$slow" "$quiet"; do
     echo "    $id: $(order "$id" | json status) | $(entries "$id" | paste -sd '|')"
 done | tee "$RUN/orders.txt"
 echo "E2E OK"
