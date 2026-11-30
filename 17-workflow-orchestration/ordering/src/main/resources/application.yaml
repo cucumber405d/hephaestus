@@ -28,6 +28,11 @@ orders:
     # Passed into each workflow at its start (a workflow must not read configuration itself: determinism)
     reminder-after: ${ORDERS_RECEIPT_REMINDER_AFTER:7d}
     auto-close-after: ${ORDERS_RECEIPT_AUTO_CLOSE_AFTER:14d}
+  rescue:
+    # Starts the workflow of orders that stayed PENDING without one (the start call failed after the commit)
+    enabled: true
+    interval: ${ORDERS_RESCUE_INTERVAL:30s}
+    stale-after: 1m
 
 server:
   port: ${PORT:8080}

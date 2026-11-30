@@ -6,6 +6,7 @@ import de.ibikus.appa.hephaestus.wf.ordering.domain.OrderLine;
 import de.ibikus.appa.hephaestus.wf.ordering.workflow.OrderInput;
 import de.ibikus.appa.hephaestus.wf.ordering.workflow.OrderWorkflow;
 import de.ibikus.appa.hephaestus.wf.ordering.workflow.participants.Line;
+import io.temporal.api.enums.v1.WorkflowIdConflictPolicy;
 import io.temporal.api.enums.v1.WorkflowIdReusePolicy;
 import io.temporal.client.WorkflowClient;
 import io.temporal.client.WorkflowExecutionAlreadyStarted;
@@ -40,6 +41,7 @@ class TemporalOrderFlows implements OrderFlows {
                         .setWorkflowId(OrderWorkflow.id(orderId))
                         .setTaskQueue(OrderWorkflow.TASK_QUEUE)
                         .setWorkflowIdReusePolicy(WorkflowIdReusePolicy.WORKFLOW_ID_REUSE_POLICY_REJECT_DUPLICATE)
+                        .setWorkflowIdConflictPolicy(WorkflowIdConflictPolicy.WORKFLOW_ID_CONFLICT_POLICY_FAIL)
                         .build());
         var input = new OrderInput(
                 orderId,

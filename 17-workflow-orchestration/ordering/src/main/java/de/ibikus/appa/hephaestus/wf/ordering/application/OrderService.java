@@ -54,6 +54,13 @@ public class OrderService {
         }
     }
 
+    /** Starts the workflows of PENDING orders older than {@code staleAfter}; a running one is left as it is. */
+    public int rescue(Duration staleAfter) {
+        var stale = orders.pendingCreatedBefore(clock.instant().minus(staleAfter));
+        stale.forEach(this::start);
+        return stale.size();
+    }
+
     public Order find(UUID id) {
         return orders.find(id).orElseThrow(() -> new OrderNotFoundException(id));
     }

@@ -28,7 +28,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 /** The REST API on a real database; Temporal is replaced by a mock of the {@link OrderFlows} port. */
-@SpringBootTest(properties = "spring.temporal.test-server.enabled=true")
+@SpringBootTest(properties = {"spring.temporal.test-server.enabled=true", "orders.rescue.enabled=false"})
 @AutoConfigureMockMvc
 @Import(Containers.class)
 class OrdersControllerIT {
@@ -56,6 +56,43 @@ class OrdersControllerIT {
         String repeated = JsonPath.read(again.getResponse().getContentAsString(), "$.id");
         org.assertj.core.api.Assertions.assertThat(repeated).isEqualTo(id);
         verify(flows, times(1)).start(eq(UUID.fromString(id)), eq("alice"), any(), any());
+    }
+
+    @Test
+    void sameIdempotencyKeyInParallelIsOneOrder() throws Exception {
+        var key = UUID.randomUUID().toString();
+        var ids = new java.util.concurrent.ConcurrentLinkedQueue<String>();
+        try (var pool = java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor()) {
+            var calls = new java.util.ArrayList<java.util.concurrent.Future<?>>();
+            for (int i = 0; i < 10; i++) {
+                calls.add(pool.submit(() -> {
+                    var result = place("bob", "TONGS-01", 1, key)
+                            .andExpect(status().isAccepted())
+                            .andReturn();
+                    ids.add(JsonPath.read(result.getResponse().getContentAsString(), "$.id"));
+                    return null;
+                }));
+            }
+            for (var call : calls) {
+                call.get();
+            }
+        }
+
+        org.assertj.core.api.Assertions.assertThat(ids).hasSize(10);
+        org.assertj.core.api.Assertions.assertThat(java.util.Set.copyOf(ids)).hasSize(1);
+        verify(flows, times(1)).start(eq(UUID.fromString(ids.peek())), any(), any(), any());
+    }
+
+    @Test
+    void differentKeysAreDifferentOrders() throws Exception {
+        var first = place("alice", "ANVIL-01", 1, UUID.randomUUID().toString()).andReturn();
+        var second = place("alice", "ANVIL-01", 1, UUID.randomUUID().toString()).andReturn();
+
+        String a = JsonPath.read(first.getResponse().getContentAsString(), "$.id");
+        String b = JsonPath.read(second.getResponse().getContentAsString(), "$.id");
+        org.assertj.core.api.Assertions.assertThat(a).isNotEqualTo(b);
+        verify(flows).start(eq(UUID.fromString(a)), any(), any(), any());
+        verify(flows).start(eq(UUID.fromString(b)), any(), any(), any());
     }
 
     @Test
