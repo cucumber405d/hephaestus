@@ -68,6 +68,13 @@ class SmithApiIT {
                 .hasStatus(404);
     }
 
+    /** A stream that is not a work order (the material's) is no work order: 404, not 500. */
+    @Test
+    void startOnAMaterialStreamIs404() {
+        assertThat(mvc.post().uri("/api/work-orders/{id}/start?smith=anna", "material-IRON-01"))
+                .hasStatus(404);
+    }
+
     @Test
     void startWithoutSmithIs400() {
         var wo = requested("IRON-01", 1);

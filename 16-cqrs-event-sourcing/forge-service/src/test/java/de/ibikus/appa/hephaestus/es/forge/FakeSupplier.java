@@ -14,6 +14,9 @@ public final class FakeSupplier {
 
     public static volatile long delayMs = 0;
 
+    /** Delivers this many pieces fewer than ordered (never below 0): a short delivery. */
+    public static volatile int shortBy = 0;
+
     private static final Pattern ART = Pattern.compile("<ArtNr>(.*?)</ArtNr>");
     private static final Pattern MENGE = Pattern.compile("<Menge>(\\d+)</Menge>");
     private static HttpServer server;
@@ -42,7 +45,7 @@ public final class FakeSupplier {
                     case "MITHRIL-01" -> 42;
                     default -> 17;
                 };
-                var answer = "<Antwort><Status>" + status + "</Status><Liefermenge>" + (status == 0 ? menge : 0)
+                var answer = "<Antwort><Status>" + status + "</Status><Liefermenge>" + (status == 0 ? Math.max(menge - shortBy, 0) : 0)
                         + "</Liefermenge></Antwort>";
                 var bytes = answer.getBytes(StandardCharsets.UTF_8);
                 exchange.getResponseHeaders().add("Content-Type", "application/xml");
