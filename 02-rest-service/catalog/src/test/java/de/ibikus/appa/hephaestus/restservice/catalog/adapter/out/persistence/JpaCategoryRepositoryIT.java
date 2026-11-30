@@ -43,7 +43,12 @@ class JpaCategoryRepositoryIT {
         categories.insert(new Category(CategoryId.newId(), "Shields", 0));
         categories.insert(new Category(CategoryId.newId(), "Axes", 0));
 
-        assertThat(categories.findAllOrderedByName()).extracting(Category::name).containsExactly("Axes", "Shields");
+        // OptimisticLockingIT commits its own "Lock <uuid>" categories into the same database (it needs real
+        // transactions): check the order of this test's names, not the whole table
+        assertThat(categories.findAllOrderedByName())
+                .extracting(Category::name)
+                .filteredOn(name -> name.equals("Axes") || name.equals("Shields"))
+                .containsExactly("Axes", "Shields");
         assertThat(categories.existsByNameIgnoreCase("AXES")).isTrue();
         assertThat(categories.existsByNameIgnoreCase("Hammers")).isFalse();
     }

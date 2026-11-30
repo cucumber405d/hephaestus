@@ -6,6 +6,11 @@
 - Docker (Desktop или Podman) — для Testcontainers в `*IT`-тестах
 - Maven ставить не нужно — используется Maven Wrapper (`mvnw` / `mvnw.cmd`), зафиксирован Maven 3.10.0 (сознательно новее 3.9.x из плана)
 - Windows: если git предупреждает о CRLF/LF — `git add --renormalize .`
+- `.mvn/maven.config` — флаги, которые Maven берёт для каждой сборки (локально и в CI). Там повторы запросов к Maven
+  Central при `429 Too Many Requests` (и 502/503/504): Maven 3.10 (Resolver 2) повторяет и сам — 3 раза с паузой от
+  5 с, а Central ограничивает GitHub-раннеры так, что этого не хватает. У нас 5 повторов с паузой от 10 с, пауза
+  растёт с каждым повтором (не выше 5 минут), заголовок `Retry-After` сервера имеет приоритет. Ключи —
+  `aether.transport.http.retryHandler.*`, https://maven.apache.org/resolver/configuration.html
 
 ## Команды
 

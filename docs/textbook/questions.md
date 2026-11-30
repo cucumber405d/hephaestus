@@ -84,7 +84,8 @@ jobs сразу. Добавляются чужие сборки на том же
 **Q: Какие готовые решения против 429 есть в Java?**
 - Maven сам (Resolver 1.9.16+): повторы на 429/503 — `aether.connector.http.retryHandler.count` (по умолчанию 3),
   `...interval` / `...intervalMax`, `...serviceUnavailable=429,503`; в Resolver 2 префикс `aether.transport.http.`.
-  Ставится в `.mvn/maven.config` или `-D…` в CI.
+  Ставится в `.mvn/maven.config` или `-D…` в CI. У нас Maven 3.10 = Resolver 2: повторы на 429 включены по
+  умолчанию (3 × от 5 с), в `.mvn/maven.config` подняты до 5 × от 10 с.
 - Repository manager как прокси Central: Sonatype Nexus, JFrog Artifactory, Reposilite.
 - Повторы в коде (клиент): Spring Framework 7 `@Retryable` / `RetryTemplate` (backoff, jitter) и
   `@ConcurrencyLimit` (`@EnableResilientMethods`) — без зависимостей; Resilience4j (`Retry`, `RateLimiter`,
