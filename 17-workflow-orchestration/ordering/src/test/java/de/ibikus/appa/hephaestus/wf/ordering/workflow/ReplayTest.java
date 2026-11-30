@@ -1,10 +1,13 @@
 package de.ibikus.appa.hephaestus.wf.ordering.workflow;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.temporal.testing.WorkflowReplayer;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -18,6 +21,29 @@ class ReplayTest {
     @ValueSource(strings = {"v1-confirmed-received.json", "v1-reminded-received.json", "v1-closed.json"})
     void v1HistoriesReplayAgainstCurrentCode(String file) throws Exception {
         WorkflowReplayer.replayWorkflowExecution(history(file), OrderWorkflowImpl.class);
+    }
+
+    @AfterEach
+    void defaultVariant() {
+        WorkflowVariant.reset();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"v1-confirmed-received.json", "v1-reminded-received.json", "v1-closed.json"})
+    void v1HistoriesReplayAgainstV1Variant(String file) throws Exception {
+        WorkflowVariant.override(WorkflowVariant.V1);
+
+        WorkflowReplayer.replayWorkflowExecution(history(file), OrderWorkflowImpl.class);
+    }
+
+    /** The point of getVersion: the same change without it breaks a v1 workflow that already sent its reminder. */
+    @Test
+    void unsafeVariantFailsOnV1History() {
+        WorkflowVariant.override(WorkflowVariant.UNSAFE);
+
+        assertThatThrownBy(() -> WorkflowReplayer.replayWorkflowExecution(
+                        history("v1-closed.json"), OrderWorkflowImpl.class))
+                .hasStackTraceContaining("NonDeterministicException");
     }
 
     static String history(String file) throws IOException {

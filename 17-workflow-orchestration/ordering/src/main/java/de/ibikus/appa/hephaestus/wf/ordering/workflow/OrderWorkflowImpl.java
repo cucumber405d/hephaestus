@@ -38,6 +38,7 @@ public class OrderWorkflowImpl implements OrderWorkflow {
     static final String DELIVERY_QUEUE = "delivery";
     static final Duration STEP_TIMEOUT = Duration.ofSeconds(10);
     static final Duration DELIVERY_DEADLINE = Duration.ofSeconds(30);
+    static final String SECOND_REMINDER = "second-reminder";
 
     private static final RetryOptions RETRY = RetryOptions.newBuilder()
             .setInitialInterval(Duration.ofSeconds(1))
@@ -207,11 +208,36 @@ public class OrderWorkflowImpl implements OrderWorkflow {
         if (!received) {
             reminders++;
             ordering.remind(id, reminders);
-            waitingUntil = confirmedAt.plus(input.autoCloseAfter());
-            received = Workflow.await(input.autoCloseAfter().minus(input.reminderAfter()), () -> receiptConfirmed);
+            var waitedFor = input.reminderAfter();
+            if (secondReminder()) {
+                var midpoint = input.reminderAfter().plus(input.autoCloseAfter()).dividedBy(2);
+                waitingUntil = confirmedAt.plus(midpoint);
+                received = Workflow.await(midpoint.minus(waitedFor), () -> receiptConfirmed);
+                waitedFor = midpoint;
+                if (!received) {
+                    reminders++;
+                    ordering.remind(id, reminders);
+                }
+            }
+            if (!received) {
+                waitingUntil = confirmedAt.plus(input.autoCloseAfter());
+                received = Workflow.await(input.autoCloseAfter().minus(waitedFor), () -> receiptConfirmed);
+            }
         }
         waitingUntil = null;
         return received ? finish("RECEIVED", null) : finish("CLOSED", null);
+    }
+
+    /**
+     * v2 adds a reminder at the midpoint. A workflow that already passed this point under v1 has no version marker
+     * in its history, so {@code getVersion} returns DEFAULT_VERSION on replay and it stays on the v1 path.
+     */
+    private static boolean secondReminder() {
+        return switch (WorkflowVariant.current()) {
+            case V1 -> false;
+            case UNSAFE -> true;
+            case V2 -> Workflow.getVersion(SECOND_REMINDER, Workflow.DEFAULT_VERSION, 1) == 1;
+        };
     }
 
     private OrderOutcome finish(String finalStatus, String reason) {

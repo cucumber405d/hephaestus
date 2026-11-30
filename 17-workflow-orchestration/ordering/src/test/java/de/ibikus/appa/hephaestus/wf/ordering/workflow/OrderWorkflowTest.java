@@ -231,8 +231,25 @@ class OrderWorkflowTest {
         var outcome = result(place());
 
         assertThat(outcome).isEqualTo(new OrderOutcome("CLOSED", null));
-        assertThat(ordering.reminders()).containsExactly(1);
+        assertThat(ordering.reminders()).containsExactly(1, 2);
         assertThat(ordering.entries()).last().isEqualTo("closed without receipt");
+    }
+
+    @Test
+    void v2RemindsTwice() {
+        var order = place();
+        await(order, s -> "CONFIRMED".equals(s.status()));
+
+        env.sleep(REMINDER.plusHours(1));
+        await(order, s -> s.reminders() == 1);
+        env.sleep(Duration.ofDays(3).plusHours(12));
+        await(order, s -> s.reminders() == 2);
+        var live = order.live();
+        var now = Instant.ofEpochMilli(env.currentTimeMillis());
+
+        assertThat(Duration.between(now, live.waitingUntil())).isBetween(Duration.ofDays(3), Duration.ofDays(4));
+        assertThat(result(order)).isEqualTo(new OrderOutcome("CLOSED", null));
+        assertThat(ordering.reminders()).containsExactly(1, 2);
     }
 
     @Test

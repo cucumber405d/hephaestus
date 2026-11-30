@@ -40,6 +40,8 @@ class HistoryRecorder {
     @BeforeEach
     void start() {
         assumeTrue(Boolean.getBoolean("histories.record"), "recording only with -Dhistories.record=true");
+        // The fixtures are v1 histories whatever variant this build carries
+        WorkflowVariant.override(WorkflowVariant.V1);
         env = TestWorkflowEnvironment.newInstance();
         var ordering = env.newWorker(OrderWorkflow.TASK_QUEUE);
         ordering.registerWorkflowImplementationTypes(OrderWorkflowImpl.class);
@@ -62,6 +64,7 @@ class HistoryRecorder {
         if (env != null) {
             env.close();
         }
+        WorkflowVariant.reset();
     }
 
     @Test

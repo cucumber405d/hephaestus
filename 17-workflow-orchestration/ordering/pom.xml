@@ -17,6 +17,8 @@
     <properties>
         <service.name>ordering</service.name>
         <main.class>de.ibikus.appa.hephaestus.wf.ordering.OrderingApplication</main.class>
+        <!-- Workflow code variant baked into the jar (upgrade drill): v2 (default), v1, unsafe -->
+        <wf.variant>v2</wf.variant>
     </properties>
 
     <dependencies>
@@ -85,6 +87,23 @@
     </dependencies>
 
     <build>
+        <resources>
+            <!-- Only the variant file is filtered (Boot's delimiter @); the rest stays as written -->
+            <resource>
+                <directory>src/main/resources</directory>
+                <filtering>true</filtering>
+                <includes>
+                    <include>workflow-variant.properties</include>
+                </includes>
+            </resource>
+            <resource>
+                <directory>src/main/resources</directory>
+                <filtering>false</filtering>
+                <excludes>
+                    <exclude>workflow-variant.properties</exclude>
+                </excludes>
+            </resource>
+        </resources>
         <plugins>
             <plugin>
                 <groupId>org.springframework.boot</groupId>
