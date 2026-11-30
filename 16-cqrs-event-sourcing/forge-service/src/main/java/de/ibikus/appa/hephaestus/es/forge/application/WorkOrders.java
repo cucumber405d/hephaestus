@@ -85,7 +85,8 @@ public class WorkOrders {
 
     /**
      * Material from the stock, the shortfall from the supplier; both streams (material, work order) in the caller's
-     * transaction. An unreachable supplier leaves the work order waiting for the retry.
+     * transaction. An unreachable supplier leaves the work order waiting for the retry; so does a short delivery
+     * (what came is stock) or none at all — the request must not fail on the supplier's account.
      */
     void supply(String id) {
         var wo = workOrders.load(id);
@@ -98,12 +99,17 @@ public class WorkOrders {
         if (material.state().onHand() < state.quantity()) {
             switch (supplier.order(
                     state.material(), state.quantity() - material.state().onHand())) {
-                case Delivered delivered ->
+                case Delivered delivered -> {
+                    if (delivered.quantity() <= 0) {
+                        log.warn("supplier delivered nothing for {}; {} waits for the retry", state.material(), id);
+                        return;
+                    }
                     material = materials.save(
                             material,
                             MaterialDecider.decide(
                                     new Receive(delivered.quantity(), Source.SUPPLIER), material.state()),
                             meta);
+                }
                 case PermanentFailure failure -> {
                     var reason = PermanentFailure.NOT_DELIVERABLE.equals(failure.reason())
                             ? "material not deliverable: " + state.material()
@@ -116,6 +122,15 @@ public class WorkOrders {
                 }
             }
         }
+        if (material.state().onHand() < state.quantity()) {
+            log.warn(
+                    "short delivery of {}: {} on hand, {} needed; {} waits for the retry",
+                    state.material(),
+                    material.state().onHand(),
+                    state.quantity(),
+                    id);
+            return;
+        }
         materials.save(material, MaterialDecider.decide(new Take(state.quantity(), id), material.state()), meta);
         workOrders.save(id, wo, WorkOrderDecider.decide(new Allocate(), state), meta);
     }
@@ -127,6 +142,9 @@ public class WorkOrders {
                 transactions.executeWithoutResult(status -> supply(id));
             } catch (ConcurrencyConflict e) {
                 log.info("supply of {} raced another writer; retried on the next round", id);
+            } catch (RuntimeException e) {
+                // one work order that cannot be supplied must not keep the others waiting
+                log.error("supply of {} failed; retried on the next round", id, e);
             }
         }
     }
