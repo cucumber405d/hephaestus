@@ -1,5 +1,6 @@
 # Configuration from environment variables only: PORT, SPRING_DATASOURCE_URL|USERNAME|PASSWORD, TEMPORAL_TARGET,
-# ORDERS_RECEIPT_REMINDER_AFTER, ORDERS_RECEIPT_AUTO_CLOSE_AFTER, ORDERS_DIGEST_OLDER_THAN, ORDERS_RESCUE_INTERVAL.
+# ORDERS_RECEIPT_REMINDER_AFTER, ORDERS_RECEIPT_AUTO_CLOSE_AFTER, ORDERS_DIGEST_OLDER_THAN, ORDERS_RESCUE_INTERVAL,
+# ORDERS_RESCUE_STALE_AFTER.
 spring:
   application:
     name: ordering
@@ -33,7 +34,7 @@ orders:
     # Starts the workflow of orders that stayed PENDING without one (the start call failed after the commit)
     enabled: true
     interval: ${ORDERS_RESCUE_INTERVAL:30s}
-    stale-after: 1m
+    stale-after: ${ORDERS_RESCUE_STALE_AFTER:1m}
   digest:
     # Daily schedule orders-digest: orders waiting for the receipt longer than this
     older-than: ${ORDERS_DIGEST_OLDER_THAN:3d}
