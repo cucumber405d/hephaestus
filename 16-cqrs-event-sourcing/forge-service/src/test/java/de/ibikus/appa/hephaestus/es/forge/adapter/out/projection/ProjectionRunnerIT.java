@@ -14,10 +14,10 @@ import de.ibikus.appa.hephaestus.es.forge.domain.workorder.WorkOrderEvent.Materi
 import de.ibikus.appa.hephaestus.es.forge.domain.workorder.WorkOrderEvent.WorkOrderCompleted;
 import de.ibikus.appa.hephaestus.es.forge.domain.workorder.WorkOrderEvent.WorkOrderRequested;
 import de.ibikus.appa.hephaestus.es.forge.domain.workorder.WorkOrderEvent.WorkOrderStarted;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import java.time.Duration;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -152,7 +152,8 @@ class ProjectionRunnerIT {
         runner.runOnce();
 
         assertThat(runner.lastError("stuck")).contains("stuck (test)");
-        assertThat(output.getAll().split("projection stuck stopped before an event", -1)).hasSize(2);
+        assertThat(output.getAll().split("projection stuck stopped before an event", -1))
+                .hasSize(2);
     }
 
     @Test
