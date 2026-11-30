@@ -83,8 +83,14 @@ public class ProjectionRunner {
                 applied += n == null ? 0 : n;
                 lastErrors.remove(projection.name());
             } catch (RuntimeException e) {
-                lastErrors.put(projection.name(), String.valueOf(e.getMessage()));
-                log.error("projection {} stopped before an event it cannot apply", projection.name(), e);
+                var error = String.valueOf(e.getMessage());
+                var previous = lastErrors.put(projection.name(), error);
+                if (error.equals(previous)) {
+                    // the same event fails on every poll: its stack trace is in the log already
+                    log.debug("projection {} still stopped: {}", projection.name(), error);
+                } else {
+                    log.error("projection {} stopped before an event it cannot apply", projection.name(), e);
+                }
             }
         }
         return applied;

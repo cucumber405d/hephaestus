@@ -81,6 +81,8 @@ wait_board() {
 accepted() {
     local ids
     ids=$(sed "s/.*/'&'/" "$RUN/orders.txt" | paste -sd, -)
+    # no order placed: 0, not "in ()" (invalid SQL)
+    [ -n "$ids" ] || { echo 0; return; }
     compose exec -T postgres-ordering psql -U ordering -d ordering -Atc \
         "select count(*) from ordering.customer_order where quote_id is not null and id in ($ids)" | tr -d '\r'
 }
@@ -125,11 +127,15 @@ event_keys() {
 lag() {
     local ids
     ids=$(sed "s/.*/'&'/" "$RUN/orders.txt" | paste -sd, -)
+    [ -n "$ids" ] || { echo "no lag measured (n=0)"; return; }
     sql "select extract(epoch from (updated_at - last_event_recorded_at)) * 1000 from read.workshop_board
          where order_id::text in ($ids)" > "$RUN/lag.txt"
     python3 - "$RUN/lag.txt" <<'PY'
 import statistics, sys
 ms = sorted(float(v) for v in open(sys.argv[1]).read().split())
+if not ms:
+    print("no lag measured (n=0)")
+    sys.exit(0)
 q = statistics.quantiles(ms, n=100) if len(ms) > 1 else ms * 100
 print(f"{q[49]:.0f} / {q[94]:.0f} ms (n={len(ms)})")
 PY
