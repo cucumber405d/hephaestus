@@ -41,8 +41,8 @@ class ReplayTest {
     void unsafeVariantFailsOnV1History() {
         WorkflowVariant.override(WorkflowVariant.UNSAFE);
 
-        assertThatThrownBy(() -> WorkflowReplayer.replayWorkflowExecution(
-                        history("v1-closed.json"), OrderWorkflowImpl.class))
+        assertThatThrownBy(() ->
+                        WorkflowReplayer.replayWorkflowExecution(history("v1-closed.json"), OrderWorkflowImpl.class))
                 .hasStackTraceContaining("NonDeterministicException");
     }
 

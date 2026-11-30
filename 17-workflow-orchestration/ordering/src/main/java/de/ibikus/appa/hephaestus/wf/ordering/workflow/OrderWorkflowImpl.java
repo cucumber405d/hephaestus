@@ -210,7 +210,8 @@ public class OrderWorkflowImpl implements OrderWorkflow {
             ordering.remind(id, reminders);
             var waitedFor = input.reminderAfter();
             if (secondReminder()) {
-                var midpoint = input.reminderAfter().plus(input.autoCloseAfter()).dividedBy(2);
+                var midpoint =
+                        input.reminderAfter().plus(input.autoCloseAfter()).dividedBy(2);
                 waitingUntil = confirmedAt.plus(midpoint);
                 received = Workflow.await(midpoint.minus(waitedFor), () -> receiptConfirmed);
                 waitedFor = midpoint;
