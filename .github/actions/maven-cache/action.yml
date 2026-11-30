@@ -1,0 +1,47 @@
+# The local Maven repository of one subproject, cached across runs. setup-java's "cache: maven" keys on the hash of
+# every pom.xml in the repository: all workflows shared one key, the first job to finish saved only its own
+# dependencies for everybody, and a miss had no fallback — each job then fetched from Maven Central at once (429).
+# Here: one key per subproject (root + its POMs), restore-keys fall back to the subproject's and then any older cache,
+# and only the job named by "save" writes it (the first job of a workflow); the others restore only.
+name: Maven repository cache
+description: Restore (and optionally save) ~/.m2/repository for one subproject
+
+inputs:
+  subproject:
+    description: "Subproject directory, e.g. 16-cqrs-event-sourcing"
+    required: true
+  save:
+    description: "\"true\" in the job that downloads the dependencies first (verify/build)"
+    required: false
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - name: Maven repository (restore and save)
+      if: inputs.save == 'true'
+      uses: actions/cache@v5
+      with:
+        # the Maven distribution of mvnw (also from Maven Central) and the dependencies; our own SNAPSHOTs
+        # (installed by publish) are rebuilt every run: never from the cache
+        path: |
+          ~/.m2/repository
+          ~/.m2/wrapper
+          !~/.m2/repository/de/ibikus
+        key: maven-${{ runner.os }}-${{ inputs.subproject }}-${{ hashFiles('pom.xml', format('{0}/**/pom.xml', inputs.subproject)) }}
+        restore-keys: |
+          maven-${{ runner.os }}-${{ inputs.subproject }}-
+          maven-${{ runner.os }}-
+
+    - name: Maven repository (restore only)
+      if: inputs.save != 'true'
+      uses: actions/cache/restore@v5
+      with:
+        path: |
+          ~/.m2/repository
+          ~/.m2/wrapper
+          !~/.m2/repository/de/ibikus
+        key: maven-${{ runner.os }}-${{ inputs.subproject }}-${{ hashFiles('pom.xml', format('{0}/**/pom.xml', inputs.subproject)) }}
+        restore-keys: |
+          maven-${{ runner.os }}-${{ inputs.subproject }}-
+          maven-${{ runner.os }}-

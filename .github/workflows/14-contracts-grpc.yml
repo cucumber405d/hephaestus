@@ -9,6 +9,7 @@ on:
       - "14-contracts-grpc/**"
       - "pom.xml"
       - ".mvn/**"
+      - ".github/actions/maven-cache/**"
       - "mvnw"
       - "mvnw.cmd"
       - ".gitattributes"
@@ -18,6 +19,7 @@ on:
       - "14-contracts-grpc/**"
       - "pom.xml"
       - ".mvn/**"
+      - ".github/actions/maven-cache/**"
       - "mvnw"
       - "mvnw.cmd"
       - ".gitattributes"
@@ -43,7 +45,11 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
-          cache: maven
+
+      - uses: ./.github/actions/maven-cache
+        with:
+          subproject: 14-contracts-grpc
+          save: "true"
 
       # The gRPC plugin of Pact is a native binary from GitHub, not a Maven artifact
       - name: Pact protobuf plugin
@@ -80,7 +86,10 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
-          cache: maven
+
+      - uses: ./.github/actions/maven-cache
+        with:
+          subproject: 14-contracts-grpc
 
       - name: Pact protobuf plugin
         env:
@@ -110,7 +119,10 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
-          cache: maven
+
+      - uses: ./.github/actions/maven-cache
+        with:
+          subproject: 14-contracts-grpc
 
       - name: Quote over gRPC, Avro through Apicurio, rejections — end to end
         run: 14-contracts-grpc/scripts/e2e.sh

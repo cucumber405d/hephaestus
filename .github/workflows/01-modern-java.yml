@@ -8,6 +8,7 @@ on:
       - "01-modern-java/**"
       - "pom.xml"
       - ".mvn/**"
+      - ".github/actions/maven-cache/**"
       - "mvnw"
       - "mvnw.cmd"
       - ".gitattributes"
@@ -18,6 +19,7 @@ on:
       - "01-modern-java/**"
       - "pom.xml"
       - ".mvn/**"
+      - ".github/actions/maven-cache/**"
       - "mvnw"
       - "mvnw.cmd"
       - ".gitattributes"
@@ -51,6 +53,10 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
-          cache: maven
+
+      - uses: ./.github/actions/maven-cache
+        with:
+          subproject: 01-modern-java
+
       - name: Spotless check (features)
         run: ./mvnw -B -ntp -f 01-modern-java/features/pom.xml spotless:check -Dspotless.check.skip=false
