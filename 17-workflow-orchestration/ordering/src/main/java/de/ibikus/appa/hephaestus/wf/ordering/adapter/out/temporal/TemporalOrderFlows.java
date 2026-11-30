@@ -47,7 +47,9 @@ class TemporalOrderFlows implements OrderFlows {
                 orderId,
                 customerId,
                 amount,
-                lines.stream().map(line -> new Line(line.sku(), line.quantity())).toList(),
+                lines.stream()
+                        .map(line -> new Line(line.sku(), line.quantity()))
+                        .toList(),
                 receipt.reminderAfter(),
                 receipt.autoCloseAfter());
         try {

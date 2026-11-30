@@ -78,7 +78,10 @@ class TemporalDigestSchedule implements DigestSchedule {
                         .build())
                 .build();
         try {
-            schedules.createSchedule(DigestWorkflow.SCHEDULE_ID, schedule, ScheduleOptions.newBuilder().build());
+            schedules.createSchedule(
+                    DigestWorkflow.SCHEDULE_ID,
+                    schedule,
+                    ScheduleOptions.newBuilder().build());
             LOG.info("Schedule {} created ({} UTC)", DigestWorkflow.SCHEDULE_ID, CRON);
             return true;
         } catch (ScheduleAlreadyRunningException exists) {

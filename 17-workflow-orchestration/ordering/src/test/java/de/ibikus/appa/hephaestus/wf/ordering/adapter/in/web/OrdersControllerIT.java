@@ -28,7 +28,12 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 /** The REST API on a real database; Temporal is replaced by a mock of the {@link OrderFlows} port. */
-@SpringBootTest(properties = {"spring.temporal.test-server.enabled=true", "orders.rescue.enabled=false", "orders.digest.schedule-at-startup=false"})
+@SpringBootTest(
+        properties = {
+            "spring.temporal.test-server.enabled=true",
+            "orders.rescue.enabled=false",
+            "orders.digest.schedule-at-startup=false"
+        })
 @AutoConfigureMockMvc
 @Import(Containers.class)
 class OrdersControllerIT {
@@ -50,7 +55,9 @@ class OrdersControllerIT {
                 .andExpect(jsonPath("$.status").value("PENDING"))
                 .andExpect(jsonPath("$.amount").value(240.00))
                 .andReturn();
-        var again = place("alice", "ANVIL-01", 2, key).andExpect(status().isAccepted()).andReturn();
+        var again = place("alice", "ANVIL-01", 2, key)
+                .andExpect(status().isAccepted())
+                .andReturn();
 
         String id = JsonPath.read(first.getResponse().getContentAsString(), "$.id");
         String repeated = JsonPath.read(again.getResponse().getContentAsString(), "$.id");
@@ -162,13 +169,12 @@ class OrdersControllerIT {
         mvc.perform(get("/api/orders/{id}/live", UUID.randomUUID())).andExpect(status().isNotFound());
     }
 
-    private org.springframework.test.web.servlet.ResultActions place(String customer, String sku, int quantity, String key)
-            throws Exception {
+    private org.springframework.test.web.servlet.ResultActions place(
+            String customer, String sku, int quantity, String key) throws Exception {
         var request = post("/api/orders")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                        {"customerId":"%s","lines":[{"sku":"%s","quantity":%d}]}"""
-                        .formatted(customer, sku, quantity));
+                        {"customerId":"%s","lines":[{"sku":"%s","quantity":%d}]}""".formatted(customer, sku, quantity));
         if (key != null) {
             request.header("Idempotency-Key", key);
         }
@@ -176,11 +182,15 @@ class OrdersControllerIT {
     }
 
     private UUID placed() throws Exception {
-        var result = place("alice", "HAMMER-01", 1, null).andExpect(status().isAccepted()).andReturn();
+        var result = place("alice", "HAMMER-01", 1, null)
+                .andExpect(status().isAccepted())
+                .andReturn();
         return UUID.fromString(JsonPath.read(result.getResponse().getContentAsString(), "$.id"));
     }
 
     private org.springframework.test.web.servlet.ResultActions cancel(UUID id) throws Exception {
-        return mvc.perform(post("/api/orders/{id}/cancel", id).contentType(MediaType.APPLICATION_JSON).content("{}"));
+        return mvc.perform(post("/api/orders/{id}/cancel", id)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{}"));
     }
 }

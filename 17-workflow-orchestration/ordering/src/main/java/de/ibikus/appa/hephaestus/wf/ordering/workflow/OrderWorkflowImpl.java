@@ -8,6 +8,7 @@ import de.ibikus.appa.hephaestus.wf.ordering.workflow.participants.PaymentReques
 import de.ibikus.appa.hephaestus.wf.ordering.workflow.participants.StockRequest;
 import io.temporal.activity.ActivityCancellationType;
 import io.temporal.activity.ActivityOptions;
+import io.temporal.api.enums.v1.RetryState;
 import io.temporal.common.RetryOptions;
 import io.temporal.failure.ActivityFailure;
 import io.temporal.failure.ApplicationFailure;
@@ -47,7 +48,8 @@ public class OrderWorkflowImpl implements OrderWorkflow {
             .setDoNotRetry(PaymentActivities.DECLINED, InventoryActivities.UNAVAILABLE, DeliveryActivities.FAILED)
             .build();
 
-    private final PaymentActivities payment = Workflow.newActivityStub(PaymentActivities.class, stepOptions(PAYMENT_QUEUE));
+    private final PaymentActivities payment =
+            Workflow.newActivityStub(PaymentActivities.class, stepOptions(PAYMENT_QUEUE));
     private final InventoryActivities inventory =
             Workflow.newActivityStub(InventoryActivities.class, stepOptions(INVENTORY_QUEUE));
     private final DeliveryActivities delivery = Workflow.newActivityStub(
@@ -166,7 +168,10 @@ public class OrderWorkflowImpl implements OrderWorkflow {
     }
 
     private OrderOutcome rejected(ActivityFailure failure) {
-        var timeout = failure.getCause() instanceof TimeoutFailure;
+        // The deadline passed: either during an attempt (TimeoutFailure) or because the next retry would miss
+        // scheduleToClose — then Temporal reports the last attempt's error with retry state TIMEOUT
+        var timeout = failure.getCause() instanceof TimeoutFailure
+                || failure.getRetryState() == RetryState.RETRY_STATE_TIMEOUT;
         var reason = timeout
                 ? "timeout at step " + step
                 : failure.getCause() instanceof ApplicationFailure refusal

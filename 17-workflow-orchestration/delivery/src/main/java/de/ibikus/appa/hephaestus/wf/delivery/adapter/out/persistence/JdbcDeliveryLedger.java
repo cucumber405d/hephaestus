@@ -2,7 +2,6 @@ package de.ibikus.appa.hephaestus.wf.delivery.adapter.out.persistence;
 
 import de.ibikus.appa.hephaestus.wf.delivery.application.DeliveryLedger;
 import de.ibikus.appa.hephaestus.wf.delivery.domain.Outcome;
-
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.Optional;

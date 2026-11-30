@@ -32,7 +32,8 @@ class InventoryActivitiesImpl implements InventoryActivities {
                 .toList();
         var reservation = stock.reserve(request.orderId(), wants);
         if (reservation.outcome() == Outcome.UNAVAILABLE) {
-            var reason = reservation.missingSku() == null ? "out of stock" : "out of stock: " + reservation.missingSku();
+            var reason =
+                    reservation.missingSku() == null ? "out of stock" : "out of stock: " + reservation.missingSku();
             throw ApplicationFailure.newNonRetryableFailure(reason, UNAVAILABLE);
         }
     }

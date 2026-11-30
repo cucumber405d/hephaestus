@@ -26,7 +26,8 @@ class DeliveryActivitiesImpl implements DeliveryActivities {
     @Override
     public void schedule(DeliveryRequest request) {
         levers.enter();
-        var outcome = deliveries.schedule(request.orderId(), request.customerId(), !levers.failsFor(request.customerId()));
+        var outcome =
+                deliveries.schedule(request.orderId(), request.customerId(), !levers.failsFor(request.customerId()));
         if (outcome == Outcome.FAILED) {
             throw ApplicationFailure.newNonRetryableFailure("no courier in the region", FAILED);
         }

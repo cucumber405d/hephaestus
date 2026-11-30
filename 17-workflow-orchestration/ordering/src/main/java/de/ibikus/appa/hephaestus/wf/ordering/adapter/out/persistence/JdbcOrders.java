@@ -75,7 +75,8 @@ class JdbcOrders implements Orders {
 
     @Override
     public boolean markCancelRequested(UUID id, Instant at) {
-        return jdbc.sql("update purchase_order set cancel_requested_at = ? where id = ? and cancel_requested_at is null")
+        return jdbc.sql(
+                                "update purchase_order set cancel_requested_at = ? where id = ? and cancel_requested_at is null")
                         .params(Timestamp.from(at), id)
                         .update()
                 == 1;

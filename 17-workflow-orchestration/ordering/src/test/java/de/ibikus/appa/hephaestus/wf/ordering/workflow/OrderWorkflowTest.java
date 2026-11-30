@@ -47,7 +47,8 @@ class OrderWorkflowTest {
     TestWorkflowEnvironment env;
     WorkflowClient client;
     PaymentActivities payment = mock(PaymentActivities.class, withSettings().withoutAnnotations());
-    InventoryActivities inventory = mock(InventoryActivities.class, withSettings().withoutAnnotations());
+    InventoryActivities inventory =
+            mock(InventoryActivities.class, withSettings().withoutAnnotations());
     DeliveryActivities delivery = mock(DeliveryActivities.class, withSettings().withoutAnnotations());
     RecordingOrdering ordering = new RecordingOrdering();
     CountDownLatch gate = new CountDownLatch(1);
@@ -94,7 +95,8 @@ class OrderWorkflowTest {
         assertThat(outcome).isEqualTo(new OrderOutcome("REJECTED", "credit limit exceeded"));
         verify(payment, never()).refund(any());
         verify(inventory, never()).reserve(any());
-        assertThat(ordering.entries()).containsExactly("payment declined: credit limit exceeded", "credit limit exceeded");
+        assertThat(ordering.entries())
+                .containsExactly("payment declined: credit limit exceeded", "credit limit exceeded");
     }
 
     @Test
@@ -127,7 +129,9 @@ class OrderWorkflowTest {
 
     @Test
     void deliveryTimeoutCompensates() {
-        doThrow(new IllegalStateException("courier service down")).when(delivery).schedule(any());
+        doThrow(new IllegalStateException("courier service down"))
+                .when(delivery)
+                .schedule(any());
 
         var outcome = result(place());
 
@@ -285,12 +289,7 @@ class OrderWorkflowTest {
         WorkflowClient.start(
                 order::run,
                 new OrderInput(
-                        orderId,
-                        "alice",
-                        new BigDecimal("120.00"),
-                        List.of(new Line("ANVIL-01", 1)),
-                        REMINDER,
-                        CLOSE));
+                        orderId, "alice", new BigDecimal("120.00"), List.of(new Line("ANVIL-01", 1)), REMINDER, CLOSE));
         return order;
     }
 
