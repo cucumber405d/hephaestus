@@ -1,0 +1,45 @@
+# Configuration from environment variables only: PORT, SPRING_DATASOURCE_URL|USERNAME|PASSWORD, TEMPORAL_TARGET,
+# ORDERS_RECEIPT_REMINDER_AFTER, ORDERS_RECEIPT_AUTO_CLOSE_AFTER, ORDERS_DIGEST_OLDER_THAN, ORDERS_RESCUE_INTERVAL.
+spring:
+  application:
+    name: ordering
+  main:
+    banner-mode: off
+  threads:
+    virtual:
+      enabled: true
+  flyway:
+    # The database user may equal a schema name: keep Flyway's history in public (the lesson of 15)
+    default-schema: public
+  temporal:
+    connection:
+      target: ${TEMPORAL_TARGET:localhost:7233}
+    namespace: default
+    workers:
+      # The workflows and Ordering's own activities; the participants' steps run on their own queues
+      - task-queue: ordering
+        workflow-classes:
+          - de.ibikus.appa.hephaestus.wf.ordering.workflow.OrderWorkflowImpl
+        activity-beans:
+          - orderingActivities
+
+orders:
+  receipt:
+    # Passed into each workflow at its start (a workflow must not read configuration itself: determinism)
+    reminder-after: ${ORDERS_RECEIPT_REMINDER_AFTER:7d}
+    auto-close-after: ${ORDERS_RECEIPT_AUTO_CLOSE_AFTER:14d}
+
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+logging:
+  structured:
+    format:
+      console: ecs

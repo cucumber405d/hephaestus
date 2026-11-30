@@ -28,6 +28,7 @@
         <module>payment</module>
         <module>inventory</module>
         <module>delivery</module>
+        <module>ordering</module>
     </modules>
 
     <dependencyManagement>
