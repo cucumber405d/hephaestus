@@ -22,7 +22,9 @@ class ReplayTest {
 
     static String history(String file) throws IOException {
         try (var in = ReplayTest.class.getResourceAsStream("/histories/" + file)) {
-            assertThat(in).as("fixture %s (record with -Dhistories.record=true)", file).isNotNull();
+            assertThat(in)
+                    .as("fixture %s (record with -Dhistories.record=true)", file)
+                    .isNotNull();
             return new String(in.readAllBytes(), StandardCharsets.UTF_8);
         }
     }
