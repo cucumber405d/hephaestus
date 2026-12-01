@@ -4,10 +4,11 @@
 FROM ghcr.io/graalvm/native-image-community:25 AS build
 COPY native.jar /build/app.jar
 WORKDIR /build
-# the Spring Boot way without the Maven plugin: unpack, then native-image with the argfile the AOT step wrote;
-# JFR is compiled in so scripts/jfr.sh can record the native variant too
+# Unpacked jar on the classpath: "." carries META-INF/native-image of the AOT step (its native-image.properties name
+# the main class and --no-fallback) and the GraalVM reachability metadata of the libraries; JFR is compiled in so
+# scripts/jfr.sh can record the native variant too
 RUN jar -xf app.jar \
-    && native-image @META-INF/native-image/argfile --enable-monitoring=jfr \
+    && native-image --enable-monitoring=jfr \
         -cp ".:BOOT-INF/classes:$(printf '%s:' BOOT-INF/lib/*.jar)" -o /build/catalog
 
 # glibc, no shell, no package manager: the executable needs nothing else
