@@ -3,7 +3,7 @@
 # reflective path, or a variant that does not start, fails here — not later in a benchmark table.
 #   scripts/e2e.sh                 (VARIANTS="jvm native" to choose; images from scripts/build-images.sh)
 # Per variant: category and item created, Idempotency-Key replay returns the same item, ETag -> 304, JSON Merge
-# Patch with If-Match, search, problem+json on 404, the contract and Swagger UI served. Needs Docker, curl, python3.
+# Patch with If-Match, search, problem+json on 404, the contract served. Needs Docker, curl, python3.
 set -Eeuo pipefail
 
 cd "$(dirname "$0")/.."   # 18-fast-startup
@@ -73,8 +73,9 @@ smoke() {
     expect "$(req GET "/api/items/00000000-0000-4000-8000-000000000000")" 404 "unknown item"
     header Content-Type | grep -q 'application/problem+json' || fail "404 is not problem+json"
 
+    # the contract as a static resource (a native image only has resources it was told about: NativeHints);
+    # Swagger UI is not checked: with springdoc.api-docs.enabled=false springdoc is off as a whole (also in 02)
     expect "$(req GET /catalog-api.yaml)" 200 "contract"
-    expect "$(req GET /swagger-ui/index.html)" 200 "Swagger UI"
 }
 
 for variant in $VARIANTS; do
