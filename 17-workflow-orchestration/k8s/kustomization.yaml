@@ -1,0 +1,8 @@
+# 17 on the shared platform (Argo CD Application "workflow-orchestration"): databases, the four services and the
+# routes in hephaestus-17. The Temporal server itself is a second Application from Temporal's Helm chart with
+# k8s/temporal/values.yaml (platform/apps/templates/workflow-orchestration.yaml). By hand: scripts/deploy-local.sh.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - app

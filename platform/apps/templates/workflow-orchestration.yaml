@@ -1,0 +1,52 @@
+{{- if .Values.components.workflowOrchestration }}
+# 17-workflow-orchestration: the saga of 10 as a Temporal workflow (http://wf.localtest.me, UI
+# http://temporal.localtest.me). Two Applications in hephaestus-17: the Temporal server from its Helm chart (values
+# from this repository), and the databases, services and routes (17-workflow-orchestration/k8s).
+# Needs gateway and cnpg.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: temporal-17
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  sources:
+    - repoURL: https://go.temporal.io/helm-charts
+      chart: temporal
+      targetRevision: {{ .Values.versions.temporalChart | quote }}
+      helm:
+        releaseName: temporal
+        valueFiles:
+          - $values/17-workflow-orchestration/k8s/temporal/values.yaml
+    - repoURL: {{ .Values.repoURL }}
+      targetRevision: {{ .Values.targetRevision | quote }}
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: hephaestus-17
+  {{- include "platform.syncPolicy" . | nindent 2 }}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: workflow-orchestration
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: {{ .Values.repoURL }}
+    targetRevision: {{ .Values.targetRevision | quote }}
+    path: 17-workflow-orchestration/k8s
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: hephaestus-17
+  {{- include "platform.syncPolicy" . | nindent 2 }}
+{{- end }}
