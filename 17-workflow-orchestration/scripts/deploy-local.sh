@@ -25,7 +25,11 @@ kubectl apply -k k8s/overlays/local
 kubectl -n "$NAMESPACE" wait --for=condition=Ready cluster/wf-db cluster/temporal-db --timeout=300s
 
 echo "==> Temporal (chart $CHART_VERSION; its schema job runs first)"
-helm upgrade --install temporal temporal --repo https://go.temporal.io/helm-charts --version "$CHART_VERSION" \
+# helm resolves the chart's optional dependencies against every local repository index: refresh them (a stale or
+# missing index fails the install with "no cached repo found")
+helm repo add temporal https://go.temporal.io/helm-charts --force-update > /dev/null
+helm repo update > /dev/null
+helm upgrade --install temporal temporal/temporal --version "$CHART_VERSION" \
     -n "$NAMESPACE" -f k8s/temporal/values.yaml --wait --timeout 15m
 
 echo "==> services"
