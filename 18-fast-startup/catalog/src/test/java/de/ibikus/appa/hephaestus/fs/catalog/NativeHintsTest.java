@@ -27,7 +27,8 @@ class NativeHintsTest {
     /** Hibernate's multi-id loader builds a UUID[] by reflection (Array.newInstance) for the entities' UUID ids. */
     @Test
     void uuidArrayCanBeInstantiatedForHibernatesMultiIdLoader() {
-        assertThat(RuntimeHintsPredicates.reflection().onType(java.util.UUID[].class)).accepts(hints);
+        assertThat(RuntimeHintsPredicates.reflection().onType(java.util.UUID[].class))
+                .accepts(hints);
     }
 
     @Test
