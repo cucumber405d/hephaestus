@@ -22,3 +22,5 @@ components:
   cdcDebezium: true
   # 16: Forge as an event journal with projections (same needs as 13)
   cqrsEventSourcing: true
+  # 17: the order saga as a Temporal workflow, Temporal from its Helm chart on CNPG (needs gateway, cnpg)
+  workflowOrchestration: true
