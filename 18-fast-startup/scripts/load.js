@@ -41,3 +41,12 @@ export default function (data) {
     check(res, { 'create 201': (r) => r.status === 201 });
   }
 }
+
+// In the cluster (scripts/scale-drill.sh runs k6 as a pod) the summary comes back on stdout as one JSON line;
+// elsewhere the end-of-test summary is not needed (bench.sh and gc.sh export it with --summary-export).
+export function handleSummary(data) {
+  if (__ENV.SUMMARY_STDOUT) {
+    return { stdout: `SUMMARY ${JSON.stringify(data.metrics)}\n` };
+  }
+  return { stdout: '' };
+}

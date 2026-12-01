@@ -1,0 +1,23 @@
+{{- if .Values.components.fastStartup }}
+# 18-fast-startup: the catalog in four start variants side by side (http://fs.localtest.me/<variant>/…).
+# Needs gateway and cnpg.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: fast-startup
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: {{ .Values.repoURL }}
+    targetRevision: {{ .Values.targetRevision | quote }}
+    path: 18-fast-startup/k8s
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: hephaestus-18
+  {{- include "platform.syncPolicy" . | nindent 2 }}
+{{- end }}

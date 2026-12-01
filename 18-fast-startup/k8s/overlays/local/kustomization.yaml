@@ -1,0 +1,32 @@
+# The four variants with the images built on this machine (scripts/build-images.sh) and loaded into kind, in
+# hephaestus-18: scripts/deploy-local.sh.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: hephaestus-18
+
+resources:
+  - ../../app
+
+images:
+  - name: ghcr.io/cucumber405d/hephaestus/fs-catalog-jvm
+    newName: hephaestus/fs-catalog
+    newTag: jvm
+  - name: ghcr.io/cucumber405d/hephaestus/fs-catalog-aot
+    newName: hephaestus/fs-catalog
+    newTag: aot
+  - name: ghcr.io/cucumber405d/hephaestus/fs-catalog-aot-spring
+    newName: hephaestus/fs-catalog
+    newTag: aot-spring
+  - name: ghcr.io/cucumber405d/hephaestus/fs-catalog-native
+    newName: hephaestus/fs-catalog
+    newTag: native
+
+patches:
+  # kind has the images locally: never pull
+  - target:
+      kind: Deployment
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/imagePullPolicy
+        value: Never

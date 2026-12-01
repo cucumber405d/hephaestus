@@ -1,0 +1,21 @@
+# One PostgreSQL (CNPG) for the four variants: the same schema, the same data; Flyway's lock serialises their migrations.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: fs-db
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  instances: 1
+  storage:
+    size: 1Gi
+  bootstrap:
+    initdb:
+      database: catalog
+      owner: catalog
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 512Mi

@@ -1,0 +1,22 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - database.yaml
+  - services.yaml
+  - route.yaml
+
+# Published by CI on main; the tag is set in the PR that switches fastStartup on
+images:
+  - name: fs-catalog-jvm
+    newName: ghcr.io/cucumber405d/hephaestus/fs-catalog-jvm
+    newTag: pending
+  - name: fs-catalog-aot
+    newName: ghcr.io/cucumber405d/hephaestus/fs-catalog-aot
+    newTag: pending
+  - name: fs-catalog-aot-spring
+    newName: ghcr.io/cucumber405d/hephaestus/fs-catalog-aot-spring
+    newTag: pending
+  - name: fs-catalog-native
+    newName: ghcr.io/cucumber405d/hephaestus/fs-catalog-native
+    newTag: pending
