@@ -6,17 +6,17 @@ resources:
   - services.yaml
   - route.yaml
 
-# Published by CI on main; the tag is set in the PR that switches workflowOrchestration on
+# Published by CI on main: sha-<7> of the merge commit 1cc0dd0 (PR #29)
 images:
   - name: ordering
     newName: ghcr.io/cucumber405d/hephaestus/wf-ordering
-    newTag: pending
+    newTag: sha-1cc0dd0
   - name: payment
     newName: ghcr.io/cucumber405d/hephaestus/wf-payment
-    newTag: pending
+    newTag: sha-1cc0dd0
   - name: inventory
     newName: ghcr.io/cucumber405d/hephaestus/wf-inventory
-    newTag: pending
+    newTag: sha-1cc0dd0
   - name: delivery
     newName: ghcr.io/cucumber405d/hephaestus/wf-delivery
-    newTag: pending
+    newTag: sha-1cc0dd0
