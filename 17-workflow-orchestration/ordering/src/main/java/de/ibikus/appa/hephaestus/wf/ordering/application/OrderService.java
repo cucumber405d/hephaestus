@@ -79,17 +79,20 @@ public class OrderService {
         flows.confirmReceipt(id);
     }
 
-    /** Cancel while the saga runs; a second request, or one after the saga, is a conflict. */
+    /**
+     * Cancel while the saga runs. The workflow decides (it may already be past PENDING even if this database is not);
+     * only a cancel it accepted is marked here.
+     */
     public void cancel(UUID id, String reason) {
         var order = find(id);
         if (order.status() != Status.PENDING) {
             throw new OrderStateConflict("order " + id + " is " + order.status() + ", cancel only while PENDING");
         }
-        var requested = tx.execute(status -> orders.markCancelRequested(id, clock.instant()));
-        if (!Boolean.TRUE.equals(requested)) {
+        flows.cancel(order, reason == null || reason.isBlank() ? "customer" : reason);
+        var marked = tx.execute(status -> orders.markCancelRequested(id, clock.instant()));
+        if (!Boolean.TRUE.equals(marked)) {
             throw new OrderStateConflict("order " + id + ": cancel already requested");
         }
-        flows.cancel(id, reason == null || reason.isBlank() ? "customer" : reason);
     }
 
     public OrderFlows.Live live(UUID id) {

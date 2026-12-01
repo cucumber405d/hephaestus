@@ -60,7 +60,8 @@ sequenceDiagram
   неудачными попытками, приходит как последняя ошибка с `RetryState.TIMEOUT` — это тоже таймаут.
 - **Компенсации** — в обратном порядке, в detached `CancellationScope` (отмена их не прерывает), ретраи без
   ограничения: если участник лежит, сага ждёт его, статус остаётся `PENDING` (e2e, сценарий 6).
-- **Отмена** — signal `cancel` (только `PENDING`, один раз) отменяет scope шагов; дальше как при таймауте.
+- **Отмена** — update `cancelOrder`: валидатор пропускает только `PENDING` и только один раз (иначе 409), обработчик
+  отменяет scope шагов; дальше как при таймауте. Заказ без workflow — signal-with-start `cancel`.
 
 ## Шаг получения
 
@@ -82,7 +83,8 @@ gantt
 ```
 
 `Workflow.await(duration, condition)` — durable-таймер: переживает рестарт воркера и сервера, в истории это
-`TimerStarted`/`TimerFired`. Signal `confirmReceipt` принимается только в `CONFIRMED`; ранний — игнорируется.
+`TimerStarted`/`TimerFired`. REST подтверждает получение update'ом `receive` (валидатор: только `CONFIRMED`, иначе 409); сигнал
+`confirmReceipt` оставлен для совместимости с историями v1 и тоже игнорируется вне `CONFIRMED`.
 Query `live` отдаёт `status`, `step`, `waitingUntil`, `reminders` — и у закрытого workflow (replay на воркере).
 Длительности приходят во входе workflow (`OrderInput`), не из конфигурации: код workflow не читает окружение.
 

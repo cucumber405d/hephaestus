@@ -1,6 +1,7 @@
 package de.ibikus.appa.hephaestus.wf.ordering.workflow;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
@@ -18,6 +19,7 @@ import de.ibikus.appa.hephaestus.wf.ordering.workflow.participants.PaymentActivi
 import io.temporal.client.WorkflowClient;
 import io.temporal.client.WorkflowOptions;
 import io.temporal.client.WorkflowStub;
+import io.temporal.client.WorkflowUpdateException;
 import io.temporal.failure.ApplicationFailure;
 import io.temporal.testing.TestWorkflowEnvironment;
 import java.math.BigDecimal;
@@ -294,6 +296,45 @@ class OrderWorkflowTest {
 
         assertThat(result(order).status()).isEqualTo("RECEIVED");
         verify(payment, never()).refund(any());
+    }
+
+    /** The update answers where the signal stays silent: REST maps the refusal to 409. */
+    @Test
+    void cancelUpdateAfterConfirmedIsRefused() {
+        var order = place();
+        await(order, s -> "CONFIRMED".equals(s.status()));
+
+        assertThatThrownBy(() -> order.cancelOrder("too late"))
+                .isInstanceOf(WorkflowUpdateException.class)
+                .hasStackTraceContaining("cancel only while PENDING");
+        assertThat(order.live().status()).isEqualTo("CONFIRMED");
+    }
+
+    @Test
+    void receiveUpdateBeforeConfirmedIsRefusedAndAfterwardsAccepted() {
+        block("payment");
+        var order = place();
+        await(order, s -> "payment".equals(s.step()));
+
+        assertThatThrownBy(order::receive).isInstanceOf(WorkflowUpdateException.class);
+        gate.countDown();
+        await(order, s -> "CONFIRMED".equals(s.status()));
+        order.receive();
+
+        assertThat(result(order).status()).isEqualTo("RECEIVED");
+    }
+
+    @Test
+    void secondCancelUpdateIsRefused() {
+        block("payment");
+        var order = place();
+        await(order, s -> "payment".equals(s.step()));
+
+        order.cancelOrder("customer");
+
+        assertThatThrownBy(() -> order.cancelOrder("again")).isInstanceOf(WorkflowUpdateException.class);
+        assertThat(result(order)).isEqualTo(new OrderOutcome("CANCELLED", "cancelled: customer"));
+        verify(payment, times(1)).refund(any());
     }
 
     private OrderWorkflow place() {

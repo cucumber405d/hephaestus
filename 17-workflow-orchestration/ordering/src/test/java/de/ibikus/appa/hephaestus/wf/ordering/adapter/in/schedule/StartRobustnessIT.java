@@ -1,6 +1,7 @@
 package de.ibikus.appa.hephaestus.wf.ordering.adapter.in.schedule;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doCallRealMethod;
@@ -8,13 +9,11 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-
 import de.ibikus.appa.hephaestus.wf.ordering.Containers;
 import de.ibikus.appa.hephaestus.wf.ordering.StubParticipants;
-import de.ibikus.appa.hephaestus.wf.ordering.application.OrderStateConflict;
 import de.ibikus.appa.hephaestus.wf.ordering.application.OrderFlows;
 import de.ibikus.appa.hephaestus.wf.ordering.application.OrderService;
+import de.ibikus.appa.hephaestus.wf.ordering.application.OrderStateConflict;
 import de.ibikus.appa.hephaestus.wf.ordering.domain.OrderLine;
 import de.ibikus.appa.hephaestus.wf.ordering.domain.Status;
 import de.ibikus.appa.hephaestus.wf.ordering.workflow.OrderWorkflow;
@@ -88,9 +87,12 @@ class StartRobustnessIT {
                 .start(any(), any(), any(), any());
         var order = service.place("alice", List.of(new OrderLine("HAMMER-01", 1)), null);
 
-        service.cancel(order.id(), "changed my mind");
+        // participants up: should the signal reach the saga after its first step began, refund needs a worker
+        try (var participants = StubParticipants.start(client)) {
+            service.cancel(order.id(), "changed my mind");
 
-        eventually(() -> service.find(order.id()).status() == Status.CANCELLED);
+            eventually(() -> service.find(order.id()).status() == Status.CANCELLED);
+        }
         assertThat(service.find(order.id()).reason()).isEqualTo("cancelled: changed my mind");
     }
 
@@ -107,8 +109,8 @@ class StartRobustnessIT {
 
             assertThatThrownBy(() -> service.cancel(order.id(), "too late")).isInstanceOf(OrderStateConflict.class);
             doCallRealMethod().when(flows).live(any());
-            assertThat(flows.live(order.id())).hasValueSatisfying(live -> assertThat(live.status())
-                    .isEqualTo("CONFIRMED"));
+            assertThat(flows.live(order.id()))
+                    .hasValueSatisfying(live -> assertThat(live.status()).isEqualTo("CONFIRMED"));
         }
     }
 

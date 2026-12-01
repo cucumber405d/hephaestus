@@ -9,6 +9,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
@@ -70,7 +71,7 @@ class OrdersController {
     }
 
     @PostMapping("/api/orders/{id}/cancel")
-    ResponseEntity<Void> cancel(@PathVariable UUID id, @RequestBody(required = false) CancelRequest request) {
+    ResponseEntity<Void> cancel(@PathVariable UUID id, @Valid @RequestBody(required = false) CancelRequest request) {
         orders.cancel(id, request == null ? null : request.reason());
         return ResponseEntity.accepted().build();
     }
@@ -86,7 +87,8 @@ class OrdersController {
 
     record LineRequest(@NotNull String sku, @Min(1) int quantity) {}
 
-    record CancelRequest(String reason) {}
+    /** The reason ends up in varchar(200) columns, prefixed by "cancelled: ". */
+    record CancelRequest(@Size(max = 150) String reason) {}
 
     record Placed(UUID id, String status, BigDecimal amount) {}
 

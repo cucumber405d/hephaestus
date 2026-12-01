@@ -1,6 +1,7 @@
 package de.ibikus.appa.hephaestus.wf.ordering.adapter.in.web;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -157,7 +158,7 @@ class OrdersControllerIT {
 
         cancel(id).andExpect(status().isAccepted());
         cancel(id).andExpect(status().isConflict());
-        verify(flows, times(1)).cancel(id, "customer");
+        verify(flows, times(1)).cancel(argThat(order -> order.id().equals(id)), eq("customer"));
     }
 
     /** The reason ends up in varchar(200) columns: a longer one would make the workflow's last write fail forever. */

@@ -1,5 +1,6 @@
 package de.ibikus.appa.hephaestus.wf.ordering.adapter.in.web;
 
+import de.ibikus.appa.hephaestus.wf.ordering.application.FlowsUnavailableException;
 import de.ibikus.appa.hephaestus.wf.ordering.application.OrderNotFoundException;
 import de.ibikus.appa.hephaestus.wf.ordering.application.OrderStateConflict;
 import org.springframework.http.HttpStatus;
@@ -19,6 +20,11 @@ class ErrorHandling {
     @ExceptionHandler(OrderStateConflict.class)
     ProblemDetail conflict(OrderStateConflict e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
+    }
+
+    @ExceptionHandler(FlowsUnavailableException.class)
+    ProblemDetail unavailable(FlowsUnavailableException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage());
     }
 
     /** Unknown article, quantity below one. */

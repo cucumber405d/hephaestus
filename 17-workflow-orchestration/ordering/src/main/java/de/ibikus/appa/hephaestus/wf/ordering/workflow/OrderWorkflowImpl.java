@@ -126,6 +126,33 @@ public class OrderWorkflowImpl implements OrderWorkflow {
     }
 
     @Override
+    public void receive() {
+        confirmReceipt();
+    }
+
+    @Override
+    public void validateReceive() {
+        if (!"CONFIRMED".equals(status)) {
+            throw new IllegalStateException("order is " + status + ", receipt only for CONFIRMED");
+        }
+    }
+
+    @Override
+    public void cancelOrder(String reason) {
+        cancel(reason);
+    }
+
+    @Override
+    public void validateCancelOrder(String reason) {
+        if (!"PENDING".equals(status)) {
+            throw new IllegalStateException("order is " + status + ", cancel only while PENDING");
+        }
+        if (cancelRequested) {
+            throw new IllegalStateException("cancel already requested");
+        }
+    }
+
+    @Override
     public OrderSnapshot live() {
         return new OrderSnapshot(status, step, waitingUntil, reminders);
     }
