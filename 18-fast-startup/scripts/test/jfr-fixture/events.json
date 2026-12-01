@@ -1,0 +1,12 @@
+{"recording": {"events": [
+  {"type": "jdk.GarbageCollection", "values": {"name": "G1New", "sumOfPauses": "PT0.002S", "longestPause": "PT0.002S"}},
+  {"type": "jdk.GarbageCollection", "values": {"name": "G1New", "sumOfPauses": "PT0.004S", "longestPause": "PT0.004S"}},
+  {"type": "jdk.GarbageCollection", "values": {"name": "G1Old", "sumOfPauses": "PT0.0105S", "longestPause": "PT0.01S"}},
+  {"type": "jdk.ExecutionSample", "values": {"stackTrace": {"frames": [{"method": {"type": {"name": "org.postgresql.core.PGStream"}, "name": "receive"}}]}}},
+  {"type": "jdk.ExecutionSample", "values": {"stackTrace": {"frames": [{"method": {"type": {"name": "org.postgresql.core.PGStream"}, "name": "receive"}}]}}},
+  {"type": "jdk.ExecutionSample", "values": {"stackTrace": {"frames": [{"method": {"type": {"name": "com.fasterxml.jackson.core.json.UTF8JsonGenerator"}, "name": "writeString"}}]}}},
+  {"type": "jdk.ExecutionSample", "values": {"stackTrace": null}},
+  {"type": "jdk.ObjectAllocationSample", "values": {"objectClass": {"name": "byte[]"}, "weight": 3145728}},
+  {"type": "jdk.ObjectAllocationSample", "values": {"objectClass": {"name": "java.lang.String"}, "weight": 1048576}},
+  {"type": "jdk.ObjectAllocationSample", "values": {"objectClass": {"name": "byte[]"}, "weight": 1048576}}
+]}}

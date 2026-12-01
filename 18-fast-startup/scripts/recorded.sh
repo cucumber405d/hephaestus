@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# One recorded run of a catalog image under load, shared by gc.sh and jfr.sh (sourced, not run).
+#   recorded <label> <image> <memory> <JAVA_TOOL_OPTIONS | "native"> <out dir>
+# Starts the image with a JFR recording (dump on exit), waits until ready, 30 s of warm-up load, 60 s measured load
+# (k6 summary), RSS, a graceful stop (the recording is written), copies it out and prints its events as JSON
+# (jfr of the JDK image, stack depth 1). Writes <out>/<label>.{summary.json,jfr,events.json,log} and prints
+# "rps,p99_ms,rss_mib" on stdout.
+JFR_OPTS="-XX:StartFlightRecording=filename=/tmp/rec.jfr,settings=profile,dumponexit=true"
+
+recorded() {
+    local label="$1" image="$2" memory="$3" opts="$4" out="$5" name=fs-recorded args=() env=()
+    if [ "$opts" = native ]; then
+        args=("$JFR_OPTS")
+    else
+        env=(-e "JAVA_TOOL_OPTIONS=$opts $JFR_OPTS")
+    fi
+    fresh_db
+    dock rm -f "$name" > /dev/null 2>&1 || true
+    # shellcheck disable=SC2046
+    dock run -d --name "$name" $(MEMORY=$memory run_opts) "${env[@]}" "$image" "${args[@]}" > /dev/null
+    for _ in $(seq 1 240); do
+        dock run --rm --network "$NETWORK" curlimages/curl -sf "http://$name:8080/actuator/health/readiness" \
+            > /dev/null 2>&1 && break
+        dock inspect -f '{{.State.Running}}' "$name" | grep -q true || break
+        sleep 0.5
+    done
+    dock run --rm --network "$NETWORK" -v "$(host_path scripts):/scripts:ro" -e BASE="http://$name:8080" \
+        -e DURATION=30s "$LOAD_IMAGE" run --quiet /scripts/load.js > "$out/$label.warmup.log" 2>&1 || true
+    dock run --rm --network "$NETWORK" -v "$(host_path scripts):/scripts:ro" -v "$(host_path "$out"):/out" \
+        -e BASE="http://$name:8080" -e DURATION=60s "$LOAD_IMAGE" run --quiet \
+        --summary-export "/out/$label.summary.json" /scripts/load.js > "$out/$label.load.log" 2>&1 || true
+    local rss
+    rss=$(rss_mib "$name")
+    dock stop -t 60 "$name" > /dev/null
+    dock logs "$name" > "$out/$label.log" 2>&1 || true
+    dock cp "$name:/tmp/rec.jfr" "$out/$label.jfr" > /dev/null 2>&1 || true
+    dock rm -f "$name" > /dev/null
+    compose down -v > /dev/null 2>&1 || true
+    if [ -s "$out/$label.jfr" ]; then
+        dock run --rm -v "$(host_path "$out"):/data" eclipse-temurin:25-jdk jfr print --json --stack-depth 1 \
+            --events jdk.GarbageCollection,jdk.ExecutionSample,jdk.ObjectAllocationSample "/data/$label.jfr" \
+            > "$out/$label.events.json"
+    fi
+    local load=","
+    [ -s "$out/$label.summary.json" ] && load=$(python3 -c 'import json,sys
+m=json.load(open(sys.argv[1]))["metrics"]
+print(f"{m[\"http_reqs\"][\"rate\"]:.0f},{m[\"http_req_duration\"][\"p(99)\"]:.2f}")' "$out/$label.summary.json" | tr -d '\r')
+    echo "$load,$rss"
+}

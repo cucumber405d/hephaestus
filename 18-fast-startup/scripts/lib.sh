@@ -18,6 +18,15 @@ run_opts() {
 -e SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/catalog \
 -e SPRING_DATASOURCE_USERNAME=catalog -e SPRING_DATASOURCE_PASSWORD=catalog -e PORT=8080"
 }
+# rss_mib <container>: its memory usage in MiB (docker stats: "123.4MiB / 512MiB"); no bc in Git Bash
+rss_mib() {
+    dock stats --no-stream --format '{{.MemUsage}}' "$1" | tr -d '\r' | awk '{print $1}' | python3 -c '
+import re,sys
+v=sys.stdin.read().strip()
+m=re.match(r"([\d.]+)\s*([KMG]i?B)",v)
+f={"KiB":1/1024,"MiB":1,"GiB":1024,"KB":1/1024,"MB":1,"GB":1024}
+print(round(float(m.group(1))*f[m.group(2)],1) if m else "")' | tr -d '\r'
+}
 # a fresh PostgreSQL of the Compose stack (the catalog runs separately, with docker run)
 fresh_db() {
     compose down -v > /dev/null 2>&1 || true

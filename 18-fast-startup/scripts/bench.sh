@@ -25,15 +25,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# memory usage of the container in MiB (docker stats: "123.4MiB / 512MiB")
-rss() {
-    dock stats --no-stream --format '{{.MemUsage}}' "$NAME" | tr -d '\r' | awk '{print $1}' | python3 -c '
-import re,sys
-v=sys.stdin.read().strip()
-m=re.match(r"([\d.]+)\s*([KMG]i?B)",v)
-f={"KiB":1/1024,"MiB":1,"GiB":1024,"KB":1/1024,"MB":1,"GB":1024}
-print(round(float(m.group(1))*f[m.group(2)],1) if m else "")' | tr -d '\r'
-}
+rss() { rss_mib "$NAME"; }
 # Spring's own "Started CatalogApplication in 2.345 seconds" in ms
 started() { dock logs "$NAME" 2>&1 | grep -o 'Started CatalogApplication in [0-9.]*' | awk '{printf "%.0f", $4 * 1000}'; }
 oom() { dock inspect -f '{{.State.OOMKilled}}' "$NAME" 2> /dev/null | tr -d '\r' | grep -q true && echo 1 || echo 0; }
