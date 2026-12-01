@@ -8,7 +8,11 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
 import de.ibikus.appa.hephaestus.wf.ordering.Containers;
+import de.ibikus.appa.hephaestus.wf.ordering.StubParticipants;
+import de.ibikus.appa.hephaestus.wf.ordering.application.OrderStateConflict;
 import de.ibikus.appa.hephaestus.wf.ordering.application.OrderFlows;
 import de.ibikus.appa.hephaestus.wf.ordering.application.OrderService;
 import de.ibikus.appa.hephaestus.wf.ordering.domain.OrderLine;
@@ -74,6 +78,48 @@ class StartRobustnessIT {
         doCallRealMethod().when(flows).live(any());
         assertThat(flows.live(order.id()))
                 .hasValueSatisfying(live -> assertThat(live.status()).isEqualTo("PENDING"));
+    }
+
+    /** Temporal was down when the order came in: a cancel must still reach it, not wait for the rescuer's saga. */
+    @Test
+    void cancelOfOrderWithoutWorkflowEndsCancelled() throws InterruptedException {
+        doThrow(new IllegalStateException("temporal unavailable (test)"))
+                .when(flows)
+                .start(any(), any(), any(), any());
+        var order = service.place("alice", List.of(new OrderLine("HAMMER-01", 1)), null);
+
+        service.cancel(order.id(), "changed my mind");
+
+        eventually(() -> service.find(order.id()).status() == Status.CANCELLED);
+        assertThat(service.find(order.id()).reason()).isEqualTo("cancelled: changed my mind");
+    }
+
+    /**
+     * The database follows the workflow through an activity, so it can still say PENDING when the workflow is
+     * already CONFIRMED: the cancel must be refused by the workflow itself, not accepted and then ignored.
+     */
+    @Test
+    void cancelWhileTheDatabaseLagsBehindIsRefused() throws InterruptedException {
+        try (var participants = StubParticipants.start(client)) {
+            var order = service.place("alice", List.of(new OrderLine("HAMMER-01", 1)), null);
+            eventually(() -> service.find(order.id()).status() == Status.CONFIRMED);
+            service.record(order.id(), Status.PENDING, "lagging (test)");
+
+            assertThatThrownBy(() -> service.cancel(order.id(), "too late")).isInstanceOf(OrderStateConflict.class);
+            doCallRealMethod().when(flows).live(any());
+            assertThat(flows.live(order.id())).hasValueSatisfying(live -> assertThat(live.status())
+                    .isEqualTo("CONFIRMED"));
+        }
+    }
+
+    private static void eventually(java.util.function.BooleanSupplier condition) throws InterruptedException {
+        var deadline = System.nanoTime() + Duration.ofSeconds(15).toNanos();
+        while (!condition.getAsBoolean()) {
+            if (System.nanoTime() > deadline) {
+                throw new AssertionError("condition not reached in 15 s");
+            }
+            Thread.sleep(100);
+        }
     }
 
     private String runId(java.util.UUID orderId) {

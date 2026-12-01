@@ -160,6 +160,18 @@ class OrdersControllerIT {
         verify(flows, times(1)).cancel(id, "customer");
     }
 
+    /** The reason ends up in varchar(200) columns: a longer one would make the workflow's last write fail forever. */
+    @Test
+    void cancelWithReasonOver150CharsIs400() throws Exception {
+        var id = placed();
+
+        mvc.perform(post("/api/orders/{id}/cancel", id)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"reason\":\"%s\"}".formatted("x".repeat(151))))
+                .andExpect(status().isBadRequest());
+        verify(flows, never()).cancel(any(), any());
+    }
+
     @Test
     void liveOfUnknownIs404() throws Exception {
         var id = placed();
