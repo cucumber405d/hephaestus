@@ -1,0 +1,36 @@
+# Configuration from environment variables only: PORT, SPRING_DATASOURCE_URL|USERNAME|PASSWORD, TEMPORAL_TARGET.
+spring:
+  application:
+    name: payment
+  main:
+    banner-mode: off
+  threads:
+    virtual:
+      enabled: true
+  flyway:
+    # The database user may equal a schema name: keep Flyway's history in public (the lesson of 15)
+    default-schema: public
+  temporal:
+    connection:
+      target: ${TEMPORAL_TARGET:localhost:7233}
+    namespace: default
+    workers:
+      # This service's activities on its own task queue; the workflow in Ordering routes the payment step here
+      - task-queue: payment
+        activity-beans:
+          - paymentActivities
+
+server:
+  port: ${PORT:8081}
+  shutdown: graceful
+
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+logging:
+  structured:
+    format:
+      console: ecs

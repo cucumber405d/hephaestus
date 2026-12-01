@@ -1,0 +1,114 @@
+# The 17 playground from the Jib images (build: ../mvnw -f pom.xml package jib:dockerBuild -DskipTests):
+#   ordering (workflow + REST) -> Temporal -> task queues payment, inventory, delivery (activity workers);
+#   one PostgreSQL with a database per service; Temporal's dev server keeps its state in a SQLite file.
+#   docker compose up -d        Temporal UI: http://localhost:18233
+# Service ports are bound to localhost: their /admin endpoints are open.
+services:
+  temporal:
+    image: temporalio/temporal:1.10.1
+    # The dev server: one process (frontend, history, matching, worker) and the UI; SQLite on a volume, so a
+    # restart of the container keeps every workflow (drill 3)
+    command: ["server", "start-dev", "--ip", "0.0.0.0", "--db-filename", "/data/temporal.db", "--ui-port", "8233"]
+    # The named volume is created owned by root
+    user: "0:0"
+    volumes:
+      - temporal-data:/data
+    ports:
+      - "127.0.0.1:17233:7233"
+      - "127.0.0.1:18233:8233"
+    healthcheck:
+      test: ["CMD", "temporal", "operator", "cluster", "health", "--address", "localhost:7233"]
+      interval: 2s
+      timeout: 5s
+      retries: 60
+
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - ./postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      # Over TCP: the temporary server that runs init.sql listens on the socket only, so this passes after the restart
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres && psql -h 127.0.0.1 -U postgres -tAc \"select 1 from pg_database where datname='delivery'\" | grep -q 1"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  ordering:
+    image: hephaestus/wf-ordering:${ORDERING_TAG:-jib}
+    environment:
+      PORT: "8080"
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/ordering
+      SPRING_DATASOURCE_USERNAME: ordering
+      SPRING_DATASOURCE_PASSWORD: ordering
+      TEMPORAL_TARGET: temporal:7233
+      ORDERS_RECEIPT_REMINDER_AFTER: ${ORDERS_RECEIPT_REMINDER_AFTER:-7d}
+      ORDERS_RECEIPT_AUTO_CLOSE_AFTER: ${ORDERS_RECEIPT_AUTO_CLOSE_AFTER:-14d}
+      ORDERS_DIGEST_OLDER_THAN: ${ORDERS_DIGEST_OLDER_THAN:-3d}
+      # The rescuer of orders whose workflow start failed (drills shorten both)
+      ORDERS_RESCUE_INTERVAL: ${ORDERS_RESCUE_INTERVAL:-30s}
+      ORDERS_RESCUE_STALE_AFTER: ${ORDERS_RESCUE_STALE_AFTER:-1m}
+    mem_limit: 512m
+    ports:
+      - "127.0.0.1:18080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      temporal:
+        condition: service_healthy
+
+  payment:
+    image: hephaestus/wf-payment:jib
+    environment:
+      PORT: "8080"
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/payment
+      SPRING_DATASOURCE_USERNAME: payment
+      SPRING_DATASOURCE_PASSWORD: payment
+      TEMPORAL_TARGET: temporal:7233
+    mem_limit: 512m
+    ports:
+      - "127.0.0.1:18081:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      temporal:
+        condition: service_healthy
+
+  inventory:
+    image: hephaestus/wf-inventory:jib
+    environment:
+      PORT: "8080"
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/inventory
+      SPRING_DATASOURCE_USERNAME: inventory
+      SPRING_DATASOURCE_PASSWORD: inventory
+      TEMPORAL_TARGET: temporal:7233
+    mem_limit: 512m
+    ports:
+      - "127.0.0.1:18082:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      temporal:
+        condition: service_healthy
+
+  delivery:
+    image: hephaestus/wf-delivery:jib
+    environment:
+      PORT: "8080"
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/delivery
+      SPRING_DATASOURCE_USERNAME: delivery
+      SPRING_DATASOURCE_PASSWORD: delivery
+      TEMPORAL_TARGET: temporal:7233
+    mem_limit: 512m
+    ports:
+      - "127.0.0.1:18083:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      temporal:
+        condition: service_healthy
+
+volumes:
+  temporal-data:

@@ -1,0 +1,32 @@
+# The application with the images built on this machine (jib:dockerBuild) and loaded into kind, in hephaestus-17;
+# the Temporal chart is installed by scripts/deploy-local.sh with helm.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: hephaestus-17
+
+resources:
+  - ../../app
+
+images:
+  - name: ghcr.io/cucumber405d/hephaestus/wf-ordering
+    newName: hephaestus/wf-ordering
+    newTag: jib
+  - name: ghcr.io/cucumber405d/hephaestus/wf-payment
+    newName: hephaestus/wf-payment
+    newTag: jib
+  - name: ghcr.io/cucumber405d/hephaestus/wf-inventory
+    newName: hephaestus/wf-inventory
+    newTag: jib
+  - name: ghcr.io/cucumber405d/hephaestus/wf-delivery
+    newName: hephaestus/wf-delivery
+    newTag: jib
+
+patches:
+  # kind has the images locally: never pull
+  - target:
+      kind: Deployment
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/imagePullPolicy
+        value: Never

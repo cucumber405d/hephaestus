@@ -13,6 +13,8 @@ versions:
   # 12: KEDA 2.21 supports Kubernetes 1.34-1.36 (kind node images of kind 0.30+); 2.20.x for 1.33-1.35
   keda: 2.21.0
   metricsServer: 3.13.0
+  # 17: Temporal's Helm chart 1.8.0 = server 1.32.2 (no database sub-charts)
+  temporalChart: 1.8.0
 
 # Profiles (values-minimal.yaml, values-full.yaml) switch these
 components:
@@ -39,3 +41,5 @@ components:
   cdcDebezium: false
   # 16: the event-sourced Forge, CQRS read models (needs gateway, cnpg, strimzi, kafka); on in profiles scaling and full
   cqrsEventSourcing: false
+  # 17: the order saga as a Temporal workflow, Temporal from its Helm chart on CNPG (needs gateway, cnpg)
+  workflowOrchestration: false

@@ -17,6 +17,7 @@
 [![14-contracts-grpc](https://github.com/cucumber405d/hephaestus/actions/workflows/14-contracts-grpc.yml/badge.svg)](https://github.com/cucumber405d/hephaestus/actions/workflows/14-contracts-grpc.yml)
 [![15-cdc-debezium](https://github.com/cucumber405d/hephaestus/actions/workflows/15-cdc-debezium.yml/badge.svg)](https://github.com/cucumber405d/hephaestus/actions/workflows/15-cdc-debezium.yml)
 [![16-cqrs-event-sourcing](https://github.com/cucumber405d/hephaestus/actions/workflows/16-cqrs-event-sourcing.yml/badge.svg)](https://github.com/cucumber405d/hephaestus/actions/workflows/16-cqrs-event-sourcing.yml)
+[![17-workflow-orchestration](https://github.com/cucumber405d/hephaestus/actions/workflows/17-workflow-orchestration.yml/badge.svg)](https://github.com/cucumber405d/hephaestus/actions/workflows/17-workflow-orchestration.yml)
 
 Учебный монорепозиторий: микросервисы на современной Java (25 LTS, Spring Boot 4) в Kubernetes по принципам Twelve-Factor App.
 Набор независимых подпроектов, пронумерованных как учебный маршрут; общий домен — «Мастерская Гефеста».

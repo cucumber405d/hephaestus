@@ -1,0 +1,22 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - databases.yaml
+  - services.yaml
+  - route.yaml
+
+# Published by CI on main; the tag is set in the PR that switches workflowOrchestration on
+images:
+  - name: ordering
+    newName: ghcr.io/cucumber405d/hephaestus/wf-ordering
+    newTag: pending
+  - name: payment
+    newName: ghcr.io/cucumber405d/hephaestus/wf-payment
+    newTag: pending
+  - name: inventory
+    newName: ghcr.io/cucumber405d/hephaestus/wf-inventory
+    newTag: pending
+  - name: delivery
+    newName: ghcr.io/cucumber405d/hephaestus/wf-delivery
+    newTag: pending
