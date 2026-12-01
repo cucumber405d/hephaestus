@@ -158,7 +158,9 @@ class OrdersControllerIT {
 
         cancel(id).andExpect(status().isAccepted());
         cancel(id).andExpect(status().isConflict());
-        verify(flows, times(1)).cancel(argThat(order -> order.id().equals(id)), eq("customer"));
+        // the workflow decides each cancel (it refuses the second: OrderWorkflowTest.secondCancelUpdateIsRefused);
+        // with the flows mocked here, the database mark refuses it
+        verify(flows, times(2)).cancel(argThat(order -> order.id().equals(id)), eq("customer"));
     }
 
     /** The reason ends up in varchar(200) columns: a longer one would make the workflow's last write fail forever. */

@@ -100,7 +100,8 @@ class TemporalOrderFlows implements OrderFlows {
      * with the cancel and ends CANCELLED before its first step. A finished workflow with this id rejects it.
      */
     private void startCancelled(Order order, String reason) {
-        var workflow = client.newWorkflowStub(OrderWorkflow.class, options(order.id()).build());
+        var workflow =
+                client.newWorkflowStub(OrderWorkflow.class, options(order.id()).build());
         var request = client.newSignalWithStartRequest();
         request.add(workflow::run, input(order.id(), order.customerId(), order.amount(), order.lines()));
         request.add(workflow::cancel, reason);
@@ -150,7 +151,9 @@ class TemporalOrderFlows implements OrderFlows {
                 orderId,
                 customerId,
                 amount,
-                lines.stream().map(line -> new Line(line.sku(), line.quantity())).toList(),
+                lines.stream()
+                        .map(line -> new Line(line.sku(), line.quantity()))
+                        .toList(),
                 receipt.reminderAfter(),
                 receipt.autoCloseAfter());
     }
