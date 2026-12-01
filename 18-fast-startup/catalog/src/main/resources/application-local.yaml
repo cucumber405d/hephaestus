@@ -1,0 +1,11 @@
+# Local development: Postgres from 18-fast-startup/compose.yaml (the catalog service there is behind the compose profile "app"), human-readable logs.
+spring:
+  docker:
+    compose:
+      enabled: true
+      file: ../compose.yaml
+
+logging:
+  structured:
+    format:
+      console: ""
