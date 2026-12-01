@@ -1,5 +1,6 @@
 // Mixed load on the catalog: search with a filter, read by id with ETag (304 on a match), create with an
-// Idempotency-Key. setup() seeds one category and 50 items. Env: BASE, VUS (10), DURATION (60s).
+// Idempotency-Key. setup() seeds a category with 50 items for the reads and a second, empty one for the creates, so
+// the searched set stays the same size however fast a variant creates items. Env: BASE, VUS (10), DURATION (60s).
 import http from 'k6/http';
 import { check } from 'k6';
 
@@ -19,7 +20,8 @@ export function setup() {
     const headers = { 'Content-Type': 'application/json', 'Idempotency-Key': `seed-${Date.now()}-${i}` };
     items.push(http.post(`${BASE}/api/items`, JSON.stringify(body), { headers }).json().id);
   }
-  return { category: category.id, items };
+  const sink = http.post(`${BASE}/api/categories`, JSON.stringify({ name: `sink-${Date.now()}` }), json).json();
+  return { category: category.id, sink: sink.id, items };
 }
 
 export default function (data) {
@@ -33,7 +35,7 @@ export default function (data) {
     const again = http.get(`${BASE}/api/items/${id}`, { headers: { 'If-None-Match': first.headers['Etag'] } });
     check(again, { 'etag 304': (r) => r.status === 304 });
   } else {
-    const body = { name: 'hammer', price: { amount: '35.00', currency: 'EUR' }, categoryId: data.category };
+    const body = { name: 'hammer', price: { amount: '35.00', currency: 'EUR' }, categoryId: data.sink };
     const headers = { 'Content-Type': 'application/json', 'Idempotency-Key': `k-${__VU}-${__ITER}-${Date.now()}` };
     const res = http.post(`${BASE}/api/items`, JSON.stringify(body), { headers });
     check(res, { 'create 201': (r) => r.status === 201 });
