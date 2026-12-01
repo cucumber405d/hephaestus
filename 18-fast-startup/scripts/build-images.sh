@@ -31,13 +31,20 @@ base() {
 }
 # train <base image> <mode: start|load> <output dir>: records app.aot in a container of the base image
 train() {
-    local name=fs-training opts=(-XX:AOTCacheOutput=/tmp/app.aot)
+    # 2 GiB: at exit the training JVM launches a second JVM that assembles the cache, both inside this container
+    # (with 512 MiB and G1 the container is OOM-killed while assembling, silently); the measured containers keep
+    # their limits — the heap size may differ between training and run, the GC may not
+    local name=fs-training opts=(-XX:AOTCacheOutput=/tmp/app.aot) MEMORY=2g
     dock rm -f "$name" > /dev/null 2>&1 || true
     fresh_db
     if [ "$2" = start ]; then
         # shellcheck disable=SC2046
         dock run --name "$name" $(run_opts) -e JAVA_TOOL_OPTIONS="$(java_opts "$1") ${opts[*]} -Dspring.context.exit=onRefresh" \
-            "$1" > "$3/training.log" 2>&1 || { tail -30 "$3/training.log"; exit 1; }
+            "$1" > "$3/training.log" 2>&1 || {
+            grep -v 'warning\]\[aot\]' "$3/training.log" | tail -20
+            echo "training of $1 failed: $(dock inspect -f 'exit {{.State.ExitCode}}, OOMKilled {{.State.OOMKilled}}' "$name")" >&2
+            exit 1
+        }
     else
         # shellcheck disable=SC2046
         dock run -d --name "$name" $(run_opts) -e JAVA_TOOL_OPTIONS="$(java_opts "$1") ${opts[*]}" "$1" > /dev/null
