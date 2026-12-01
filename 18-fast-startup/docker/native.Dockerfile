@@ -11,10 +11,11 @@ WORKDIR /build
 # JFR is compiled in so scripts/jfr.sh can record the native variant too.
 RUN jar -xf app.jar \
     && mkdir -p config/META-INF && cp -r META-INF/native-image config/META-INF/ \
-    && native-image --enable-monitoring=jfr \
+    && native-image --enable-monitoring=jfr --static-nolibc \
         -cp "config:BOOT-INF/classes$(printf ':%s' BOOT-INF/lib/*.jar)" -o /build/catalog
 
-# glibc, no shell, no package manager: the executable needs nothing else
+# glibc, no shell, no package manager. The executable is "mostly static" (--static-nolibc): every library but glibc
+# is linked in — distroless/base has no zlib, which a dynamically linked native image needs (libz.so.1)
 FROM gcr.io/distroless/base-debian12:nonroot
 COPY --from=build /build/catalog /app/catalog
 USER 1000:1000
