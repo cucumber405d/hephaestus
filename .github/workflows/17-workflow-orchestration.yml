@@ -15,6 +15,8 @@ on:
       - ".gitattributes"
       - ".github/workflows/publish-image.yml"
       - ".github/workflows/17-workflow-orchestration.yml"
+      # checks read versions.temporalChart from the platform's values
+      - "platform/apps/values.yaml"
   pull_request:
     paths:
       - "17-workflow-orchestration/**"
@@ -26,6 +28,8 @@ on:
       - ".gitattributes"
       - ".github/workflows/publish-image.yml"
       - ".github/workflows/17-workflow-orchestration.yml"
+      # checks read versions.temporalChart from the platform's values
+      - "platform/apps/values.yaml"
   workflow_dispatch:
 
 concurrency:
@@ -103,8 +107,14 @@ jobs:
           version=$(sed -n 's/^  temporalChart: *//p' platform/apps/values.yaml | tr -d '\r"')
           grep -q "CHART_VERSION=$version" 17-workflow-orchestration/scripts/deploy-local.sh
           helm repo add temporal https://go.temporal.io/helm-charts > /dev/null
-          helm template temporal temporal/temporal --version "$version" -n hephaestus-17 \
-            -f 17-workflow-orchestration/k8s/temporal/values.yaml > /tmp/temporal.yaml
+          # the chart archive comes from GitHub releases, which fail now and then ("jwt:expired"): three tries
+          for attempt in 1 2 3; do
+            helm template temporal temporal/temporal --version "$version" -n hephaestus-17 \
+              -f 17-workflow-orchestration/k8s/temporal/values.yaml > /tmp/temporal.yaml && break
+            [ "$attempt" -lt 3 ] || exit 1
+            echo "helm template failed (attempt $attempt), retrying in 20 s"
+            sleep 20
+          done
           grep -q 'temporal-db-rw:5432' /tmp/temporal.yaml
           grep -q '^kind: Job$' /tmp/temporal.yaml
 
