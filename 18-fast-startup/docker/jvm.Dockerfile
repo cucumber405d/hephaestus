@@ -7,9 +7,11 @@ COPY ${JAR} /build/app.jar
 RUN java -Djarmode=tools -jar /build/app.jar extract --destination /app
 
 FROM eclipse-temurin:25-jre
+# G1 pinned: with 2 CPUs and 512 MiB the JVM is not a "server-class machine" and would pick Serial; with Serial and its
+# small initial heap the archived heap objects of an AOT cache cannot be loaded ("Try increasing your heap size")
 # Extra JVM options baked into the image (aot-spring: -Dspring.aot.enabled=true, which is not an environment variable)
 ARG JAVA_OPTS=""
-ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError ${JAVA_OPTS}"
+ENV JAVA_TOOL_OPTIONS="-XX:+UseG1GC -XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError ${JAVA_OPTS}"
 COPY --from=extract /app /app
 WORKDIR /app
 USER 1000:1000

@@ -20,12 +20,14 @@ class NativeHintsTest {
 
     @Test
     void contractServedToSwaggerUiIsIncluded() {
-        assertThat(RuntimeHintsPredicates.resource().forResource("static/catalog-api.yaml")).accepts(hints);
+        assertThat(RuntimeHintsPredicates.resource().forResource("static/catalog-api.yaml"))
+                .accepts(hints);
     }
 
     @Test
     void flywayMigrationsAreIncluded() {
-        assertThat(RuntimeHintsPredicates.resource().forResource("db/migration/V1__category.sql")).accepts(hints);
+        assertThat(RuntimeHintsPredicates.resource().forResource("db/migration/V1__category.sql"))
+                .accepts(hints);
         assertThat(RuntimeHintsPredicates.resource().forResource("db/migration/V4__idempotency_key_item.sql"))
                 .accepts(hints);
     }

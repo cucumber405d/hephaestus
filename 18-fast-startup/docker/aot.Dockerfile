@@ -4,5 +4,5 @@
 ARG BASE
 FROM ${BASE}
 ARG JAVA_OPTS=""
-ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError ${JAVA_OPTS} -XX:AOTCache=/app/app.aot"
+ENV JAVA_TOOL_OPTIONS="-XX:+UseG1GC -XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError ${JAVA_OPTS} -XX:AOTCache=/app/app.aot"
 COPY --chown=1000:1000 app.aot /app/app.aot

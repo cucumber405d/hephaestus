@@ -68,7 +68,7 @@ with_cache() {
     fresh_db
     # shellcheck disable=SC2046
     dock run --rm $(run_opts) \
-        -e JAVA_TOOL_OPTIONS="$(java_opts "hephaestus/fs-catalog:$1") -XX:AOTMode=on -Dspring.context.exit=onRefresh" \
+        -e JAVA_TOOL_OPTIONS="$(java_opts "hephaestus/fs-catalog:$1") -XX:AOTMode=on -Xlog:aot -Dspring.context.exit=onRefresh" \
         "hephaestus/fs-catalog:$1" > "$dir/verify.log" 2>&1 \
         || { tail -30 "$dir/verify.log"; echo "AOT cache of $1 not usable" >&2; exit 1; }
     compose down -v > /dev/null 2>&1
