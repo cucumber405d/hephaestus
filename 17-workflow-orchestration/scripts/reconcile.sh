@@ -24,15 +24,22 @@ rows() {
         compose exec -T postgres psql -U "$1" -d "$1" -AtF ' ' -c "$2" | tr -d '\r'
     fi
 }
+# relative to the subproject: Windows python cannot open MSYS paths like /tmp/... in every setup
+mkdir -p target
+TMP="$(mktemp -d target/reconcile.XXXXXX)"
+trap 'rm -rf "$TMP"' EXIT
+# The query results go through files: 300 orders are more than Windows allows on a command line
 check() {
-    python3 - "$(rows ordering "select id, status from purchase_order where id in ($ids)")" \
-        "$(rows payment "select order_id, status from payment_reservation where order_id in ($ids)")" \
-        "$(rows inventory "select order_id, status from stock_reservation where order_id in ($ids)")" \
-        "$(rows delivery "select order_id, status from delivery where order_id in ($ids)")" <<'PY'
+    rows ordering "select id, status from purchase_order where id in ($ids)" > "$TMP/ordering"
+    rows payment "select order_id, status from payment_reservation where order_id in ($ids)" > "$TMP/payment"
+    rows inventory "select order_id, status from stock_reservation where order_id in ($ids)" > "$TMP/inventory"
+    rows delivery "select order_id, status from delivery where order_id in ($ids)" > "$TMP/delivery"
+    python3 - "$TMP/ordering" "$TMP/payment" "$TMP/inventory" "$TMP/delivery" <<'PY' | tr -d '\r'
 import sys
 
-def table(text):
-    return dict(line.split()[:2] for line in text.splitlines() if line.strip())
+def table(path):
+    with open(path) as rows:
+        return dict(line.split()[:2] for line in rows if line.strip())
 
 orders, payment, stock, delivery = (table(arg) for arg in sys.argv[1:5])
 done = {"CONFIRMED", "RECEIVED", "CLOSED"}

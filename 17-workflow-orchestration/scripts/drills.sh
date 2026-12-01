@@ -129,7 +129,7 @@ on_exit() {
         done
         for s in payment:payment_reservation inventory:stock_reservation delivery:delivery; do
             compose exec -T postgres psql -U "${s%%:*}" -d "${s%%:*}" \
-                -c "copy (select * from ${s#*:}) to stdout with csv header" > "$RUN/$s.csv" 2>&1 || true
+                -c "copy (select * from ${s#*:}) to stdout with csv header" > "$RUN/${s%%:*}.${s#*:}.csv" 2>&1 || true
         done
         echo "drill failed, evidence in $RUN" >&2
     fi
