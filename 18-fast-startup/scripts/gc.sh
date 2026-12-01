@@ -16,6 +16,7 @@ AOT_OPTS="$BASE_OPTS -XX:AOTCache=/app/app.aot"
 
 # pauses <label>: "p50 / max / total ms" of the recorded GC pauses
 pauses() {
+    [ -s "$OUT/$1.events.json" ] || { echo "- (no recording)"; return; }
     python3 scripts/jfr_summary.py "$OUT/$1.events.json" "$1" | tr -d '\r' \
         | sed -n 's/^GC: \([0-9]*\) collections, pause p50 \([0-9.]*\) ms, max \([0-9.]*\) ms, total \([0-9.]*\) ms/\1 \/ \2 \/ \3 \/ \4/p'
 }

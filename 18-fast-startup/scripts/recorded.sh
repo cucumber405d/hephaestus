@@ -4,7 +4,7 @@
 # Starts the image with a JFR recording (dump on exit), waits until ready, 30 s of warm-up load, 60 s measured load
 # (k6 summary), RSS, a graceful stop (the recording is written), copies it out and prints its events as JSON
 # (jfr of the JDK image, stack depth 1). Writes <out>/<label>.{summary.json,jfr,events.json,log} and prints
-# "rps,p99_ms,rss_mib" on stdout.
+# "rps,p99_ms,rss_mib" on stdout ("died (OOMKilled true),," when the container did not survive the load).
 JFR_OPTS="-XX:StartFlightRecording=filename=/tmp/rec.jfr,settings=profile,dumponexit=true"
 
 recorded() {
@@ -29,8 +29,13 @@ recorded() {
     dock run --rm --network "$NETWORK" -v "$(host_path scripts):/scripts:ro" -v "$(host_path "$out"):/out" \
         -e BASE="http://$name:8080" -e DURATION=60s "$LOAD_IMAGE" run --quiet \
         --summary-export "/out/$label.summary.json" /scripts/load.js > "$out/$label.load.log" 2>&1 || true
-    local rss
+    local rss died=0
     rss=$(rss_mib "$name")
+    # killed during the load (memory limit): the row says so instead of showing numbers of a dead process
+    if ! dock inspect -f '{{.State.Running}}' "$name" | tr -d '\r' | grep -q true; then
+        died="died (OOMKilled $(dock inspect -f '{{.State.OOMKilled}}' "$name" | tr -d '\r'))"
+        rss=""
+    fi
     dock stop -t 60 "$name" > /dev/null
     dock logs "$name" > "$out/$label.log" 2>&1 || true
     dock cp "$name:/tmp/rec.jfr" "$out/$label.jfr" > /dev/null 2>&1 || true
@@ -42,8 +47,12 @@ recorded() {
             > "$out/$label.events.json"
     fi
     local load=","
-    [ -s "$out/$label.summary.json" ] && load=$(python3 -c 'import json,sys
-m=json.load(open(sys.argv[1]))["metrics"]
-print(f"{m[\"http_reqs\"][\"rate\"]:.0f},{m[\"http_req_duration\"][\"p(99)\"]:.2f}")' "$out/$label.summary.json" | tr -d '\r')
+    [ -s "$out/$label.summary.json" ] && load=$(python3 - "$out/$label.summary.json" <<'PY' | tr -d '\r'
+import json, sys
+m = json.load(open(sys.argv[1]))["metrics"]
+print("%.0f,%.2f" % (m["http_reqs"]["rate"], m["http_req_duration"]["p(99)"]))
+PY
+)
+    [ "$died" = 0 ] || load="$died,"
     echo "$load,$rss"
 }
