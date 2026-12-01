@@ -1,0 +1,182 @@
+# 17-workflow-orchestration: verify (incl. replay of recorded v1 workflow histories) -> checks (scripts, reconcile
+# fixture, manifests, Temporal chart values) -> e2e -> drills -> publish the four images (main only).
+name: 17-workflow-orchestration
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "17-workflow-orchestration/**"
+      - "pom.xml"
+      - ".mvn/**"
+      - ".github/actions/maven-cache/**"
+      - "mvnw"
+      - "mvnw.cmd"
+      - ".gitattributes"
+      - ".github/workflows/publish-image.yml"
+      - ".github/workflows/17-workflow-orchestration.yml"
+  pull_request:
+    paths:
+      - "17-workflow-orchestration/**"
+      - "pom.xml"
+      - ".mvn/**"
+      - ".github/actions/maven-cache/**"
+      - "mvnw"
+      - "mvnw.cmd"
+      - ".gitattributes"
+      - ".github/workflows/publish-image.yml"
+      - ".github/workflows/17-workflow-orchestration.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # cancel stale runs only for PRs; every commit on main gets built
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - uses: ./.github/actions/maven-cache
+        with:
+          subproject: 17-workflow-orchestration
+          save: "true"
+
+      - name: Verify
+        run: ./mvnw -B -ntp -f 17-workflow-orchestration/pom.xml verify
+
+      # the replay fixtures are recorded once, on purpose: a build must not change them
+      - name: Replay fixtures unchanged
+        run: test -z "$(git status --porcelain 17-workflow-orchestration/ordering/src/test/resources/histories)"
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: 17-workflow-orchestration-test-reports
+          path: 17-workflow-orchestration/**/target/*-reports/
+          if-no-files-found: ignore
+
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      # Windows checkouts (core.fileMode=false) lose the executable bit silently: check what git records
+      - name: Scripts are executable in git
+        run: |
+          bad=$(git ls-files -s 17-workflow-orchestration/scripts | awk '$1 != "100755" && ($4 ~ /\.(sh|py)$/) {print $4}')
+          [ -z "$bad" ] || { echo "not executable in git: $bad"; exit 1; }
+
+      - name: Reconciliation self-test
+        run: 17-workflow-orchestration/scripts/test/reconcile-fixture.sh
+
+      - name: Manifests render
+        run: |
+          kubectl kustomize 17-workflow-orchestration/k8s > /tmp/17.yaml
+          for kind in Cluster:2 Deployment:4 Service:4 HTTPRoute:2; do
+            n=$(grep -c "^kind: ${kind%%:*}$" /tmp/17.yaml || true)
+            echo "${kind%%:*}: $n"
+            [ "$n" -eq "${kind##*:}" ]
+          done
+          # every service talks to the Temporal frontend of the Helm release "temporal"
+          [ "$(grep -c 'value: temporal-frontend:7233' /tmp/17.yaml)" -eq 4 ]
+          kubectl kustomize 17-workflow-orchestration/k8s/overlays/local > /tmp/17-local.yaml
+          grep -q 'namespace: hephaestus-17' /tmp/17-local.yaml
+          grep -q 'image: hephaestus/wf-ordering:jib' /tmp/17-local.yaml
+
+      # the values are only read by Argo CD (and deploy-local.sh): render the pinned chart with them here
+      - name: Temporal chart renders with our values
+        run: |
+          version=$(sed -n 's/^  temporalChart: *//p' platform/apps/values.yaml | tr -d '\r"')
+          grep -q "CHART_VERSION=$version" 17-workflow-orchestration/scripts/deploy-local.sh
+          helm repo add temporal https://go.temporal.io/helm-charts > /dev/null
+          helm template temporal temporal/temporal --version "$version" -n hephaestus-17 \
+            -f 17-workflow-orchestration/k8s/temporal/values.yaml > /tmp/temporal.yaml
+          grep -q 'temporal-db-rw:5432' /tmp/temporal.yaml
+          grep -q '^kind: Job$' /tmp/temporal.yaml
+
+  e2e:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - uses: ./.github/actions/maven-cache
+        with:
+          subproject: 17-workflow-orchestration
+
+      - name: End to end
+        run: 17-workflow-orchestration/scripts/e2e.sh
+
+      - name: Run files
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: e2e-run
+          path: 17-workflow-orchestration/target/e2e-*
+          if-no-files-found: ignore
+
+  drills:
+    needs: e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - uses: ./.github/actions/maven-cache
+        with:
+          subproject: 17-workflow-orchestration
+
+      - name: Drills
+        env:
+          BUILD: "true"
+        run: 17-workflow-orchestration/scripts/drills.sh all
+
+      - name: Drill results
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: drills
+          path: 17-workflow-orchestration/target/drills/
+          if-no-files-found: ignore
+
+  publish:
+    needs: [drills, checks]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    strategy:
+      # one failing module must not cancel the others (their logs then say nothing)
+      fail-fast: false
+      matrix:
+        module: [payment, inventory, delivery, ordering]
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/publish-image.yml
+    with:
+      subproject: 17-workflow-orchestration
+      module: ${{ matrix.module }}
+      image-name: hephaestus/wf-${{ matrix.module }}

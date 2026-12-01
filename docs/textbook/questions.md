@@ -196,6 +196,23 @@ Forge: в режиме `debezium` через таблицу `ordering.outbox` и
 - GDPR против неизменяемого журнала: crypto-shredding, ссылки на персональные данные.
 - Когда event sourcing не нужен? Чем свой event store отличается от EventStoreDB (Kurrent) и Axon?
 
+### Temporal и workflow-оркестрация
+- Что такое durable execution, и как Temporal восстанавливает workflow после падения (история событий, replay)?
+- Workflow и activity: что где выполняется, почему activity at-least-once, и как участнику быть идемпотентным?
+- Почему код workflow должен быть детерминированным, и что запрещено (время, `Random`, I/O, конфигурация)?
+- Что такое task queue, sticky queue и long poll; что происходит, когда воркер участника лежит?
+- `startToClose` против `scheduleToClose`; почему таймаут между неудачными попытками приходит с `RetryState.TIMEOUT`?
+- Как сделать компенсации саги в Temporal: стек компенсаций, `CancellationScope`, detached scope, `io.temporal.workflow.Saga`?
+- Signal, query, update — чем отличаются, что пишется в историю, что работает у закрытого workflow?
+- Durable-таймеры: как workflow ждёт 14 дней, и как это протестировать за миллисекунды (`TestWorkflowEnvironment`)?
+- Как изменить код, пока идут workflow старой версии: `getVersion`, replay-тест, worker versioning (Build IDs)?
+- Почему изменение без `getVersion` может не упасть сразу, а молча изменить идущие workflow (учение 6)?
+- Workflow id и `WorkflowIdReusePolicy` / conflict policy: как сделать старт идемпотентным?
+- Что такое local activity, continue-as-new, child workflow, Schedule — и когда что нужно?
+- Где узкие места Temporal по производительности (история, шарды, persistence), и что показало учение 5?
+- Temporal против Camunda 8 (код против BPMN, лицензия) и против своей таблицы саги из 10?
+- Как развернуть Temporal в Kubernetes: Helm-чарт без встроенных БД, schema job как хук, `numHistoryShards`?
+
 ### Kubernetes и платформа
 - Что такое operator и CRD (Custom Resource Definition) на примере Strimzi и CloudNativePG?
 - Чем API Strimzi v1 отличается от v1beta2 для `KafkaConnect`?
@@ -219,3 +236,6 @@ Forge: в режиме `debezium` через таблицу `ordering.outbox` и
 ### Docker и окружение
 - Почему контейнер убит с exit 137 / OOMKilled, и как heap JVM соотносится с лимитом контейнера?
 - Как Git Bash переписывает пути (`MSYS_NO_PATHCONV`), и почему его нельзя включать глобально?
+- Почему на Windows `Argument list too long` при длинных аргументах python, и почему `:` в имени файла на NTFS — не файл?
+- Зачем `set -E` в bash-скриптах с `trap ... ERR` и функциями?
+- Почему Jackson 3 (Spring Boot 4) отвергает JSON без примитивного поля, и как это обойти?

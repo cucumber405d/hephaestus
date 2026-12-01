@@ -26,3 +26,6 @@
 | [0017](0017-own-event-store-on-postgresql.md) | Свой event store на PostgreSQL, без EventStoreDB/Axon | accepted | 16 |
 | [0018](0018-global-order-by-transaction-id.md) | Глобальный порядок чтения журнала — (tx_id, position) ниже xmin | accepted | 16 |
 | [0019](0019-journal-as-outbox.md) | Журнал событий как outbox — publisher со своим checkpoint | accepted | 16 |
+| [0020](0020-orchestration-engine-temporal.md) | Оркестрация саги — Temporal (код), не Camunda 8 и не своя таблица | accepted | 17 |
+| [0021](0021-activities-in-participant-workers.md) | Шаги саги — activity в воркерах участников, очередь у каждого | accepted | 17 |
+| [0022](0022-workflow-versioning-getversion-replay.md) | Изменение workflow — `getVersion` и replay-тесты в каждой сборке | accepted | 17 |
