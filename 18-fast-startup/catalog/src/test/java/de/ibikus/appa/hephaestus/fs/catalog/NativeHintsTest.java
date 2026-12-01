@@ -24,6 +24,12 @@ class NativeHintsTest {
                 .accepts(hints);
     }
 
+    /** Hibernate's multi-id loader builds a UUID[] by reflection (Array.newInstance) for the entities' UUID ids. */
+    @Test
+    void uuidArrayCanBeInstantiatedForHibernatesMultiIdLoader() {
+        assertThat(RuntimeHintsPredicates.reflection().onType(java.util.UUID[].class)).accepts(hints);
+    }
+
     @Test
     void flywayMigrationsAreIncluded() {
         assertThat(RuntimeHintsPredicates.resource().forResource("db/migration/V1__category.sql"))
