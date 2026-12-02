@@ -58,5 +58,12 @@ echo "==> aot + G1 (reference)"
 usable=$(aot_usable "$AOT_OPTS -XX:+UseG1GC")
 r=$(recorded aot-g1 hephaestus/fs-catalog:aot 512m "$AOT_OPTS -XX:+UseG1GC" "$OUT")
 row "aot, G1, 512 MiB" G1 "$usable (AOTMode=on)" "$r" "$(pauses aot-g1)"
+# ZGC did not survive 512 MiB even at half-limit heap: the same pair with room, to compare the collectors themselves
+echo "==> jvm + G1 at 1 GiB"
+r=$(recorded jvm-g1-1g hephaestus/fs-catalog:jvm 1g "-XX:+UseG1GC $BASE_OPTS" "$OUT")
+row "jvm, G1, 1 GiB" G1 - "$r" "$(pauses jvm-g1-1g)"
+echo "==> jvm + ZGC at 1 GiB"
+r=$(recorded jvm-zgc-1g hephaestus/fs-catalog:jvm 1g "-XX:+UseZGC $BASE_OPTS" "$OUT")
+row "jvm, ZGC, 1 GiB" "ZGC (generational)" - "$r" "$(pauses jvm-zgc-1g)"
 cat "$OUT/results.md"
 echo "GC OK — $OUT/results.md"
