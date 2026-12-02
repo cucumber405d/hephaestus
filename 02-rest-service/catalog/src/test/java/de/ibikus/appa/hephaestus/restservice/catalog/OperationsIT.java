@@ -50,6 +50,16 @@ class OperationsIT {
     }
 
     @Test
+    void swaggerUiShowsTheHandWrittenContract() {
+        assertThat(mvc.get().uri("/swagger-ui/index.html")).hasStatusOk();
+        assertThat(mvc.get().uri("/v3/api-docs/swagger-config"))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$.url")
+                .isEqualTo("/catalog-api.yaml");
+    }
+
+    @Test
     void cleanupRemovesKeysOlderThan24Hours() {
         jdbc.update("insert into idempotency_key (key, request_hash, item_id, created_at)"
                 + " values ('old-key', repeat('a', 64), gen_random_uuid(), now() - interval '25 hours')");
