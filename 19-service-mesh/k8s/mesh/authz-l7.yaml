@@ -1,0 +1,35 @@
+# L7, enforced by the waypoint for traffic addressed to the Inventory Services: who may call what. Gateway only reads
+# stock (the public API); reservations are Ordering's alone.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: inventory-l7
+spec:
+  targetRefs:
+    - kind: Service
+      group: ""
+      name: inventory
+    - kind: Service
+      group: ""
+      name: inventory-v1
+    - kind: Service
+      group: ""
+      name: inventory-v2
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - cluster.local/ns/hephaestus-19/sa/ordering
+              - cluster.local/ns/hephaestus-19/sa/gateway
+      to:
+        - operation:
+            methods: ["GET"]
+            paths: ["/api/stock/*"]
+    - from:
+        - source:
+            principals: ["cluster.local/ns/hephaestus-19/sa/ordering"]
+      to:
+        - operation:
+            methods: ["POST"]
+            paths: ["/api/reservations", "/api/reservations/*"]

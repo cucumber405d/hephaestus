@@ -1,0 +1,16 @@
+# 19 in CI and for a light laptop run: entry (Gateway), PostgreSQL operator and Istio ambient; 19 itself is deployed
+# by 19-service-mesh/scripts/deploy-local.sh with images built locally
+components:
+  argocd: true
+  gateway: true
+  cnpg: true
+  observability: false
+  catalog: false
+  strimzi: false
+  kafka: false
+  keycloak: false
+  redis: false
+  serviceCommunication: false
+  security: false
+  istio: true
+  serviceMesh: false

@@ -15,6 +15,8 @@ versions:
   metricsServer: 3.13.0
   # 17: Temporal's Helm chart 1.8.0 = server 1.32.2 (no database sub-charts)
   temporalChart: 1.8.0
+  # 19: Istio ambient (base, istiod, cni, ztunnel charts); 1.30 expects Gateway API CRDs 1.5.x
+  istio: 1.30.4
 
 # Profiles (values-minimal.yaml, values-full.yaml) switch these
 components:
@@ -45,3 +47,7 @@ components:
   workflowOrchestration: false
   # 18: the catalog in four start variants (JVM, AOT cache, Spring AOT + AOT cache, native) (needs gateway, cnpg)
   fastStartup: false
+  # 19: Istio in ambient mode (control plane, CNI agent, ztunnel per node); on in profiles full and mesh
+  istio: false
+  # 19: the 06 services under the mesh (needs gateway, cnpg, istio)
+  serviceMesh: false

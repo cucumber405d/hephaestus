@@ -1,0 +1,13 @@
+# The mesh around 19: ambient enrolment, the waypoint, mTLS with its edge, L4 and L7 authorization, and the
+# Inventory route (100 % v1, no mesh resilience - scripts/route.sh changes weights and mode). Outlier detection
+# (outlier.yaml) is applied by the drills only.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - enrol.yaml
+  - waypoint.yaml
+  - peer-authentication.yaml
+  - authz-l4.yaml
+  - authz-l7.yaml
+  - route/inventory.yaml

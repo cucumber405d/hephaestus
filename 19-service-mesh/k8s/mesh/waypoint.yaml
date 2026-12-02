@@ -1,0 +1,16 @@
+# The namespace waypoint: an Envoy deployment Istio creates for this Gateway. It serves traffic addressed to
+# Services (the default "waypoint-for: service"); calls straight to a pod IP bypass it and meet only ztunnel.
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: waypoint
+  labels:
+    istio.io/waypoint-for: service
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  gatewayClassName: istio-waypoint
+  listeners:
+    - name: mesh
+      port: 15008
+      protocol: HBONE

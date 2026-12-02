@@ -24,3 +24,6 @@ components:
   workflowOrchestration: true
   # 18: the 02 catalog as jvm / aot / aot-spring / native side by side (needs gateway, cnpg)
   fastStartup: true
+  # 19: Istio ambient (about 1 GB more) and the 06 services under the mesh
+  istio: true
+  serviceMesh: false

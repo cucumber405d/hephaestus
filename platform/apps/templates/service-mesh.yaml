@@ -1,0 +1,22 @@
+{{- if .Values.components.serviceMesh }}
+# 19-service-mesh: the 06 services under Istio ambient (http://mesh.localtest.me). Needs gateway, cnpg and istio.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: service-mesh
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: {{ .Values.repoURL }}
+    targetRevision: {{ .Values.targetRevision | quote }}
+    path: 19-service-mesh/k8s
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: hephaestus-19
+  {{- include "platform.syncPolicy" . | nindent 2 }}
+{{- end }}
