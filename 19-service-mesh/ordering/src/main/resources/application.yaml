@@ -21,7 +21,13 @@ spring:
 inventory:
   url: ${INVENTORY_URL:http://localhost:8081}
   connect-timeout: 1s
-  read-timeout: 2s
+  # Mode none: one attempt, and it must outlast the mesh route (3 s in total) so the mesh can finish its retries
+  read-timeout: 4s
+
+# 19: who protects the call to Inventory - nobody in the app (none: the mesh may) or Resilience4j (r4j)
+ordering:
+  inventory:
+    resilience: ${ORDERING_INVENTORY_RESILIENCE:none}
 
 server:
   port: ${PORT:8082}

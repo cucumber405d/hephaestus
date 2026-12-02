@@ -1,9 +1,14 @@
 package de.ibikus.appa.hephaestus.mesh.ordering.adapter.out.inventory;
 
+import de.ibikus.appa.hephaestus.mesh.ordering.adapter.out.inventory.InventoryResilienceProperties.Resilience;
+import de.ibikus.appa.hephaestus.mesh.ordering.application.port.out.InventoryPort;
 import java.net.http.HttpClient;
+import java.time.Duration;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.ApiVersionInserter;
 import org.springframework.web.client.RestClient;
@@ -16,12 +21,29 @@ import org.springframework.web.service.invoker.HttpServiceProxyFactory;
  * explicit factory keeps every knob visible for learning.)
  */
 @Configuration(proxyBeanMethods = false)
-@EnableConfigurationProperties(InventoryClientProperties.class)
+@EnableConfigurationProperties({InventoryClientProperties.class, InventoryResilienceProperties.class})
 class InventoryClientConfiguration {
 
     @Bean
-    InventoryHttpApi inventoryHttpApi(RestClient.Builder builder, InventoryClientProperties properties) {
-        return create(builder, properties);
+    InventoryHttpApi inventoryHttpApi(
+            RestClient.Builder builder, InventoryClientProperties properties, InventoryResilienceProperties resilience) {
+        return create(
+                builder,
+                new InventoryClientProperties(
+                        properties.url(), properties.connectTimeout(), readTimeout(properties, resilience)));
+    }
+
+    /** Mode r4j: Resilience4j wraps the HTTP adapter and becomes the port Ordering's service uses. */
+    @Bean
+    @Primary
+    @ConditionalOnProperty(name = "ordering.inventory.resilience", havingValue = "r4j")
+    InventoryPort resilientInventory(InventoryHttpAdapter adapter, InventoryResilienceProperties resilience) {
+        return new ResilientInventoryClient(adapter, resilience);
+    }
+
+    /** Mode none: one long attempt (above the mesh's 3 s); mode r4j: the per-attempt timeout. */
+    static Duration readTimeout(InventoryClientProperties properties, InventoryResilienceProperties resilience) {
+        return resilience.resilience() == Resilience.R4J ? resilience.attemptTimeout() : properties.readTimeout();
     }
 
     /** Also used by tests to build a client against a stub server without a Spring context. */

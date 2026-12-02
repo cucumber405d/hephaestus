@@ -1,4 +1,5 @@
-# Configuration from environment variables only: PORT, SPRING_DATASOURCE_URL|USERNAME|PASSWORD.
+# Configuration from environment variables only: PORT, MANAGEMENT_PORT, INVENTORY_VERSION,
+# SPRING_DATASOURCE_URL|USERNAME|PASSWORD.
 spring:
   application:
     name: inventory
@@ -30,10 +31,21 @@ server:
   forward-headers-strategy: framework
 
 management:
+  # Actuator and the fault switch live on their own port: never in a Service, reached pod by pod (19)
+  server:
+    port: ${MANAGEMENT_PORT:9081}
   endpoint:
     health:
       probes:
         enabled: true
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus,faults
+
+# Version label of this deployment (v1, v2): the X-Inventory-Version header and the counter tag
+inventory:
+  version: ${INVENTORY_VERSION:v1}
 
 logging:
   structured:

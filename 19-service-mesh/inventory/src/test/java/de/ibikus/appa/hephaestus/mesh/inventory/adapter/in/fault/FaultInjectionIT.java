@@ -9,9 +9,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.server.LocalManagementPort;
-import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
@@ -27,10 +26,10 @@ class FaultInjectionIT {
 
     private static final String PROBLEMS = "https://hephaestus.ibikus.de/problems/";
 
-    @LocalServerPort
+    @Value("${local.server.port}")
     int port;
 
-    @LocalManagementPort
+    @Value("${local.management.port}")
     int managementPort;
 
     @Autowired

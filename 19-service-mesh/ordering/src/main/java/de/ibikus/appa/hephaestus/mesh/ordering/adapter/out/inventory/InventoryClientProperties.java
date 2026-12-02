@@ -13,4 +13,4 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 record InventoryClientProperties(
         URI url,
         @DefaultValue("1s") Duration connectTimeout,
-        @DefaultValue("2s") Duration readTimeout) {}
+        @DefaultValue("4s") Duration readTimeout) {}
