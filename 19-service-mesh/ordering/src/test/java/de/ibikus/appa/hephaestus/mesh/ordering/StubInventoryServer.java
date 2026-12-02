@@ -7,9 +7,13 @@ import java.net.InetSocketAddress;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * A stand-in for Inventory on a random local port, built on the JDK's HTTP server (no extra test dependency).
@@ -36,6 +40,8 @@ public final class StubInventoryServer implements AutoCloseable {
 
     private final HttpServer server;
     private final Map<String, Answer> answers = new ConcurrentHashMap<>();
+    private final Map<String, Deque<Answer>> sequences = new ConcurrentHashMap<>();
+    private final AtomicInteger requests = new AtomicInteger();
     private volatile Received lastRequest;
 
     public StubInventoryServer() throws IOException {
@@ -54,6 +60,16 @@ public final class StubInventoryServer implements AutoCloseable {
         answers.put(pathPrefix, answer);
     }
 
+    /** Answers in turn for requests under the prefix; the last one repeats once the others are used up. */
+    public void answerInTurn(String pathPrefix, Answer... inTurn) {
+        sequences.put(pathPrefix, new ArrayDeque<>(List.of(inTurn)));
+    }
+
+    /** How many requests reached the stub (every attempt of a retrying client counts). */
+    public int requestCount() {
+        return requests.get();
+    }
+
     public Received lastRequest() {
         return lastRequest;
     }
@@ -61,13 +77,32 @@ public final class StubInventoryServer implements AutoCloseable {
     private void handle(HttpExchange exchange) throws IOException {
         var body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
         var path = exchange.getRequestURI().getPath();
+        requests.incrementAndGet();
         lastRequest = new Received(
                 exchange.getRequestMethod(), path, exchange.getRequestHeaders().getFirst("API-Version"), body);
-        var answer = answers.entrySet().stream()
+        var answer = sequences.entrySet().stream()
+                .filter(entry -> path.startsWith(entry.getKey()))
+                .map(entry -> next(entry.getValue()))
+                .findFirst()
+                .orElseGet(() -> answerFor(path));
+        respond(exchange, answer);
+    }
+
+    private static Answer next(Deque<Answer> inTurn) {
+        synchronized (inTurn) {
+            return inTurn.size() > 1 ? inTurn.poll() : inTurn.peek();
+        }
+    }
+
+    private Answer answerFor(String path) {
+        return answers.entrySet().stream()
                 .filter(entry -> path.startsWith(entry.getKey()))
                 .map(Map.Entry::getValue)
                 .findFirst()
                 .orElse(Answer.json(404, "{}"));
+    }
+
+    private void respond(HttpExchange exchange, Answer answer) throws IOException {
         try {
             Thread.sleep(answer.delay());
         } catch (InterruptedException e) {
