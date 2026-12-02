@@ -28,6 +28,7 @@ services:
       SPRING_DATASOURCE_PASSWORD: catalog
     cpus: 2
     mem_limit: ${MEMORY:-512m}
+    memswap_limit: ${MEMORY:-512m}
     read_only: true
     tmpfs:
       - /tmp

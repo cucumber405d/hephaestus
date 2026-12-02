@@ -15,7 +15,7 @@ JDK 25, Docker (для native — 8+ ГБ памяти Docker Desktop: native-im
 ## Образы и smoke
 
 ```bash
-18-fast-startup/scripts/build-images.sh                  # jvm aot aot-spring native (+ aot-trained по запросу)
+18-fast-startup/scripts/build-images.sh all              # jvm aot aot-spring native aot-trained
 VARIANTS="jvm native" 18-fast-startup/scripts/e2e.sh     # один и тот же API-smoke против каждого варианта
 VARIANT=native docker compose -f 18-fast-startup/compose.yaml --profile app up -d   # руками, порт 18080
 ```

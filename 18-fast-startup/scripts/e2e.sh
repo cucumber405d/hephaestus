@@ -67,7 +67,8 @@ smoke() {
     expect "$status" 200 "merge patch"
     [ "$(json name < "$RUN/body")" = "anvil xl" ] || fail "merge patch: name not changed"
 
-    expect "$(req GET "/api/items?category=$category&q=xl")" 200 "search"
+    # minPrice too: the load uses it (a native reflection gap there would only show as errors under load)
+    expect "$(req GET "/api/items?category=$category&q=xl&minPrice=100")" 200 "search"
     [ "$(json content.0.id < "$RUN/body")" = "$item" ] || fail "search: item not found"
 
     expect "$(req GET "/api/items/00000000-0000-4000-8000-000000000000")" 404 "unknown item"

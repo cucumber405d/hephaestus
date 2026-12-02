@@ -4,7 +4,7 @@
 # Starts the image with a JFR recording (dump on exit), waits until ready, 30 s of warm-up load, 60 s measured load
 # (k6 summary), RSS, a graceful stop (the recording is written), copies it out and prints its events as JSON
 # (jfr of the JDK image, stack depth 1). Writes <out>/<label>.{summary.json,jfr,events.json,log} and prints
-# "rps,p99_ms,rss_mib" on stdout ("died (OOMKilled true),," when the container did not survive the load).
+# "rps,p99_ms,failed_pct,memory_mib" on stdout ("died (OOMKilled true),,," when the container did not survive).
 JFR_OPTS="-XX:StartFlightRecording=filename=/tmp/rec.jfr,settings=profile,dumponexit=true"
 
 recorded() {
@@ -46,13 +46,14 @@ recorded() {
             --events jdk.GarbageCollection,jdk.ExecutionSample,jdk.ObjectAllocationSample "/data/$label.jfr" \
             > "$out/$label.events.json"
     fi
-    local load=","
+    local load=",,"
     [ -s "$out/$label.summary.json" ] && load=$(python3 - "$out/$label.summary.json" <<'PY' | tr -d '\r'
 import json, sys
 m = json.load(open(sys.argv[1]))["metrics"]
-print("%.0f,%.2f" % (m["http_reqs"]["rate"], m["http_req_duration"]["p(99)"]))
+failed = max(m["http_req_failed"]["value"], 1 - m["checks"]["value"]) * 100
+print("%.0f,%.2f,%.2f" % (m["http_reqs"]["rate"], m["http_req_duration"]["p(99)"], failed))
 PY
 )
-    [ "$died" = 0 ] || load="$died,"
+    [ "$died" = 0 ] || load="$died,,"
     echo "$load,$rss"
 }

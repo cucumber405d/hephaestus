@@ -16,7 +16,7 @@ opts=native
     "hephaestus/fs-catalog:$VARIANT" | sed -n 's/^JAVA_TOOL_OPTIONS=//p' | tr -d '\r')
 result=$(recorded "$VARIANT" "hephaestus/fs-catalog:$VARIANT" 512m "$opts" "$OUT")
 [ -s "$OUT/$VARIANT.events.json" ] || { echo "FAIL  no JFR recording for $VARIANT (see $OUT/$VARIANT.log)" >&2; exit 1; }
-python3 scripts/jfr_summary.py "$OUT/$VARIANT.events.json" "$VARIANT (req/s,p99 ms,RSS MiB: $result)" | tr -d '\r' \
+python3 scripts/jfr_summary.py "$OUT/$VARIANT.events.json" "$VARIANT (req/s, p99 ms, failed %, memory MiB: $result)" | tr -d '\r' \
     > "$OUT/summary.md"
 cat "$OUT/summary.md"
 echo "JFR OK — $OUT"

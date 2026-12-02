@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Builds the start variants of the catalog as images hephaestus/fs-catalog:<variant>.
-#   scripts/build-images.sh [jvm|aot|aot-spring|native|aot-trained ...]     (default: jvm aot aot-spring native)
+#   scripts/build-images.sh [jvm|aot|aot-spring|native|aot-trained ...|all]  (default: jvm aot aot-spring native;
+#                                                                             all: the four plus aot-trained)
 # The jars are built on the host (Maven, the same commit for every variant); images by docker/*.Dockerfile.
 # An AOT cache is trained in a container of the variant's base image against the PostgreSQL of the Compose stack:
 #   aot, aot-spring:  start only (-Dspring.context.exit=onRefresh: exit once the context is refreshed)
@@ -13,6 +14,7 @@ cd "$(dirname "$0")/.."   # 18-fast-startup
 source scripts/lib.sh
 trap 'echo "FAIL  line $LINENO: $BASH_COMMAND" >&2' ERR
 VARIANTS="${*:-$VARIANTS_ALL}"
+[ "$VARIANTS" = all ] && VARIANTS="$VARIANTS_ALL aot-trained"
 mkdir -p target/jars target/aot
 [ -f target/build-times.csv ] || echo "variant,seconds" > target/build-times.csv
 

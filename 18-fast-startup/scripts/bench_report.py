@@ -2,11 +2,13 @@
 """Turns the raw bench data into results.md.
 
 Usage: bench_report.py <run dir>   (reads raw.csv, warmup.csv, images.csv, build-times.csv if present)
-raw.csv: variant,run,ready_ms,started_ms,rss_start_mib,rss_load_mib,rps,p99_ms,oom  (one row per cold start; the
-         load columns only on the run that carried the load)
+raw.csv: variant,run,ready_ms,started_ms,rss_start_mib,rss_load_mib,rps,p99_ms,failed_pct,status (one row per cold
+         start; the load columns only on the run that carried the load; status ok | oom | exit:<code> | timeout |
+         load-failed — every start that did not end "ok" is shown in the ready column, none disappears)
 warmup.csv: variant,second_bucket,rps   (requests per second in 5 s windows of the first minute under load)
 """
 import csv
+from collections import Counter
 import statistics
 import sys
 from pathlib import Path
@@ -46,19 +48,26 @@ def main(run_dir):
     builds = {r["variant"]: r["seconds"] for r in rows(run / "build-times.csv")}
     variants = list(dict.fromkeys(r["variant"] for r in raw))
     out = [
-        "| variant | ready ms, median (min–max) | Started in ms | RSS after start MiB | RSS after load MiB "
-        "| req/s | p99 ms | image MiB | build s |",
-        "|---|---|---|---|---|---|---|---|---|",
+        "| variant | ready ms, median (min–max) | Started in ms | memory after start MiB | memory after load MiB "
+        "| req/s | p99 ms | failed requests % | image MiB | build s |",
+        "|---|---|---|---|---|---|---|---|---|---|",
     ]
     for variant in variants:
         mine = [r for r in raw if r["variant"] == variant]
-        ooms = sum(1 for r in mine if r["oom"] == "1")
-        alive = [r for r in mine if r["oom"] != "1"]
+        bad = Counter(r["status"] for r in mine if r["status"] not in ("ok", "load-failed"))
+        alive = [r for r in mine if r["status"] in ("ok", "load-failed")]
         ready = spread([num(r["ready_ms"]) for r in alive])
-        if ooms:
-            ready = f"OOM ({ooms}/{len(mine)})" + ("" if not alive else f", {ready}")
+        if bad:
+            failures = ", ".join(f"{'OOM' if s == 'oom' else s} ({n}/{len(mine)})" for s, n in bad.items())
+            ready = failures + ("" if not alive else f"; {ready}")
+        failed = [num(r["failed_pct"]) for r in alive]
+        failed_cell = single(failed, 2)
+        if any(f for f in failed if f):
+            failed_cell += " ⚠"
+        if any(r["status"] == "load-failed" for r in mine):
+            failed_cell = "load failed"
         out.append(
-            "| {} | {} | {} | {} | {} | {} | {} | {} | {} |".format(
+            "| {} | {} | {} | {} | {} | {} | {} | {} | {} | {} |".format(
                 variant,
                 ready,
                 spread([num(r["started_ms"]) for r in alive]),
@@ -66,10 +75,15 @@ def main(run_dir):
                 single([num(r["rss_load_mib"]) for r in alive]),
                 single([num(r["rps"]) for r in alive]),
                 single([num(r["p99_ms"]) for r in alive], 1),
+                failed_cell,
                 images.get(variant, "-"),
                 builds.get(variant.split("@")[0], "-"),
             )
         )
+    out += [
+        "",
+        "Memory: container memory as docker stats reports it (cgroup usage without inactive page cache), swap off.",
+    ]
     warm = rows(run / "warmup.csv")
     if warm:
         buckets = sorted({int(r["second_bucket"]) for r in warm})

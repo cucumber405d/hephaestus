@@ -60,13 +60,13 @@ spec:
             httpGet:
               path: /actuator/health/liveness
               port: http
-            periodSeconds: 2
-            failureThreshold: 90
+            periodSeconds: 1
+            failureThreshold: 180
           readinessProbe:
             httpGet:
               path: /actuator/health/readiness
               port: http
-            periodSeconds: 2
+            periodSeconds: 1
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -152,13 +152,13 @@ spec:
             httpGet:
               path: /actuator/health/liveness
               port: http
-            periodSeconds: 2
-            failureThreshold: 90
+            periodSeconds: 1
+            failureThreshold: 180
           readinessProbe:
             httpGet:
               path: /actuator/health/readiness
               port: http
-            periodSeconds: 2
+            periodSeconds: 1
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -244,13 +244,13 @@ spec:
             httpGet:
               path: /actuator/health/liveness
               port: http
-            periodSeconds: 2
-            failureThreshold: 90
+            periodSeconds: 1
+            failureThreshold: 180
           readinessProbe:
             httpGet:
               path: /actuator/health/readiness
               port: http
-            periodSeconds: 2
+            periodSeconds: 1
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true

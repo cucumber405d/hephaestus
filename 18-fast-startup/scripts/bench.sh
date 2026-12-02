@@ -4,7 +4,8 @@
 # Per variant: 5 cold starts on a fresh database (time from "docker run" to the first 200 of the readiness probe,
 # Spring's "Started … in", RSS); then, on the last start, 60 s of load for the warm-up curve (requests per 5 s
 # window) and 60 s measured (req/s, p99, RSS after load). A start killed by its memory limit is recorded as OOM.
-# Results: target/bench/<time>/results.md (+ raw CSV). Numbers from a laptop: medians, never a single run.
+# Results: target/bench/<time>/results.md (+ raw CSV). Start columns are medians of the cold starts; the load
+# columns come from one run per variant (n=1) — compare variants within one bench run.
 set -Eeuo pipefail
 
 cd "$(dirname "$0")/.."   # 18-fast-startup
@@ -15,7 +16,7 @@ RUNS="${RUNS:-5}"
 RUN_DIR="target/bench/$(date +%Y%m%d-%H%M%S)"
 NAME=fs-bench
 mkdir -p "$RUN_DIR"
-echo "variant,run,ready_ms,started_ms,rss_start_mib,rss_load_mib,rps,p99_ms,oom" > "$RUN_DIR/raw.csv"
+echo "variant,run,ready_ms,started_ms,rss_start_mib,rss_load_mib,rps,p99_ms,failed_pct,status" > "$RUN_DIR/raw.csv"
 echo "variant,second_bucket,rps" > "$RUN_DIR/warmup.csv"
 echo "variant,mib" > "$RUN_DIR/images.csv"
 [ -f target/build-times.csv ] && cp target/build-times.csv "$RUN_DIR/"
@@ -28,7 +29,16 @@ trap cleanup EXIT
 rss() { rss_mib "$NAME"; }
 # Spring's own "Started CatalogApplication in 2.345 seconds" in ms
 started() { dock logs "$NAME" 2>&1 | grep -o 'Started CatalogApplication in [0-9.]*' | awk '{printf "%.0f", $4 * 1000}'; }
-oom() { dock inspect -f '{{.State.OOMKilled}}' "$NAME" 2> /dev/null | tr -d '\r' | grep -q true && echo 1 || echo 0; }
+# why a container is not (or no longer) serving: oom | exit:<code> | timeout
+failure() {
+    local state
+    state=$(dock inspect -f '{{.State.Running}} {{.State.OOMKilled}} {{.State.ExitCode}}' "$NAME" 2> /dev/null | tr -d '\r')
+    case "$state" in
+        "true "*) echo timeout ;;
+        *" true "*) echo oom ;;
+        *) echo "exit:${state##* }" ;;
+    esac
+}
 # k6 with its per-request CSV and summary into the run directory
 measure() {
     local label="$1" duration="$2"
@@ -43,6 +53,10 @@ for spec in $VARIANTS; do
     memory=512m
     [ "$spec" = "$variant" ] || memory="${spec#*@}"
     echo "==> $spec"
+    if ! dock image inspect "hephaestus/fs-catalog:$variant" > /dev/null 2>&1; then
+        echo "      skipped: no image hephaestus/fs-catalog:$variant (scripts/build-images.sh $variant)"
+        continue
+    fi
     dock image inspect -f '{{.Size}}' "hephaestus/fs-catalog:$variant" | tr -d '\r' \
         | awk -v s="$spec" '{printf "%s,%.0f\n", s, $1/1048576}' >> "$RUN_DIR/images.csv"
     for run in $(seq 1 "$RUNS"); do
@@ -62,22 +76,29 @@ for spec in $VARIANTS; do
             sleep 0.05
         done
         if [ -z "$ready" ]; then
-            echo "$spec,$run,,,,,,,$(oom)" >> "$RUN_DIR/raw.csv"
+            why=$(failure)
+            echo "$spec,$run,,,,,,,,$why" >> "$RUN_DIR/raw.csv"
             dock logs "$NAME" > "$RUN_DIR/$spec-$run.log" 2>&1 || true
-            echo "      run $run: not ready (OOMKilled=$(oom))"
+            echo "      run $run: not ready ($why)"
             continue
         fi
         rss_start=$(rss)
         if [ "$run" -lt "$RUNS" ]; then
-            echo "$spec,$run,$ready,$(started),$rss_start,,,,0" >> "$RUN_DIR/raw.csv"
+            echo "$spec,$run,$ready,$(started),$rss_start,,,,,ok" >> "$RUN_DIR/raw.csv"
             echo "      run $run: ready in $ready ms, $rss_start MiB"
             continue
         fi
         measure "$spec-warmup" 60s || true
         measure "$spec-load" 60s || true
-        if [ "$(oom)" = 1 ] || ! dock inspect -f '{{.State.Running}}' "$NAME" | grep -q true; then
-            echo "$spec,$run,$ready,$(started),$rss_start,,,,1" >> "$RUN_DIR/raw.csv"
-            echo "      run $run: died under load (OOMKilled=$(oom))"
+        if ! dock inspect -f '{{.State.Running}}' "$NAME" | tr -d '\r' | grep -q true; then
+            why=$(failure)
+            echo "$spec,$run,$ready,$(started),$rss_start,,,,,$why" >> "$RUN_DIR/raw.csv"
+            echo "      run $run: died under load ($why)"
+            continue
+        fi
+        if [ ! -s "$RUN_DIR/$spec-load.summary.json" ] || [ ! -s "$RUN_DIR/$spec-warmup.k6.csv" ]; then
+            echo "$spec,$run,$ready,$(started),$rss_start,,,,,load-failed" >> "$RUN_DIR/raw.csv"
+            echo "      run $run: the load did not run (see $RUN_DIR/$spec-*.k6.log)"
             continue
         fi
         python3 - "$RUN_DIR" "$spec" <<'PY' | tr -d '\r' >> "$RUN_DIR/warmup.csv"
@@ -101,11 +122,13 @@ PY
         load=$(python3 - "$RUN_DIR/$spec-load.summary.json" <<'PY' | tr -d '\r'
 import json, sys
 m = json.load(open(sys.argv[1]))["metrics"]
-print(f'{m["http_reqs"]["rate"]:.0f},{m["http_req_duration"]["p(99)"]:.2f}')
+# failed: requests k6 counts as failed, or failed checks (a wrong 2xx/3xx), whichever is higher
+failed = max(m["http_req_failed"]["value"], 1 - m["checks"]["value"]) * 100
+print(f'{m["http_reqs"]["rate"]:.0f},{m["http_req_duration"]["p(99)"]:.2f},{failed:.2f}')
 PY
 )
-        echo "$spec,$run,$ready,$(started),$rss_start,$(rss),$load,0" >> "$RUN_DIR/raw.csv"
-        echo "      run $run: ready in $ready ms; under load ${load%,*} req/s, p99 ${load#*,} ms"
+        echo "$spec,$run,$ready,$(started),$rss_start,$(rss),$load,ok" >> "$RUN_DIR/raw.csv"
+        echo "      run $run: ready in $ready ms; under load (req/s, p99 ms, failed %): $load"
     done
     dock rm -f "$NAME" > /dev/null 2>&1 || true
 done

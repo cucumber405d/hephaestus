@@ -30,10 +30,10 @@ aot_usable() {
 }
 
 {
-    echo "| run | GC in use | AOT cache | req/s | p99 ms | RSS MiB | collections / pause p50 / max / total ms |"
-    echo "|---|---|---|---|---|---|---|"
+    echo "| run | GC in use | AOT cache | req/s | p99 ms | failed % | memory MiB | collections / pause p50 / max / total ms |"
+    echo "|---|---|---|---|---|---|---|---|"
 } > "$OUT/results.md"
-row() { echo "| $1 | $2 | $3 | $(echo "$4" | cut -d, -f1) | $(echo "$4" | cut -d, -f2) | $(echo "$4" | cut -d, -f3) | $5 |" >> "$OUT/results.md"; }
+row() { echo "| $1 | $2 | $3 | $(echo "$4" | cut -d, -f1) | $(echo "$4" | cut -d, -f2) | $(echo "$4" | cut -d, -f3) | $(echo "$4" | cut -d, -f4) | $5 |" >> "$OUT/results.md"; }
 
 echo "==> jvm + G1"
 r=$(recorded jvm-g1 hephaestus/fs-catalog:jvm 512m "-XX:+UseG1GC $BASE_OPTS" "$OUT")
