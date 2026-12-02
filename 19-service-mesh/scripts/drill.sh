@@ -3,7 +3,8 @@
 # mesh (waypoint timeout, retries, outlier detection), by both, or by nobody; weights under load; access checks.
 #   scripts/drill.sh <1..5|all>
 # 1 all Inventory pods answer 30 % 503         app none|r4j x mesh plain|resilient (4 runs; r4j+resilient = storm)
-# 2 one of the two v1 pods answers 100 % 503   none/plain, r4j/plain (circuit breaker), none/resilient+outlier
+# 2 one of the two v1 pods answers 100 % 503   none/plain, r4j/plain (circuit breaker), r4j/resilient (storm),
+#                                              none/resilient+outlier
 # 3 one v1 pod holds every call 3 s            none/plain, r4j/plain, none/resilient (timeouts)
 # 4 weights 90/10 -> 50/50 -> 0/100 every 20 s under load, no faults
 # 5 mTLS and authorization checks as a table
@@ -105,6 +106,7 @@ scenario1() {
 scenario2() {
     run 2 none plain "one v1 pod 100% 503" one_v1 1.0 0
     run 2 r4j plain "one v1 pod 100% 503" one_v1 1.0 0
+    run 2 r4j resilient "one v1 pod 100% 503" one_v1 1.0 0
     run 2 none resilient+outlier "one v1 pod 100% 503" one_v1 1.0 0
 }
 scenario3() {

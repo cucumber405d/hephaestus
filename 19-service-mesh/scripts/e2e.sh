@@ -82,14 +82,17 @@ the Gateway API CRDs lack the experimental retry field"
 sleep 5
 for ip in $(inventory_ips v1); do faults_on "$ip" 0.3 0; done
 before=$(received_total)
+retries_before=$(waypoint_stat 'upstream_rq_retry$')
 answers=$(reserve_many 100)
 after=$(received_total)
+retries=$(( $(waypoint_stat 'upstream_rq_retry$') - retries_before ))
 failed=$(echo "$answers" | awk '$1 !~ /^20[01]$/ {s += $2} END {printf "%d", s}')
 received=$((after - before))
 echo "      answers: $(echo "$answers" | tr '\n' ' ')| reached Inventory: $received"
 [ "$received" -ge 115 ] || fail "GATE: only $received requests reached Inventory for 100 reservations at 30 % \
 faults - the waypoint did not retry"
 [ "$failed" -lt 10 ] || fail "$failed of 100 failed despite mesh retries"
-ok "100 reservations at 30 % faults: $failed failed, $received attempts reached Inventory (mesh retries)"
+[ "$retries" -gt 0 ] || fail "the waypoint's retry counter did not move (proxyStatsMatcher on the waypoint?)"
+ok "100 reservations at 30 % faults: $failed failed, $received attempts reached Inventory, waypoint counted $retries retries"
 
 echo "E2E OK"
