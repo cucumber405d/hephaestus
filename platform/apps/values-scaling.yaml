@@ -24,3 +24,5 @@ components:
   cqrsEventSourcing: true
   # 17: the order saga as a Temporal workflow, Temporal from its Helm chart on CNPG (needs gateway, cnpg)
   workflowOrchestration: true
+  # 18: the 02 catalog as jvm / aot / aot-spring / native side by side (needs gateway, cnpg)
+  fastStartup: true

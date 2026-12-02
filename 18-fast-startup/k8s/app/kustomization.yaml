@@ -6,17 +6,17 @@ resources:
   - services.yaml
   - route.yaml
 
-# Published by CI on main; the tag is set in the PR that switches fastStartup on
+# Published by CI on main (sha-<7> of the merge commit)
 images:
   - name: fs-catalog-jvm
     newName: ghcr.io/cucumber405d/hephaestus/fs-catalog-jvm
-    newTag: pending
+    newTag: sha-7f260f1
   - name: fs-catalog-aot
     newName: ghcr.io/cucumber405d/hephaestus/fs-catalog-aot
-    newTag: pending
+    newTag: sha-7f260f1
   - name: fs-catalog-aot-spring
     newName: ghcr.io/cucumber405d/hephaestus/fs-catalog-aot-spring
-    newTag: pending
+    newTag: sha-7f260f1
   - name: fs-catalog-native
     newName: ghcr.io/cucumber405d/hephaestus/fs-catalog-native
-    newTag: pending
+    newTag: sha-7f260f1
