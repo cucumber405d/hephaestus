@@ -224,6 +224,10 @@ Forge: в режиме `debezium` через таблицу `ordering.outbox` и
 - Как профилировать в контейнере: JFR (запись, настройки profile, `jfr print`), JDK Mission Control?
 - Зачем быстрый старт в Kubernetes: startup/readiness probes, HPA/KEDA, scale-to-zero, холодный под и p99?
 - CRaC, Buildpacks, Oracle GraalVM PGO — что это и когда лучше AOT cache?
+- Почему в Docker нехватка памяти может не проявляться (swap по умолчанию = ещё один лимит), и как мерить честно (`--memory-swap`)?
+- Почему `docker stats` показывает больше памяти, чем NMT, и как запись JFR своим страничным кэшем доводит контейнер до OOM?
+- Сколько памяти нужно ZGC по сравнению с G1, и почему короткие паузы GC не обязательно улучшают p99 запросов?
+- Чем «Started in» Spring отличается от времени до готовности, и какое из них важно автоскейлеру?
 
 ### Kubernetes и платформа
 - Что такое operator и CRD (Custom Resource Definition) на примере Strimzi и CloudNativePG?

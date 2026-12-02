@@ -29,11 +29,13 @@ VARIANT=native docker compose -f 18-fast-startup/compose.yaml --profile app up -
 18-fast-startup/scripts/bench.sh                 # 5 холодных стартов, прогрев, req/s, p99, RSS; native и в 128 МиБ
 18-fast-startup/scripts/gc.sh                    # G1 / ZGC / Serial, GC «без флага», AOT cache с ZGC
 18-fast-startup/scripts/jfr.sh aot               # запись JFR под нагрузкой + выжимка; .jfr открыть в JMC
+18-fast-startup/scripts/memory-probe.sh serial hephaestus/fs-catalog:jvm "-XX:+UseSerialGC"   # NMT против docker stats
 18-fast-startup/scripts/test/bench-report-fixture.sh   # самопроверки разборщиков (и jfr-, scale-)
 ```
 
 Результаты: `target/bench/<время>/results.md`, `target/gc/…`, `target/jfr/…`. Цифры с ноутбука: сравнивать
-варианты внутри одного прогона, медианы, а не один старт.
+варианты внутри одного прогона, медианы, а не один старт. Контейнеры идут без swap (`--memory-swap` =
+`--memory`), иначе нехватка памяти не видна; «память» — `docker stats`, вместе со страничным кэшем записей JFR.
 
 ## На платформе (kind)
 
