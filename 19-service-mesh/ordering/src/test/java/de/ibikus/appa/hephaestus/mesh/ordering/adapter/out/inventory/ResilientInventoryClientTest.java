@@ -88,6 +88,23 @@ class ResilientInventoryClientTest {
         assertThat(inventory.requestCount()).isEqualTo(before);
     }
 
+    /** Drill 6 measures the retry storm of both layers: without a circuit breaker every call keeps all 3 attempts. */
+    @Test
+    void r4jWithoutCircuitBreakerKeepsRetrying() {
+        inventory.answer("/api/reservations", UNAVAILABLE);
+        var resilience = InventoryResilienceProperties.defaults().withoutCircuitBreaker();
+        var client = new ResilientInventoryClient(adapter(resilience.attemptTimeout()), resilience);
+        for (int i = 0; i < 10; i++) {
+            assertThatThrownBy(() -> client.reserve(UUID.randomUUID(), ONE_ANVIL))
+                    .isInstanceOf(InventoryUnavailableException.class);
+        }
+        int before = inventory.requestCount();
+
+        assertThatThrownBy(() -> client.reserve(UUID.randomUUID(), ONE_ANVIL))
+                .isInstanceOf(InventoryUnavailableException.class);
+        assertThat(inventory.requestCount()).isEqualTo(before + 3);
+    }
+
     @Test
     void r4jTimesOutPerAttempt() {
         inventory.answer("/api/reservations", created().delayedBy(Duration.ofSeconds(2)));
