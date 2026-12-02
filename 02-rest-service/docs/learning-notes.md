@@ -231,7 +231,10 @@ Merge Patch проще и покрывает 90 % случаев; JSON Patch —
 media type (`application/vnd.hephaestus.v1+json` — строго по REST, но неудобно для клиентов), query-параметр.
 
 **Контракт наружу.** Swagger UI показывает **рукописный** `catalog-api.yaml`; генерация документации из кода
-(`/v3/api-docs`) выключена — иначе было бы два «источника правды».
+(`/v3/api-docs`) выключена — иначе было бы два «источника правды». Ловушка: `springdoc.api-docs.enabled=false`
+выключает **всю** автоконфигурацию springdoc, вместе с Swagger UI (он условен на бин `SpringDocConfiguration`) — UI
+отвечал 404, а тест проверял только 404 у `/v3/api-docs`. Решение из FAQ springdoc — объявить три бина вручную
+(`SwaggerUiConfiguration`); `OperationsIT` теперь проверяет и UI, и что он смотрит на `/catalog-api.yaml`.
 
 **Контрактный тест.** `CatalogScenarioIT` проходит путь клиента (категория → изделие → поиск → PATCH → устаревший
 PUT → DELETE) и каждый запрос/ответ проверяет `openapi-request-validator` против YAML. Проверка мутацией:
