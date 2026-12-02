@@ -26,7 +26,9 @@ class InventoryClientConfiguration {
 
     @Bean
     InventoryHttpApi inventoryHttpApi(
-            RestClient.Builder builder, InventoryClientProperties properties, InventoryResilienceProperties resilience) {
+            RestClient.Builder builder,
+            InventoryClientProperties properties,
+            InventoryResilienceProperties resilience) {
         return create(
                 builder,
                 new InventoryClientProperties(

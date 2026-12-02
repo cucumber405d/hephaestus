@@ -29,21 +29,25 @@ class ResilientInventoryClient implements InventoryPort {
 
     ResilientInventoryClient(InventoryPort delegate, InventoryResilienceProperties properties) {
         this.delegate = delegate;
-        this.retry = Retry.of("inventory", RetryConfig.custom()
-                .maxAttempts(properties.maxAttempts())
-                .intervalFunction(IntervalFunction.ofExponentialRandomBackoff(
-                        properties.retryWait(), properties.retryMultiplier(), properties.retryJitter()))
-                .retryOnException(ResilientInventoryClient::cannotAnswerNow)
-                .build());
-        this.circuitBreaker = CircuitBreaker.of("inventory", CircuitBreakerConfig.custom()
-                .slidingWindowType(CircuitBreakerConfig.SlidingWindowType.COUNT_BASED)
-                .slidingWindowSize(properties.circuitWindow())
-                .minimumNumberOfCalls(properties.circuitMinimumCalls())
-                .failureRateThreshold(properties.circuitFailureRate())
-                .waitDurationInOpenState(properties.circuitOpenFor())
-                .permittedNumberOfCallsInHalfOpenState(properties.circuitHalfOpenCalls())
-                .recordException(e -> e instanceof InventoryUnavailableException)
-                .build());
+        this.retry = Retry.of(
+                "inventory",
+                RetryConfig.custom()
+                        .maxAttempts(properties.maxAttempts())
+                        .intervalFunction(IntervalFunction.ofExponentialRandomBackoff(
+                                properties.retryWait(), properties.retryMultiplier(), properties.retryJitter()))
+                        .retryOnException(ResilientInventoryClient::cannotAnswerNow)
+                        .build());
+        this.circuitBreaker = CircuitBreaker.of(
+                "inventory",
+                CircuitBreakerConfig.custom()
+                        .slidingWindowType(CircuitBreakerConfig.SlidingWindowType.COUNT_BASED)
+                        .slidingWindowSize(properties.circuitWindow())
+                        .minimumNumberOfCalls(properties.circuitMinimumCalls())
+                        .failureRateThreshold(properties.circuitFailureRate())
+                        .waitDurationInOpenState(properties.circuitOpenFor())
+                        .permittedNumberOfCallsInHalfOpenState(properties.circuitHalfOpenCalls())
+                        .recordException(e -> e instanceof InventoryUnavailableException)
+                        .build());
     }
 
     @Override
@@ -72,6 +76,7 @@ class ResilientInventoryClient implements InventoryPort {
         }
         var cause = e.getCause();
         return cause instanceof ResourceAccessException
-                || (cause instanceof HttpServerErrorException server && server.getStatusCode().value() == 503);
+                || (cause instanceof HttpServerErrorException server
+                        && server.getStatusCode().value() == 503);
     }
 }

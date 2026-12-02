@@ -23,7 +23,8 @@ class InventoryClientPropertiesTest {
     @Test
     void noneModeReadTimeoutIsAboveMeshTimeout() {
         context.run(it -> {
-            assertThat(it.getBean(InventoryResilienceProperties.class).resilience()).isEqualTo(Resilience.NONE);
+            assertThat(it.getBean(InventoryResilienceProperties.class).resilience())
+                    .isEqualTo(Resilience.NONE);
             assertThat(InventoryClientConfiguration.readTimeout(
                             it.getBean(InventoryClientProperties.class),
                             it.getBean(InventoryResilienceProperties.class)))
@@ -36,7 +37,8 @@ class InventoryClientPropertiesTest {
         context.withPropertyValues("ordering.inventory.resilience=r4j").run(it -> {
             assertThat(it.getBean(de.ibikus.appa.hephaestus.mesh.ordering.application.port.out.InventoryPort.class))
                     .isInstanceOf(ResilientInventoryClient.class);
-            assertThat(it.getBean(InventoryResilienceProperties.class).resilience()).isEqualTo(Resilience.R4J);
+            assertThat(it.getBean(InventoryResilienceProperties.class).resilience())
+                    .isEqualTo(Resilience.R4J);
             assertThat(InventoryClientConfiguration.readTimeout(
                             it.getBean(InventoryClientProperties.class),
                             it.getBean(InventoryResilienceProperties.class)))

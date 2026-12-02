@@ -15,7 +15,8 @@ class FaultsTest {
         var faults = new Faults(new Random(42));
 
         assertThat(faults.settings()).isEqualTo(new FaultSettings(0.0, 0));
-        assertThat(IntStream.range(0, 1000).filter(i -> faults.shouldFail()).count()).isZero();
+        assertThat(IntStream.range(0, 1000).filter(i -> faults.shouldFail()).count())
+                .isZero();
         assertThat(faults.delay()).isEqualTo(Duration.ZERO);
     }
 
@@ -24,7 +25,8 @@ class FaultsTest {
         var faults = new Faults(new Random(42));
         faults.set(new FaultSettings(1.0, 0));
 
-        assertThat(IntStream.range(0, 1000).filter(i -> faults.shouldFail()).count()).isEqualTo(1000);
+        assertThat(IntStream.range(0, 1000).filter(i -> faults.shouldFail()).count())
+                .isEqualTo(1000);
     }
 
     @Test
@@ -32,7 +34,8 @@ class FaultsTest {
         var faults = new Faults(new Random(42));
         faults.set(new FaultSettings(0.3, 0));
 
-        assertThat(IntStream.range(0, 1000).filter(i -> faults.shouldFail()).count()).isBetween(255L, 345L);
+        assertThat(IntStream.range(0, 1000).filter(i -> faults.shouldFail()).count())
+                .isBetween(255L, 345L);
     }
 
     @Test

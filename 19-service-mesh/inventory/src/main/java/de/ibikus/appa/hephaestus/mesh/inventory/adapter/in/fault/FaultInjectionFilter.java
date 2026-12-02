@@ -46,9 +46,10 @@ class FaultInjectionFilter extends OncePerRequestFilter implements Ordered {
         if (faults.shouldFail()) {
             response.setStatus(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
             response.setContentType("application/problem+json");
-            response.getOutputStream().write(("{\"type\":\"" + TYPE + "\",\"title\":\"Injected fault\",\"status\":503,"
-                            + "\"instance\":\"" + request.getRequestURI() + "\"}")
-                    .getBytes(StandardCharsets.UTF_8));
+            response.getOutputStream()
+                    .write(("{\"type\":\"" + TYPE + "\",\"title\":\"Injected fault\",\"status\":503,"
+                                    + "\"instance\":\"" + request.getRequestURI() + "\"}")
+                            .getBytes(StandardCharsets.UTF_8));
             return;
         }
         chain.doFilter(request, response);

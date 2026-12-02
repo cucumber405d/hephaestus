@@ -30,7 +30,16 @@ record InventoryResilienceProperties(
     /** The defaults above in mode r4j (for tests without a Spring context). */
     static InventoryResilienceProperties defaults() {
         return new InventoryResilienceProperties(
-                Resilience.R4J, Duration.ofSeconds(1), 3, Duration.ofMillis(100), 2.0, 0.5, 20, 10, 50f,
-                Duration.ofSeconds(10), 3);
+                Resilience.R4J,
+                Duration.ofSeconds(1),
+                3,
+                Duration.ofMillis(100),
+                2.0,
+                0.5,
+                20,
+                10,
+                50f,
+                Duration.ofSeconds(10),
+                3);
     }
 }

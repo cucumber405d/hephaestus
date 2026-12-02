@@ -123,7 +123,6 @@ class ResilientInventoryClientTest {
 
     private static Answer created() {
         return Answer.json(201, """
-                {"id":"%s","orderId":"%s","lines":[{"sku":"ANVIL-01","quantity":1}],"createdAt":"2026-12-02T10:00:00Z"}"""
-                .formatted(UUID.randomUUID(), UUID.randomUUID()));
+                {"id":"%s","orderId":"%s","lines":[{"sku":"ANVIL-01","quantity":1}],"createdAt":"2026-12-02T10:00:00Z"}""".formatted(UUID.randomUUID(), UUID.randomUUID()));
     }
 }

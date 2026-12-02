@@ -98,7 +98,8 @@ class FaultInjectionIT {
 
     @Test
     void invalidSettingsAreABadRequest() {
-        var response = management.post()
+        var response = management
+                .post()
                 .uri("/actuator/faults")
                 .contentType(MediaType.APPLICATION_JSON)
                 .body("{\"errorRate\":1.5,\"delayMs\":0}")
@@ -138,7 +139,8 @@ class FaultInjectionIT {
     }
 
     private void setFaults(String json) {
-        var response = management.post()
+        var response = management
+                .post()
                 .uri("/actuator/faults")
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(json)
@@ -148,11 +150,17 @@ class FaultInjectionIT {
     }
 
     private ResponseEntity<String> stock() {
-        return api.get().uri("/api/stock/ANVIL-01").header("API-Version", "2").retrieve().toEntity(String.class);
+        return api.get()
+                .uri("/api/stock/ANVIL-01")
+                .header("API-Version", "2")
+                .retrieve()
+                .toEntity(String.class);
     }
 
     private double received() {
-        var counter = meters.find("inventory.reservations.received").tag("version", "v2").counter();
+        var counter = meters.find("inventory.reservations.received")
+                .tag("version", "v2")
+                .counter();
         return counter == null ? 0 : counter.count();
     }
 }
