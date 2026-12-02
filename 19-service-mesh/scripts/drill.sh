@@ -1,20 +1,22 @@
 #!/usr/bin/env bash
 # Drills of 19 on kind (after deploy-local.sh): the same faults of Inventory met by Resilience4j in Ordering, by the
 # mesh (waypoint timeout, retries, outlier detection), by both, or by nobody; weights under load; access checks.
-#   scripts/drill.sh <1..5|all>
+#   scripts/drill.sh <1..6|all>
 # 1 all Inventory pods answer 30 % 503         app none|r4j x mesh plain|resilient (4 runs; r4j+resilient = storm)
 # 2 one of the two v1 pods answers 100 % 503   none/plain, r4j/plain (circuit breaker), r4j/resilient (storm),
 #                                              none/resilient+outlier
 # 3 one v1 pod holds every call 3 s            none/plain, r4j/plain, none/resilient (timeouts)
 # 4 weights 90/10 -> 50/50 -> 0/100 every 20 s under load, no faults
 # 5 mTLS and authorization checks as a table
+# 6 every Inventory pod answers 100 % 503      none/resilient (3 attempts), r4j/resilient (up to 3 x 3 = 9: the retry
+#                                              storm, until the circuit breaker opens)
 # Every run: reset faults, set the modes, restart Ordering (fresh circuit breaker, warm JIT with 15 s of load), set
 # the faults, 60 s of orders at 20/s through the Gateway (k6 pod), read the counters. Faults are reset on exit.
 # Results: target/drills/<time>/results.md (+ raw.csv, access.md, k6 logs). Numbers from kind on a laptop: n=1.
 set -Eeuo pipefail
 cd "$(dirname "$0")/.."   # 19-service-mesh
 source scripts/lib.sh
-WHAT="${1:?drill 1..5|all}"
+WHAT="${1:?drill 1..6|all}"
 LOAD_IMAGE="${LOAD_IMAGE:-grafana/k6:${K6_VERSION:-2.4.0}}"
 DURATION="${DURATION:-60s}"
 RATE="${RATE:-20}"
@@ -114,6 +116,10 @@ scenario3() {
     run 3 r4j plain "one v1 pod 3000 ms" one_v1 0.0 3000
     run 3 none resilient "one v1 pod 3000 ms" one_v1 0.0 3000
 }
+scenario6() {
+    run 6 none resilient "all 100% 503" all_pods 1.0 0
+    run 6 r4j resilient "all 100% 503" all_pods 1.0 0
+}
 scenario4() {
     echo "==> scenario 4: weights 90/10 -> 50/50 -> 0/100 under load"
     faults_reset_all
@@ -156,8 +162,8 @@ scenario5() {
 }
 
 case "$WHAT" in
-    1) scenario1 ;; 2) scenario2 ;; 3) scenario3 ;; 4) scenario4 ;; 5) scenario5 ;;
-    all) scenario1; scenario2; scenario3; scenario4; scenario5 ;;
+    1) scenario1 ;; 2) scenario2 ;; 3) scenario3 ;; 4) scenario4 ;; 5) scenario5 ;; 6) scenario6 ;;
+    all) scenario1; scenario2; scenario3; scenario6; scenario4; scenario5 ;;
     *) fail "unknown drill $WHAT" ;;
 esac
 python3 scripts/drill_report.py "$RAW" > "$OUT/results.md"
