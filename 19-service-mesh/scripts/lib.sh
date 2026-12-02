@@ -91,3 +91,20 @@ waypoint_stat() {
     k exec deploy/waypoint -- pilot-agent request GET stats 2>/dev/null | tr -d '\r' \
         | awk -F': ' -v re="$1" '$1 ~ re && $1 ~ /inventory/ {s += $2} END {printf "%d", s}'
 }
+
+# received_by_version <v1|v2>: like received_total, only the pods of one version
+received_by_version() {
+    local ip sum=0 n
+    for ip in $(inventory_ips "$1"); do
+        n=$(as drill "curl -s http://$ip:8081/actuator/prometheus" \
+            | awk '/^inventory_reservations_received_total/ {s += $2} END {printf "%d", s}')
+        sum=$((sum + n))
+    done
+    echo "$sum"
+}
+
+# http_as <sa> <curl arguments>: the status code of one request made as that service account (000: no answer)
+http_as() {
+    local sa="$1"; shift
+    as "$sa" "curl -s -o /dev/null -w '%{http_code}' -m 5 $* || true"
+}

@@ -1,0 +1,7 @@
+scenario,app,mesh,faults,orders_ok,errors_pct,p99_ms,inventory_received,mesh_retries,ejections,split,status
+1,none,plain,all 30% 503,812,29.6,41.234,1154,0,0,,ok
+1,r4j,plain,all 30% 503,1146,2.81,355.9,1615,0,0,,ok
+1,r4j,resilient,all 30% 503,1170,0.5,402.25,2290,701,0,,ok
+2,none,resilient+outlier,one v1 pod 100% 503,1199,0,88.1,1260,40,2,,ok
+3,none,plain,one v1 pod 3000 ms,,,,,,,,failed: k6 pod did not start
+4,none,plain,weights 90/10 -> 50/50 -> 0/100,1200,0,30,1200,0,0,v1 540 / v2 660,ok
