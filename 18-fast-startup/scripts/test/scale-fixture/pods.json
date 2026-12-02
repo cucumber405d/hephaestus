@@ -1,0 +1,11 @@
+{"items": [
+  {"metadata": {"name": "catalog-jvm-old", "creationTimestamp": "2026-12-02T10:00:00Z"},
+   "status": {"conditions": [{"type": "Ready", "status": "True", "lastTransitionTime": "2026-12-02T10:00:20Z"}]}},
+  {"metadata": {"name": "catalog-jvm-a", "creationTimestamp": "2026-12-02T10:05:01Z"},
+   "status": {"conditions": [{"type": "PodScheduled", "status": "True", "lastTransitionTime": "2026-12-02T10:05:01Z"},
+                             {"type": "Ready", "status": "True", "lastTransitionTime": "2026-12-02T10:05:19Z"}]}},
+  {"metadata": {"name": "catalog-jvm-b", "creationTimestamp": "2026-12-02T10:05:01Z"},
+   "status": {"conditions": [{"type": "Ready", "status": "True", "lastTransitionTime": "2026-12-02T10:05:15Z"}]}},
+  {"metadata": {"name": "catalog-jvm-c", "creationTimestamp": "2026-12-02T10:05:02Z"},
+   "status": {"conditions": [{"type": "Ready", "status": "False", "lastTransitionTime": "2026-12-02T10:05:02Z"}]}}
+]}

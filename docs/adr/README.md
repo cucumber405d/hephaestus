@@ -29,3 +29,5 @@
 | [0020](0020-orchestration-engine-temporal.md) | Оркестрация саги — Temporal (код), не Camunda 8 и не своя таблица | accepted | 17 |
 | [0021](0021-activities-in-participant-workers.md) | Шаги саги — activity в воркерах участников, очередь у каждого | accepted | 17 |
 | [0022](0022-workflow-versioning-getversion-replay.md) | Изменение workflow — `getVersion` и replay-тесты в каждой сборке | accepted | 17 |
+| [0023](0023-images-by-dockerfile-with-training.md) | Образы 18 — Dockerfile с тренировочным прогоном AOT cache, а не Jib/Buildpacks | accepted | 18 |
+| [0024](0024-default-startup-path.md) | Быстрый старт по умолчанию — JVM + AOT cache; native — по показаниям | accepted | 18, весь репозиторий |

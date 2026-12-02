@@ -1,0 +1,39 @@
+# 18: PostgreSQL and the catalog in one of its start variants.
+#   docker compose up -d postgres                          local development (spring-boot:run -Plocal profile)
+#   VARIANT=native docker compose --profile app up -d      the service from an image of scripts/build-images.sh
+# The catalog is behind the compose profile "app": Spring Boot's Docker Compose support (profile "local") starts
+# only PostgreSQL.
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: catalog
+      POSTGRES_USER: catalog
+      POSTGRES_PASSWORD: catalog
+    ports:
+      - "5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U catalog -d catalog"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  catalog:
+    profiles: ["app"]
+    image: hephaestus/fs-catalog:${VARIANT:-jvm}
+    environment:
+      PORT: "8080"
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/catalog
+      SPRING_DATASOURCE_USERNAME: catalog
+      SPRING_DATASOURCE_PASSWORD: catalog
+    cpus: 2
+    mem_limit: ${MEMORY:-512m}
+    memswap_limit: ${MEMORY:-512m}
+    read_only: true
+    tmpfs:
+      - /tmp
+    ports:
+      - "127.0.0.1:18080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy

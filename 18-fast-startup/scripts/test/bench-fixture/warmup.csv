@@ -1,0 +1,5 @@
+variant,second_bucket,rps
+jvm,0,400
+jvm,5,1200
+native@128m,0,1350
+native@128m,5,1390

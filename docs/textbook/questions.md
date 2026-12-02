@@ -213,6 +213,22 @@ Forge: в режиме `debezium` через таблицу `ordering.outbox` и
 - Temporal против Camunda 8 (код против BPMN, лицензия) и против своей таблицы саги из 10?
 - Как развернуть Temporal в Kubernetes: Helm-чарт без встроенных БД, schema job как хук, `numHistoryShards`?
 
+### Быстрый старт и производительность JVM
+- Из чего складывается старт Spring Boot-сервиса, и что из этого убирают AOT cache, Spring AOT и native image?
+- Что такое AOT cache (Project Leyden, JEP 483/514/515), чем он отличается от CDS, и как его создать и проверить (`-XX:AOTMode=on`)?
+- Почему кэш привязан к JDK, classpath и GC, и почему в JDK 25 он не работает с ZGC (JEP 516 в 26)?
+- Что такое Spring AOT processing, что он «замораживает» на сборке, и когда он ломает приложение?
+- GraalVM native image: closed world, анализ достижимости, build-time initialization, reachability metadata, `RuntimeHints` — что и когда надо подсказывать?
+- Почему native стартует за сотни мс и живёт в 128 МиБ, но после прогрева может быть медленнее JVM (JIT, PGO, Serial GC в CE)?
+- Как выбрать GC: G1 против ZGC (generational) против Serial; что такое «server-class machine» и почему в маленьком контейнере JVM выбирает Serial?
+- Как профилировать в контейнере: JFR (запись, настройки profile, `jfr print`), JDK Mission Control?
+- Зачем быстрый старт в Kubernetes: startup/readiness probes, HPA/KEDA, scale-to-zero, холодный под и p99?
+- CRaC, Buildpacks, Oracle GraalVM PGO — что это и когда лучше AOT cache?
+- Почему в Docker нехватка памяти может не проявляться (swap по умолчанию = ещё один лимит), и как мерить честно (`--memory-swap`)?
+- Почему `docker stats` показывает больше памяти, чем NMT, и как запись JFR своим страничным кэшем доводит контейнер до OOM?
+- Сколько памяти нужно ZGC по сравнению с G1, и почему короткие паузы GC не обязательно улучшают p99 запросов?
+- Чем «Started in» Spring отличается от времени до готовности, и какое из них важно автоскейлеру?
+
 ### Kubernetes и платформа
 - Что такое operator и CRD (Custom Resource Definition) на примере Strimzi и CloudNativePG?
 - Чем API Strimzi v1 отличается от v1beta2 для `KafkaConnect`?
@@ -238,4 +254,5 @@ Forge: в режиме `debezium` через таблицу `ordering.outbox` и
 - Как Git Bash переписывает пути (`MSYS_NO_PATHCONV`), и почему его нельзя включать глобально?
 - Почему на Windows `Argument list too long` при длинных аргументах python, и почему `:` в имени файла на NTFS — не файл?
 - Зачем `set -E` в bash-скриптах с `trap ... ERR` и функциями?
+- Почему хвостовое `:` в classpath опасно (пустой элемент = текущий каталог)?
 - Почему Jackson 3 (Spring Boot 4) отвергает JSON без примитивного поля, и как это обойти?
