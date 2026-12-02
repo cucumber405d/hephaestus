@@ -27,6 +27,7 @@ spring:
 
 springdoc:
   # Swagger UI shows the hand-written contract; documentation generated from code is switched off
+  # (this also switches off springdoc as a whole - SwaggerUiConfiguration brings the UI back)
   api-docs:
     enabled: false
   swagger-ui:
