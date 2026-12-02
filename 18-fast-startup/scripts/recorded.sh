@@ -5,7 +5,10 @@
 # (k6 summary), RSS, a graceful stop (the recording is written), copies it out and prints its events as JSON
 # (jfr of the JDK image, stack depth 1). Writes <out>/<label>.{summary.json,jfr,events.json,log} and prints
 # "rps,p99_ms,failed_pct,memory_mib" on stdout ("died (OOMKilled true),,," when the container did not survive).
-JFR_OPTS="-XX:StartFlightRecording=filename=/tmp/rec.jfr,settings=profile,dumponexit=true"
+# settings=default, not profile: the recording is written to disk in the container as it runs, and that page cache
+# counts against the container's memory. With "profile" a Serial run (thousands of GC events) reached 538 MiB
+# container memory while NMT saw 339 MiB — without swap such a run is OOM-killed (scripts/memory-probe.sh).
+JFR_OPTS="-XX:StartFlightRecording=filename=/tmp/rec.jfr,settings=default,dumponexit=true"
 
 recorded() {
     local label="$1" image="$2" memory="$3" opts="$4" out="$5" name=fs-recorded args=() env=()
