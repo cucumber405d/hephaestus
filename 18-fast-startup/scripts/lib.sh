@@ -3,8 +3,8 @@
 PROJECT=hephaestus-18
 NETWORK="${PROJECT}_default"
 VARIANTS_ALL="jvm aot aot-spring native"
-# the load generator (k6); pinned after the first run
-LOAD_IMAGE="${LOAD_IMAGE:-grafana/k6:${K6_VERSION:-latest}}"
+# the load generator (k6), pinned: the scripts parse its summary formats (the numbers in docs were taken with 2.4.0)
+LOAD_IMAGE="${LOAD_IMAGE:-grafana/k6:${K6_VERSION:-2.4.0}}"
 
 # Git Bash: MSYS_NO_PATHCONV keeps container paths (/app, /tmp) from becoming C:/...
 compose() { MSYS_NO_PATHCONV=1 docker compose -f compose.yaml -p "$PROJECT" "$@"; }

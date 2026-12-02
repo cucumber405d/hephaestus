@@ -18,8 +18,13 @@ kubectl -n "$NAMESPACE" rollout restart deploy/catalog-jvm deploy/catalog-aot de
     deploy/catalog-native > /dev/null
 kubectl -n "$NAMESPACE" rollout status deploy/catalog-jvm deploy/catalog-aot deploy/catalog-aot-spring \
     deploy/catalog-native --timeout=300s
+# the gateway learns the new endpoints a few seconds after the rollout: up to 60 s per variant
 for variant in jvm aot aot-spring native; do
-    status=$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: fs.localtest.me' "http://127.0.0.1/$variant/api/categories")
+    for _ in $(seq 1 60); do
+        status=$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: fs.localtest.me' "http://127.0.0.1/$variant/api/categories")
+        [ "$status" = 200 ] && break
+        sleep 1
+    done
     [ "$status" = 200 ] || { echo "FAIL  $variant through the gateway: $status" >&2; exit 1; }
 done
 echo "ok    18 deployed: http://fs.localtest.me/{jvm,aot,aot-spring,native}/api/items"

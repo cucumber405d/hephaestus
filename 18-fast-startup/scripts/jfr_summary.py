@@ -59,4 +59,6 @@ def main(path, label):
 
 
 if __name__ == "__main__":
+    # Windows consoles default to cp1252: the report has characters it lacks (⚠, –)
+    sys.stdout.reconfigure(encoding="utf-8")
     main(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else sys.argv[1])

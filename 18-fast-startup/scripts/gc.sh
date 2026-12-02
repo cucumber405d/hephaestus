@@ -11,7 +11,9 @@ source scripts/recorded.sh
 trap 'echo "FAIL  line $LINENO: $BASH_COMMAND" >&2' ERR
 OUT="target/gc/$(date +%Y%m%d-%H%M%S)"
 mkdir -p "$OUT"
-BASE_OPTS="-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError"
+# Heap at half the limit: with 75 % (the images' setting) ZGC and Serial plus JFR did not fit 512 MiB once swap was off
+# (OOMKilled; with Docker's default swap they had "survived"). The comparison needs every GC alive at the same heap.
+BASE_OPTS="-XX:MaxRAMPercentage=50 -XX:+ExitOnOutOfMemoryError"
 AOT_OPTS="$BASE_OPTS -XX:AOTCache=/app/app.aot"
 
 # pauses <label>: "p50 / max / total ms" of the recorded GC pauses

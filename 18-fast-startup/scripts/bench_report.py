@@ -98,4 +98,6 @@ def main(run_dir):
 
 
 if __name__ == "__main__":
+    # Windows consoles default to cp1252: the report has characters it lacks (⚠, –)
+    sys.stdout.reconfigure(encoding="utf-8")
     main(sys.argv[1])
