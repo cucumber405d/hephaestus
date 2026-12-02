@@ -40,16 +40,16 @@ class ResilientInventoryClient implements InventoryPort {
         this.circuitBreaker = !properties.circuitBreaker()
                 ? null
                 : CircuitBreaker.of(
-                "inventory",
-                CircuitBreakerConfig.custom()
-                        .slidingWindowType(CircuitBreakerConfig.SlidingWindowType.COUNT_BASED)
-                        .slidingWindowSize(properties.circuitWindow())
-                        .minimumNumberOfCalls(properties.circuitMinimumCalls())
-                        .failureRateThreshold(properties.circuitFailureRate())
-                        .waitDurationInOpenState(properties.circuitOpenFor())
-                        .permittedNumberOfCallsInHalfOpenState(properties.circuitHalfOpenCalls())
-                        .recordException(e -> e instanceof InventoryUnavailableException)
-                        .build());
+                        "inventory",
+                        CircuitBreakerConfig.custom()
+                                .slidingWindowType(CircuitBreakerConfig.SlidingWindowType.COUNT_BASED)
+                                .slidingWindowSize(properties.circuitWindow())
+                                .minimumNumberOfCalls(properties.circuitMinimumCalls())
+                                .failureRateThreshold(properties.circuitFailureRate())
+                                .waitDurationInOpenState(properties.circuitOpenFor())
+                                .permittedNumberOfCallsInHalfOpenState(properties.circuitHalfOpenCalls())
+                                .recordException(e -> e instanceof InventoryUnavailableException)
+                                .build());
     }
 
     @Override

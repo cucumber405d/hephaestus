@@ -39,7 +39,7 @@ echo "==> 3. STRICT mTLS: plaintext from outside the mesh is refused, except at 
 status=$(as_outside "curl -s -o /dev/null -w '%{http_code}' -m 5 http://ordering.$NS/api/orders/availability/BULK-01 || true")
 [ "$status" = 000 ] || fail "outside -> ordering answered $status (expected a reset connection: STRICT)"
 ok "outside the mesh -> ordering: connection reset (STRICT)"
-status=$(as_outside "curl -s -o /dev/null -w '%{http_code}' -m 5 http://gateway.$NS/api/orders/availability/BULK-01 || true")
+status=$(as_outside "curl -s -o /dev/null -w '%{http_code}' -m 5 -H 'API-Version: 2' http://gateway.$NS/api/stock/ANVIL-01 || true")
 [ "$status" = 200 ] || fail "outside -> gateway answered $status (expected 200: the PERMISSIVE edge)"
 ok "outside the mesh -> gateway: 200 (PERMISSIVE edge)"
 

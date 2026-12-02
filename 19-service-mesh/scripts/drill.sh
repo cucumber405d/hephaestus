@@ -25,7 +25,16 @@ RAW="$OUT/raw.csv"
 mkdir -p "$OUT"
 echo "scenario,app,mesh,faults,orders_ok,errors_pct,p99_ms,inventory_received,mesh_retries,ejections,split,status" > "$RAW"
 trap 'echo "FAIL  line $LINENO: $BASH_COMMAND" >&2' ERR
-trap 'faults_reset_all; scripts/route.sh 100 0 plain >/dev/null 2>&1 || true; k delete destinationrule inventory-v1 inventory-v2 --ignore-not-found >/dev/null 2>&1 || true' EXIT
+# On exit: no faults, plain route, no outlier detection, Ordering back to mode none (a drill leaves it in r4j with
+# the circuit breaker possibly open, which would fail anything that goes through Ordering next)
+restore() {
+    faults_reset_all
+    scripts/route.sh 100 0 plain >/dev/null 2>&1 || true
+    k delete destinationrule inventory-v1 inventory-v2 --ignore-not-found >/dev/null 2>&1 || true
+    k set env deploy/ordering ORDERING_INVENTORY_RESILIENCE=none ORDERING_INVENTORY_CIRCUITBREAKER- >/dev/null 2>&1 || true
+    k rollout status deploy/ordering --timeout=300s >/dev/null 2>&1 || true
+}
+trap restore EXIT
 
 probe drill >/dev/null
 probe gateway >/dev/null
@@ -156,7 +165,7 @@ scenario5() {
         echo "| caller | request | expected | got |"
         echo "|---|---|---|---|"
         echo "| pod outside the mesh | ordering (no authorization policy) | reset (STRICT) | $(as_outside "curl -s -o /dev/null -w '%{http_code}' -m 5 http://ordering.$NS/api/orders/availability/BULK-01 || true") |"
-        echo "| pod outside the mesh | gateway (PERMISSIVE edge) | 200 | $(as_outside "curl -s -o /dev/null -w '%{http_code}' -m 5 http://gateway.$NS/api/orders/availability/BULK-01 || true") |"
+        echo "| pod outside the mesh | gateway → stock (PERMISSIVE edge) | 200 | $(as_outside "curl -s -o /dev/null -w '%{http_code}' -m 5 -H 'API-Version: 2' http://gateway.$NS/api/stock/ANVIL-01 || true") |"
         echo "| gateway | GET inventory stock | 200 | $(http_as gateway "$stock") |"
         echo "| gateway | POST reservation | 403 (L7) | $(http_as gateway "-X POST -H 'Content-Type: application/json' -d '{}' http://inventory/api/reservations") |"
         echo "| ordering | GET inventory stock | 200 | $(http_as ordering "$stock") |"
