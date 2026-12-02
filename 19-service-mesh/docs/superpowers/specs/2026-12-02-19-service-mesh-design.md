@@ -21,7 +21,7 @@ Resilience4j в коде** — показать на настоящей паре
   - L7 (waypoint, `targetRefs` на Service `inventory`) — кто и что: остатки читают Ordering и Gateway,
     `POST /api/reservations` — только Ordering;
   - L4 (ztunnel, селектор подов Inventory) — порт приложения 8080 только от waypoint; порт управления 8081
-    (`/admin/faults`, к нему ходят прямо на под, мимо waypoint) — только от сервис-аккаунта `drill`. Здесь L4
+    (`/actuator/faults`, к нему ходят прямо на под, мимо waypoint) — только от сервис-аккаунта `drill`. Здесь L4
     проверяет настоящую идентичность клиента — пример, где L4 достаточно.
   Проверки: под с чужим сервис-аккаунтом → отказ; Gateway на `/api/reservations` → 403; кто угодно, кроме `drill`,
   на порт 8081 → соединение сброшено; обход waypoint прямым вызовом на под:8080 → отказ.
@@ -35,7 +35,7 @@ Resilience4j в коде** — показать на настоящей паре
     маршруте, outlier detection в `DestinationRule`).
   Четыре комбинации, включая «оба сразу» — **шторм ретраев** (3 × 3 попытки), посчитанный по счётчику входящих
   запросов Inventory.
-- **Сбои** в самом Inventory: `/admin/faults` (доля 5xx, задержка) **на конкретный под**, на отдельном порту
+- **Сбои** в самом Inventory: `/actuator/faults` (доля 5xx, задержка) **на конкретный под**, на отдельном порту
   управления 8081 (не в Service) — как Supplier в 08.
   Встроенная инъекция сбоев Istio не подходит: ретраи waypoint её не повторяют, сравнение было бы нечестным.
 - **Сценарии** (`scripts/drill.sh`, нагрузка k6-подом внутри кластера, как в 18):
@@ -115,7 +115,7 @@ Namespace `hephaestus-19`, вход `mesh.localtest.me` через Envoy Gateway
 - **Счётчики.** Inventory считает входящие резервы в Micrometer (`inventory_reservations_received_total` по
   `pod`/`version`); Ordering — исходы вызова; waypoint — `upstream_rq_retry`, выбросы outlier detection из
   статистики Envoy (`scripts/drill.sh` читает их через `istioctl` / `/stats/prometheus`) (моё).
-- **Сбои на один под (моё).** `/admin/faults` — на порту управления 8081 (вместе с actuator), вызывается
+- **Сбои на один под (моё).** `/actuator/faults` — на порту управления 8081 (вместе с actuator), вызывается
   напрямую на IP пода из пода с сервис-аккаунтом `drill`; защищён L4-политикой (см. цели). Waypoint остаётся
   только для трафика к Services (по умолчанию `waypoint-for: service`).
 - **Версии Inventory.** Два Deployment (`inventory-v1`, `inventory-v2`, метка `version`), Services `inventory`
@@ -133,7 +133,7 @@ ADR (по данным). CI e2e на kind зелёный, включая про�
 ## Тесты
 
 - Тесты 06 переезжают; новые: Ordering в режиме `r4j` против заглушки Inventory (WireMock или MockRestServiceServer
-  — строитель): ретрай после 503, открытие circuit breaker, таймаут; Inventory: `/admin/faults` (доля, задержка,
+  — строитель): ретрай после 503, открытие circuit breaker, таймаут; Inventory: `/actuator/faults` (доля, задержка,
   сброс), заголовок версии, счётчик.
 - e2e на kind: API-smoke через вход, проверки «разрешено/запрещено» (mTLS снаружи mesh, L4, L7), ретрай mesh
   виден в счётчике, веса 100/0 и 0/100.
