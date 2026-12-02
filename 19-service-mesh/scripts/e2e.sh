@@ -33,11 +33,15 @@ uncaptured=$(k get pods -l 'app.kubernetes.io/name in (gateway,ordering,inventor
 [ -z "$uncaptured" ] || fail "pods not captured by ztunnel: $uncaptured"
 ok "gateway, ordering, inventory pods: ambient redirection enabled"
 
-echo "==> 3. STRICT mTLS: plaintext from outside the mesh is refused"
-status=$(as_outside "curl -s -o /dev/null -w '%{http_code}' -m 5 -H 'API-Version: 2' \
-    http://inventory.$NS/api/stock/ANVIL-01 || true")
-[ "$status" = 000 ] || fail "outside -> inventory answered $status (expected a reset connection)"
-ok "outside the mesh -> inventory: connection reset"
+echo "==> 3. STRICT mTLS: plaintext from outside the mesh is refused, except at the edge"
+# Ordering has no authorization policy: a refused connection here can only come from STRICT mTLS (Inventory would
+# also refuse through its L4 policy, which proves nothing about mTLS). The Gateway is the PERMISSIVE edge.
+status=$(as_outside "curl -s -o /dev/null -w '%{http_code}' -m 5 http://ordering.$NS/api/orders/availability/BULK-01 || true")
+[ "$status" = 000 ] || fail "outside -> ordering answered $status (expected a reset connection: STRICT)"
+ok "outside the mesh -> ordering: connection reset (STRICT)"
+status=$(as_outside "curl -s -o /dev/null -w '%{http_code}' -m 5 http://gateway.$NS/api/orders/availability/BULK-01 || true")
+[ "$status" = 200 ] || fail "outside -> gateway answered $status (expected 200: the PERMISSIVE edge)"
+ok "outside the mesh -> gateway: 200 (PERMISSIVE edge)"
 
 echo "==> 4. authorization: L7 at the waypoint, L4 at ztunnel"
 v1=$(inventory_ips v1 | head -1)

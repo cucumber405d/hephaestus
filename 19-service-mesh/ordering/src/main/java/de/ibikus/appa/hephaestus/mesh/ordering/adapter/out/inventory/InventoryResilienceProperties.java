@@ -20,7 +20,8 @@ record InventoryResilienceProperties(
         @DefaultValue("10") int circuitMinimumCalls,
         @DefaultValue("50") float circuitFailureRate,
         @DefaultValue("10s") Duration circuitOpenFor,
-        @DefaultValue("3") int circuitHalfOpenCalls) {
+        @DefaultValue("3") int circuitHalfOpenCalls,
+        @DefaultValue("true") boolean circuitBreaker) {
 
     enum Resilience {
         NONE,
@@ -40,6 +41,27 @@ record InventoryResilienceProperties(
                 10,
                 50f,
                 Duration.ofSeconds(10),
-                3);
+                3,
+                true);
+    }
+
+    /**
+     * Retries only (drill 6 counts the retry storm of two layers; env ORDERING_INVENTORY_CIRCUITBREAKER=false). A
+     * minimum number of calls cannot switch the breaker off: Resilience4j caps it at the window size.
+     */
+    InventoryResilienceProperties withoutCircuitBreaker() {
+        return new InventoryResilienceProperties(
+                resilience,
+                attemptTimeout,
+                maxAttempts,
+                retryWait,
+                retryMultiplier,
+                retryJitter,
+                circuitWindow,
+                circuitMinimumCalls,
+                circuitFailureRate,
+                circuitOpenFor,
+                circuitHalfOpenCalls,
+                false);
     }
 }

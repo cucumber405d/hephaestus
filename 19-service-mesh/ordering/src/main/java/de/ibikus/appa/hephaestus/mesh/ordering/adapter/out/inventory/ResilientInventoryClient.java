@@ -25,7 +25,7 @@ class ResilientInventoryClient implements InventoryPort {
 
     private final InventoryPort delegate;
     private final Retry retry;
-    private final CircuitBreaker circuitBreaker;
+    private final CircuitBreaker circuitBreaker; // null: retries only (drill 6)
 
     ResilientInventoryClient(InventoryPort delegate, InventoryResilienceProperties properties) {
         this.delegate = delegate;
@@ -37,7 +37,9 @@ class ResilientInventoryClient implements InventoryPort {
                                 properties.retryWait(), properties.retryMultiplier(), properties.retryJitter()))
                         .retryOnException(ResilientInventoryClient::cannotAnswerNow)
                         .build());
-        this.circuitBreaker = CircuitBreaker.of(
+        this.circuitBreaker = !properties.circuitBreaker()
+                ? null
+                : CircuitBreaker.of(
                 "inventory",
                 CircuitBreakerConfig.custom()
                         .slidingWindowType(CircuitBreakerConfig.SlidingWindowType.COUNT_BASED)
@@ -61,9 +63,11 @@ class ResilientInventoryClient implements InventoryPort {
     }
 
     private <T> T protect(Supplier<T> call) {
+        var retried = Retry.decorateSupplier(retry, call);
         try {
-            return CircuitBreaker.decorateSupplier(circuitBreaker, Retry.decorateSupplier(retry, call))
-                    .get();
+            return circuitBreaker == null
+                    ? retried.get()
+                    : CircuitBreaker.decorateSupplier(circuitBreaker, retried).get();
         } catch (CallNotPermittedException e) {
             throw new InventoryUnavailableException("Inventory circuit is open", e);
         }

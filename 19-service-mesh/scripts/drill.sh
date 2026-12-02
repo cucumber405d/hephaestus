@@ -8,8 +8,8 @@
 # 3 one v1 pod holds every call 3 s            none/plain, r4j/plain, none/resilient (timeouts)
 # 4 weights 90/10 -> 50/50 -> 0/100 every 20 s under load, no faults
 # 5 mTLS and authorization checks as a table
-# 6 every Inventory pod answers 100 % 503      none/resilient (3 attempts), r4j/resilient (up to 3 x 3 = 9: the retry
-#                                              storm, until the circuit breaker opens)
+# 6 every Inventory pod answers 100 % 503      none/resilient (3 attempts), r4j-retry/resilient (retries in both
+#                                              layers: up to 3 x 3 = 9, the storm), r4j/resilient (circuit breaker)
 # Every run: reset faults, set the modes, restart Ordering (fresh circuit breaker, warm JIT with 15 s of load), set
 # the faults, 60 s of orders at 20/s through the Gateway (k6 pod), read the counters. Faults are reset on exit.
 # Results: target/drills/<time>/results.md (+ raw.csv, access.md, k6 logs). Numbers from kind on a laptop: n=1.
@@ -60,7 +60,12 @@ set_modes() {   # set_modes <none|r4j> <plain|resilient|resilient+outlier> [w1 w
     else
         k delete destinationrule inventory-v1 inventory-v2 --ignore-not-found >/dev/null
     fi
-    k set env deploy/ordering "ORDERING_INVENTORY_RESILIENCE=$app" >/dev/null
+    # r4j-retry: Resilience4j retries without its circuit breaker (drill 6: the storm of two retrying layers)
+    if [ "$app" = r4j-retry ]; then
+        k set env deploy/ordering ORDERING_INVENTORY_RESILIENCE=r4j ORDERING_INVENTORY_CIRCUITBREAKER=false >/dev/null
+    else
+        k set env deploy/ordering "ORDERING_INVENTORY_RESILIENCE=$app" ORDERING_INVENTORY_CIRCUITBREAKER- >/dev/null
+    fi
     k rollout restart deploy/ordering >/dev/null
     k rollout status deploy/ordering --timeout=300s >/dev/null
     sleep 5
@@ -118,6 +123,7 @@ scenario3() {
 }
 scenario6() {
     run 6 none resilient "all 100% 503" all_pods 1.0 0
+    run 6 r4j-retry resilient "all 100% 503" all_pods 1.0 0
     run 6 r4j resilient "all 100% 503" all_pods 1.0 0
 }
 scenario4() {
@@ -149,7 +155,8 @@ scenario5() {
     {
         echo "| caller | request | expected | got |"
         echo "|---|---|---|---|"
-        echo "| pod outside the mesh | GET inventory stock | reset (000) | $(as_outside "curl -s -o /dev/null -w '%{http_code}' -m 5 -H 'API-Version: 2' http://inventory.$NS/api/stock/ANVIL-01 || true") |"
+        echo "| pod outside the mesh | ordering (no authorization policy) | reset (STRICT) | $(as_outside "curl -s -o /dev/null -w '%{http_code}' -m 5 http://ordering.$NS/api/orders/availability/BULK-01 || true") |"
+        echo "| pod outside the mesh | gateway (PERMISSIVE edge) | 200 | $(as_outside "curl -s -o /dev/null -w '%{http_code}' -m 5 http://gateway.$NS/api/orders/availability/BULK-01 || true") |"
         echo "| gateway | GET inventory stock | 200 | $(http_as gateway "$stock") |"
         echo "| gateway | POST reservation | 403 (L7) | $(http_as gateway "-X POST -H 'Content-Type: application/json' -d '{}' http://inventory/api/reservations") |"
         echo "| ordering | GET inventory stock | 200 | $(http_as ordering "$stock") |"
