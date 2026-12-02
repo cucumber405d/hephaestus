@@ -1,0 +1,26 @@
+# L4, enforced by ztunnel in front of every Inventory pod. ztunnel sees the identity of whoever opened the
+# connection: for calls to the Service that is the waypoint (it does not impersonate the original caller), for calls
+# straight to a pod IP it is the real client. So: the API port only from the waypoint (who may call what is decided
+# there, at L7), the management port (actuator, faults) only from the drill pod.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: inventory-l4
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: inventory
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals: ["cluster.local/ns/hephaestus-19/sa/waypoint"]
+      to:
+        - operation:
+            ports: ["8080"]
+    - from:
+        - source:
+            principals: ["cluster.local/ns/hephaestus-19/sa/drill"]
+      to:
+        - operation:
+            ports: ["8081"]

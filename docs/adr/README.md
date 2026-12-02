@@ -31,3 +31,5 @@
 | [0022](0022-workflow-versioning-getversion-replay.md) | Изменение workflow — `getVersion` и replay-тесты в каждой сборке | accepted | 17 |
 | [0023](0023-images-by-dockerfile-with-training.md) | Образы 18 — Dockerfile с тренировочным прогоном AOT cache, а не Jib/Buildpacks | accepted | 18 |
 | [0024](0024-default-startup-path.md) | Быстрый старт по умолчанию — JVM + AOT cache; native — по показаниям | accepted | 18, весь репозиторий |
+| [0025](0025-service-mesh-istio-ambient.md) | Service mesh платформы — Istio Ambient по namespace; Gateway API, API Istio — где стандарта нет | accepted | платформа, 19 |
+| [0026](0026-resilience-mesh-or-code.md) | Устойчивость вызовов — что в mesh (outlier, ретраи 503), что в коде (circuit breaker, таймауты) | accepted | весь репозиторий |

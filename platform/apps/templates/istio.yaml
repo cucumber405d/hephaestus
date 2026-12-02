@@ -1,0 +1,50 @@
+{{- if .Values.components.istio }}
+# Istio in ambient mode (19): CRDs (base), the control plane (istiod), the CNI node agent that redirects pod traffic,
+# and ztunnel, the per-node L4 proxy. A namespace joins the mesh with the label istio.io/dataplane-mode=ambient;
+# nothing else in the cluster is affected. Gateway API CRDs come from Envoy Gateway (wave -2). istiod runs without its
+# HorizontalPodAutoscaler: one replica is enough on kind, and without metrics-server (profile mesh) Argo CD reports
+# the HPA, and so istiod, as Degraded.
+{{- range $app := list
+  (dict "name" "istio-base" "chart" "base" "wave" "-2" "values" "")
+  (dict "name" "istiod" "chart" "istiod" "wave" "-1" "values" "profile: ambient\nautoscaleEnabled: false")
+  (dict "name" "istio-cni" "chart" "cni" "wave" "-1" "values" "profile: ambient")
+  (dict "name" "ztunnel" "chart" "ztunnel" "wave" "-1" "values" "") }}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: {{ $app.name }}
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: {{ $app.wave | quote }}
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://istio-release.storage.googleapis.com/charts
+    chart: {{ $app.chart }}
+    targetRevision: {{ $.Values.versions.istio | quote }}
+    helm:
+      releaseName: {{ $app.name }}
+      {{- with $app.values }}
+      values: |
+        {{- . | nindent 8 }}
+      {{- end }}
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: istio-system
+  # istiod patches its webhook configurations at runtime (CA bundle, failure policy)
+  ignoreDifferences:
+    - group: admissionregistration.k8s.io
+      kind: ValidatingWebhookConfiguration
+      jqPathExpressions:
+        - .webhooks[]?.clientConfig.caBundle
+        - .webhooks[]?.failurePolicy
+    - group: admissionregistration.k8s.io
+      kind: MutatingWebhookConfiguration
+      jqPathExpressions:
+        - .webhooks[]?.clientConfig.caBundle
+  {{- include "platform.syncPolicy" $ | nindent 2 }}
+{{- end }}
+{{- end }}

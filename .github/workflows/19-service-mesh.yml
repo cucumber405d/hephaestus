@@ -1,0 +1,191 @@
+# 19-service-mesh: verify (tests, the Compose stack without the mesh) -> checks (scripts, fixture tests, manifests,
+# the platform with Istio renders) -> e2e on kind with the platform profile "mesh" (Istio ambient through Argo CD,
+# like the laptop): mTLS, L4/L7 authorization, weights and mesh retries -> publish the three images (main only).
+# The drills (scripts/drill.sh) are not run here: their numbers come from a laptop.
+name: 19-service-mesh
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "19-service-mesh/**"
+      - "platform/**"
+      - "pom.xml"
+      - ".mvn/**"
+      - ".github/actions/maven-cache/**"
+      - "mvnw"
+      - "mvnw.cmd"
+      - ".gitattributes"
+      - ".github/workflows/publish-image.yml"
+      - ".github/workflows/19-service-mesh.yml"
+  pull_request:
+    paths:
+      - "19-service-mesh/**"
+      - "platform/**"
+      - "pom.xml"
+      - ".mvn/**"
+      - ".github/actions/maven-cache/**"
+      - "mvnw"
+      - "mvnw.cmd"
+      - ".gitattributes"
+      - ".github/workflows/publish-image.yml"
+      - ".github/workflows/19-service-mesh.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - uses: ./.github/actions/maven-cache
+        with:
+          subproject: 19-service-mesh
+
+      - name: Verify
+        run: ./mvnw -B -ntp -f 19-service-mesh/pom.xml verify
+
+      - name: The stack without the mesh (Compose)
+        run: 19-service-mesh/scripts/compose-e2e.sh
+
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: 19-service-mesh-test-reports
+          path: 19-service-mesh/*/target/*-reports/
+          if-no-files-found: ignore
+
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Scripts are executable in git
+        run: |
+          for f in $(git ls-files '19-service-mesh/scripts/*.sh' '19-service-mesh/scripts/test/*.sh' '19-service-mesh/scripts/*.py'); do
+            [ "$f" = 19-service-mesh/scripts/lib.sh ] && continue
+            mode=$(git ls-files -s "$f" | cut -d' ' -f1)
+            echo "$mode $f"
+            [ "$mode" = 100755 ]
+          done
+
+      - name: Script self-tests
+        run: |
+          19-service-mesh/scripts/test/route-fixture.sh
+          19-service-mesh/scripts/test/drill-fixture.sh
+
+      - name: Manifests render
+        run: |
+          for dir in 19-service-mesh/k8s 19-service-mesh/k8s/overlays/local; do
+            kubectl kustomize "$dir" > /tmp/19.yaml
+            for kind in Namespace:1 Gateway:1 PeerAuthentication:4 AuthorizationPolicy:2 HTTPRoute:2 Deployment:4 Service:5 ServiceAccount:4 Cluster:2 Job:2; do
+              n=$(grep -c "^kind: ${kind%%:*}$" /tmp/19.yaml || true)
+              echo "$dir ${kind%%:*}: $n"
+              [ "$n" -eq "${kind##*:}" ]
+            done
+          done
+
+      - name: Timeouts that make the comparison fair
+        run: |
+          # mode none waits longer for Inventory than the mesh route does in total (3 s), so the mesh can finish retrying
+          grep -q '^  read-timeout: 4s$' 19-service-mesh/ordering/src/main/resources/application.yaml
+          19-service-mesh/scripts/route.sh 100 0 resilient --dry-run | grep -q 'request: 3s'
+          19-service-mesh/scripts/route.sh 100 0 resilient --dry-run | grep -q 'codes: \[503\]'
+
+      - name: The platform with Istio renders
+        run: |
+          for profile in minimal full mesh; do
+            helm template platform platform/apps -f "platform/apps/values-$profile.yaml" > "/tmp/apps-$profile.yaml"
+            n=$(grep -cE '^  name: (istio-base|istiod|istio-cni|ztunnel)$' "/tmp/apps-$profile.yaml" || true)
+            echo "$profile: $n Istio Applications"
+            case "$profile" in minimal) [ "$n" -eq 0 ] ;; *) [ "$n" -eq 4 ] ;; esac
+          done
+
+  e2e:
+    needs: [verify, checks]
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - uses: ./.github/actions/maven-cache
+        with:
+          subproject: 19-service-mesh
+
+      # Three kind nodes exceed the runner's default inotify limits ("too many open files")
+      - name: Raise inotify limits
+        run: sudo sysctl fs.inotify.max_user_instances=1024 fs.inotify.max_user_watches=524288
+
+      - uses: helm/kind-action@v1
+        with:
+          config: platform/kind/cluster.yaml
+          cluster_name: hephaestus
+
+      - name: Bootstrap platform (profile mesh)
+        env:
+          REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: platform/bootstrap.sh mesh "$REVISION"
+
+      - name: Wait for the Applications
+        run: |
+          deadline=$(( $(date +%s) + 1200 ))
+          while true; do
+            states=$(kubectl -n argocd get applications -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.status.sync.status}{" "}{.status.health.status}{"\n"}{end}' || true)
+            echo "$states"
+            [ -n "$states" ] && ! echo "$states" | grep -v ' Synced Healthy$' >/dev/null && break
+            [ "$(date +%s)" -ge "$deadline" ] && exit 1
+            sleep 20
+          done
+
+      - name: Deploy 19
+        run: 19-service-mesh/scripts/deploy-local.sh
+
+      - name: Mesh end to end
+        run: 19-service-mesh/scripts/e2e.sh
+
+      - name: Diagnostics
+        if: failure()
+        run: |
+          kubectl -n argocd get applications -o wide || true
+          kubectl get pods -A -o wide || true
+          kubectl -n hephaestus-19 get gateway,httproute,authorizationpolicy,peerauthentication,destinationrule || true
+          kubectl get events -A --sort-by=.metadata.creationTimestamp | tail -80 || true
+          for d in gateway ordering inventory-v1 inventory-v2 waypoint; do kubectl -n hephaestus-19 logs deploy/$d --tail=60 || true; done
+          kubectl -n istio-system logs ds/ztunnel --tail=80 || true
+
+  publish:
+    needs: e2e
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    strategy:
+      # one failing module must not cancel the others (their logs then say nothing)
+      fail-fast: false
+      matrix:
+        module: [inventory, ordering, gateway]
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/publish-image.yml
+    with:
+      subproject: 19-service-mesh
+      module: ${{ matrix.module }}
+      image-name: hephaestus/mesh-${{ matrix.module }}

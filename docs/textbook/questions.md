@@ -229,6 +229,20 @@ Forge: в режиме `debezium` через таблицу `ordering.outbox` и
 - Сколько памяти нужно ZGC по сравнению с G1, и почему короткие паузы GC не обязательно улучшают p99 запросов?
 - Чем «Started in» Spring отличается от времени до готовности, и какое из них важно автоскейлеру?
 
+### Service mesh
+- Что такое service mesh и что он берёт на себя вместо приложения (mTLS, идентичность, доступ, ретраи, таймауты, веса), а что нет?
+- Istio Ambient против sidecar: ztunnel и waypoint, HBONE, чем платим в каждом режиме (память, рестарты, Job)?
+- Что такое SPIFFE-идентичность в Istio и как она связана с ServiceAccount?
+- STRICT против PERMISSIVE: что ломается на краю mesh (вход, операторы БД) и как это решить?
+- Почему L4-политика ztunnel за waypoint видит идентичность waypoint, а не клиента, и как тогда делить политику на L4 и L7?
+- Gateway API в mesh (GAMMA): HTTPRoute с parentRef на Service; где кончается стандарт и нужен API Istio (DestinationRule, AuthorizationPolicy)?
+- Почему нельзя смешивать VirtualService и HTTPRoute для одного сервиса в ambient?
+- Ретраи в mesh и в коде: идемпотентность, шторм ретраев, почему таймаут клиента должен быть больше таймаута маршрута?
+- Outlier detection против circuit breaker: кто видит поды, кто знает смысл операции?
+- Почему ретраи HTTPRoute в Istio не повторяют таймаут попытки, и что с этим делать?
+- Канареечный релиз весами маршрута: как проверить распределение и откатиться?
+- Linkerd, Cilium service mesh, Kiali — чем отличаются и когда что?
+
 ### Kubernetes и платформа
 - Что такое operator и CRD (Custom Resource Definition) на примере Strimzi и CloudNativePG?
 - Чем API Strimzi v1 отличается от v1beta2 для `KafkaConnect`?

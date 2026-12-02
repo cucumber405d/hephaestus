@@ -1,0 +1,30 @@
+# Outlier detection (Istio API: Gateway API has nothing like it): a pod that answers 5xx three times in a row is
+# taken out of the pool for 30 s, at most half of the pods at a time. Applied and removed by scripts/drill.sh
+# (scenario 2), not part of the kustomization.
+apiVersion: networking.istio.io/v1
+kind: DestinationRule
+metadata:
+  name: inventory-v1
+  namespace: hephaestus-19
+spec:
+  host: inventory-v1.hephaestus-19.svc.cluster.local
+  trafficPolicy:
+    outlierDetection:
+      consecutive5xxErrors: 3
+      interval: 5s
+      baseEjectionTime: 30s
+      maxEjectionPercent: 50
+---
+apiVersion: networking.istio.io/v1
+kind: DestinationRule
+metadata:
+  name: inventory-v2
+  namespace: hephaestus-19
+spec:
+  host: inventory-v2.hephaestus-19.svc.cluster.local
+  trafficPolicy:
+    outlierDetection:
+      consecutive5xxErrors: 3
+      interval: 5s
+      baseEjectionTime: 30s
+      maxEjectionPercent: 50

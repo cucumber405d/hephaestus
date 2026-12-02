@@ -1,0 +1,9 @@
+# The 06 services in 19: Gateway, Ordering, Inventory v1 (2 pods) and v2 (1 pod), one CNPG database each.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - serviceaccounts.yaml
+  - inventory.yaml
+  - ordering.yaml
+  - gateway.yaml
