@@ -160,7 +160,7 @@ scenario5() {
     kubectl get namespace "$OUTSIDE_NS" >/dev/null 2>&1 || kubectl create namespace "$OUTSIDE_NS" >/dev/null
     probe default "$OUTSIDE_NS" >/dev/null
     local v1 stock="-H 'API-Version: 2' http://inventory/api/stock/ANVIL-01"
-    v1=$(inventory_ips v1 | head -1)
+    v1=$(inventory_ips v1 | sed -n 1p)
     {
         echo "| caller | request | expected | got |"
         echo "|---|---|---|---|"

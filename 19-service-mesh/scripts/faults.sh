@@ -14,7 +14,7 @@ case "${1:-}" in
         for ip in $(inventory_ips); do faults_on "$ip" "$2" "$3"; done
         ok "all Inventory pods: errorRate $2, delay $3 ms" ;;
     one)
-        ip=$(inventory_ips "$2" | head -1)
+        ip=$(inventory_ips "$2" | sed -n 1p)
         [ -n "$ip" ] || fail "no $2 pod"
         faults_on "$ip" "$3" "$4"
         echo "$ip" ;;

@@ -44,7 +44,7 @@ status=$(as_outside "curl -s -o /dev/null -w '%{http_code}' -m 5 -H 'API-Version
 ok "outside the mesh -> gateway: 200 (PERMISSIVE edge)"
 
 echo "==> 4. authorization: L7 at the waypoint, L4 at ztunnel"
-v1=$(inventory_ips v1 | head -1)
+v1=$(inventory_ips v1 | sed -n 1p)
 [ -n "$v1" ] || fail "no inventory v1 pod"
 check() {   # check <sa> <expected> <description> <curl arguments>
     local sa="$1" expected="$2" what="$3"; shift 3
