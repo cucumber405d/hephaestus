@@ -38,8 +38,11 @@ as_outside() {
 # pod IPs of Inventory, optionally of one version
 inventory_ips() {
     local selector="app.kubernetes.io/name=inventory${1:+,version=$1}"
+    # Running and not being deleted: right after deploy-local.sh's rollout restart the old pods are still Running for
+    # their grace period, but ztunnel resets new connections to them (curl 000 / exit 56)
     k get pods -l "$selector" --field-selector=status.phase=Running \
-        -o jsonpath='{range .items[*]}{.status.podIP}{"\n"}{end}' | tr -d '\r'
+        -o jsonpath='{range .items[*]}{.status.podIP} {.metadata.deletionTimestamp}{"\n"}{end}' \
+        | tr -d '\r' | awk 'NF == 1 {print $1}'
 }
 
 # faults_on <ip> <errorRate> <delayMs> | faults_off <ip>: through the management port, as the drill account

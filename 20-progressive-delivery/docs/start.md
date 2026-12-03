@@ -16,9 +16,10 @@ platform/bootstrap.sh delivery <git-ревизия>          # или full: вс
 curl -H 'Host: delivery.localtest.me' -H 'API-Version: 2' http://127.0.0.1/api/stock/ANVIL-01
 ```
 
-Ревизия должна быть на GitHub: Argo CD читает репозиторий, а не рабочую копию. Приложение `progressive-delivery`
-в платформе выключено (`components.progressiveDelivery`): учения разворачивает `deploy-local.sh`, иначе Argo CD
-(selfHeal) возвращал бы шаблоны Rollout, которые меняют учения.
+Ревизия должна быть на GitHub: Argo CD читает репозиторий, а не рабочую копию. В профиле `full` 20 разворачивает
+Argo CD (приложение `progressive-delivery`, образы `sha-fed4fcf` из GHCR, веса HTTPRoute он не трогает); в профиле
+`delivery` оно выключено, и учения разворачивает `deploy-local.sh` — иначе selfHeal возвращал бы шаблоны Rollout,
+которые меняют учения.
 
 ## Релиз руками
 
