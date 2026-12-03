@@ -28,6 +28,15 @@ k wait --for=condition=Complete job/ordering-migrate job/inventory-migrate --tim
 k wait --for=condition=Programmed gateway/waypoint --timeout=180s
 k rollout restart deploy/gateway deploy/ordering deploy/inventory-v1 deploy/inventory-v2 >/dev/null
 k rollout status deploy/gateway deploy/ordering deploy/inventory-v1 deploy/inventory-v2 --timeout=300s
+# rollout status returns once the new pods are ready; the old ones are still terminating (preStop 10 s, grace 45 s),
+# and in that state istio-cni has already taken them out of ambient and ztunnel resets connections to them. The e2e
+# checks every pod of 19, so wait until the old ones are gone.
+for _ in $(seq 1 90); do
+    terminating=$(k get pods -l 'app.kubernetes.io/name in (gateway,ordering,inventory)' \
+        -o jsonpath='{range .items[*]}{.metadata.deletionTimestamp}{"\n"}{end}' | tr -d '\r' | grep -c . || true)
+    [ "$terminating" -eq 0 ] && break
+    sleep 2
+done
 scripts/route.sh 100 0 plain >/dev/null
 
 for _ in $(seq 1 60); do
