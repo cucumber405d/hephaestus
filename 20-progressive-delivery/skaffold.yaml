@@ -1,0 +1,40 @@
+# Skaffold for the inner loop of 20 (Inventory, 19's code): build the image, load it into kind, apply the
+# kustomization, wait. Profile dev uses k8s/overlays/dev (no canary steps), the default uses the local overlay (the
+# full canary with analysis, needs traffic). Run from 20-progressive-delivery:
+#   skaffold run -p dev          one build + deploy        skaffold dev -p dev     rebuild on every change
+# The build is scripts/skaffold-build.sh (19's Maven wrapper + Jib to the Docker daemon); Skaffold loads the image
+# into kind itself (kube-context kind-hephaestus). scripts/inner-loop.sh measures one round trip.
+apiVersion: skaffold/v4beta11
+kind: Config
+metadata:
+  name: progressive-delivery
+build:
+  local:
+    push: false
+    useBuildkit: false
+  artifacts:
+    - image: hephaestus/mesh-inventory
+      context: ../19-service-mesh
+      custom:
+        buildCommand: bash ../20-progressive-delivery/scripts/skaffold-build.sh
+        dependencies:
+          paths:
+            - inventory/pom.xml
+            - inventory/src/main/**
+manifests:
+  kustomize:
+    paths:
+      - k8s/overlays/local
+deploy:
+  kubectl: {}
+# Skaffold rewrites images only in the workload kinds it knows: let it rewrite the Rollout's pod template too
+resourceSelector:
+  allow:
+    - groupKind: Rollout.argoproj.io
+      image: [".*"]
+profiles:
+  - name: dev
+    manifests:
+      kustomize:
+        paths:
+          - k8s/overlays/dev
