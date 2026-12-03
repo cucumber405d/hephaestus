@@ -25,14 +25,6 @@ cleanup() {
 }
 trap cleanup EXIT
 
-prom() {   # prom <PromQL>: the first value of an instant query (empty when none), through the API server's service proxy
-    local q
-    q=$(python3 -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1], safe=""))' "$1" | tr -d '\r')
-    MSYS_NO_PATHCONV=1 kubectl get --raw \
-        "/api/v1/namespaces/monitoring/services/kube-prometheus-stack-prometheus:http-web/proxy/api/v1/query?query=$q" \
-        | python3 -c 'import json, sys; r = json.load(sys.stdin)["data"]["result"]; print(r[0]["value"][1] if r else "")' | tr -d '\r'
-}
-
 echo "==> probes and load"
 for sa in gateway drill; do probe "$sa"; done
 k6_start e2e 40m 10 "$OUT/k6.log"

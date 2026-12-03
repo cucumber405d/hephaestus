@@ -142,6 +142,23 @@ k6_wait() {
     sed -n 's/^SUMMARY //p' "$2" | tr -d '\r' | tail -1
 }
 
+# --- Prometheus ---------------------------------------------------------------------------------------------
+prom() {   # prom <PromQL>: the first value of an instant query (empty when none), through the API server's service proxy
+    local q
+    q=$(python3 -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1], safe=""))' "$1" | tr -d '\r')
+    MSYS_NO_PATHCONV=1 kubectl get --raw \
+        "/api/v1/namespaces/monitoring/services/kube-prometheus-stack-prometheus:http-web/proxy/api/v1/query?query=$q" \
+        | python3 -c 'import json, sys; r = json.load(sys.stdin)["data"]["result"]; print(r[0]["value"][1] if r else "")' | tr -d '\r'
+}
+
+# count <PromQL vector selector body> <seconds>: increase of istio_requests_total over the last seconds, rounded
+# (empty when the query failed), e.g. count 'destination_service_name=~"inventory.*"' 120
+count() {
+    local v
+    v=$(prom "sum(increase(istio_requests_total{reporter=\"waypoint\",destination_service_namespace=\"$NS\",$1}[${2}s]))" 2>/dev/null) || true
+    [ -z "$v" ] || python3 -c "print(round(float('$v')))" | tr -d '\r'
+}
+
 # --- alerts --------------------------------------------------------------------------------------------------
 # sink_seen <since-seconds> <firing|resolved>: 0 when alert-sink logged a notification of the page alert with that
 # status in the last seconds. The echo server logs the body as a JSON string (quotes escaped): backslashes and blanks
