@@ -1,0 +1,25 @@
+# Routes Inventory's SLO alerts (Sloth sets sloth_service) to the webhook sink, firing and resolved. Selected by the
+# platform's Alertmanager through the label hephaestus.io/alerts; its matchers are used as written (no namespace
+# matcher added, see platform/apps/templates/monitoring.yaml). Short waits: the drills measure time to notification.
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: AlertmanagerConfig
+metadata:
+  name: inventory-slo
+  labels:
+    hephaestus.io/alerts: "true"
+spec:
+  route:
+    receiver: alert-sink
+    matchers:
+      - name: sloth_service
+        value: inventory
+        matchType: "="
+    groupBy: ["alertname", "sloth_severity"]
+    groupWait: 10s
+    groupInterval: 30s
+    repeatInterval: 1h
+  receivers:
+    - name: alert-sink
+      webhookConfigs:
+        - url: http://alert-sink.hephaestus-20.svc.cluster.local/alerts
+          sendResolved: true

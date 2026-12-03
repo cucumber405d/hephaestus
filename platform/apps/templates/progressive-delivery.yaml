@@ -1,0 +1,44 @@
+{{- if .Values.components.progressiveDelivery }}
+# 20-progressive-delivery: 19's services with Argo Rollouts, SLO alerts (http://delivery.localtest.me).
+# Needs gateway, cnpg, istio, monitoring, argoRollouts. The Gateway API plugin owns the HTTPRoute weights during a
+# release: Argo CD must not revert them.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: progressive-delivery
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: {{ .Values.repoURL }}
+    targetRevision: {{ .Values.targetRevision | quote }}
+    path: 20-progressive-delivery/k8s
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: hephaestus-20
+  ignoreDifferences:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      jqPathExpressions:
+        - .spec.rules[].backendRefs[].weight
+  # As platform.syncPolicy, plus RespectIgnoreDifferences: a sync (selfHeal) keeps the live weights
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+      - SkipDryRunOnMissingResource=true
+      - RespectIgnoreDifferences=true
+    retry:
+      limit: 10
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m
+{{- end }}

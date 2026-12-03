@@ -1,0 +1,10 @@
+# 19's services in 20: Gateway (Deployment), Ordering (blue-green Rollout), Inventory (canary Rollout), one CNPG
+# database each.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - serviceaccounts.yaml
+  - inventory.yaml
+  - ordering.yaml
+  - gateway.yaml

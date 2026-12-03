@@ -1,0 +1,12 @@
+# The mesh around 20, as in 19: ambient enrolment, the waypoint, mTLS with its edge, L4 and L7 authorization, and the
+# Inventory canary route (100 % stable).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - enrol.yaml
+  - waypoint.yaml
+  - peer-authentication.yaml
+  - authz-l4.yaml
+  - authz-l7.yaml
+  - route/inventory.yaml

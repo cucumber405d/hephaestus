@@ -33,3 +33,5 @@
 | [0024](0024-default-startup-path.md) | Быстрый старт по умолчанию — JVM + AOT cache; native — по показаниям | accepted | 18, весь репозиторий |
 | [0025](0025-service-mesh-istio-ambient.md) | Service mesh платформы — Istio Ambient по namespace; Gateway API, API Istio — где стандарта нет | accepted | платформа, 19 |
 | [0026](0026-resilience-mesh-or-code.md) | Устойчивость вызовов — что в mesh (outlier, ретраи 503), что в коде (circuit breaker, таймауты) | accepted | весь репозиторий |
+| [0027](0027-progressive-delivery-argo-rollouts.md) | Прогрессивная доставка — Argo Rollouts, canary на весах Gateway API с анализом метрик waypoint | accepted | платформа, 20 |
+| [0028](0028-slo-as-code-burn-rate.md) | SLO как код — Sloth, multi-window multi-burn-rate алерты, Alertmanager | accepted | платформа, 20 |

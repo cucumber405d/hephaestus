@@ -1,0 +1,12 @@
+# The namespace of 19, enrolled in Istio ambient: ztunnel captures every pod (L4, mTLS over HBONE) and traffic to
+# Services goes through the namespace waypoint (L7). Applied before any workload (scripts/deploy-local.sh), so no pod
+# starts outside the mesh.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: hephaestus-20
+  labels:
+    istio.io/dataplane-mode: ambient
+    istio.io/use-waypoint: waypoint
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"

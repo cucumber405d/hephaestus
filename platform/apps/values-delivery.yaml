@@ -1,0 +1,19 @@
+# 20 in CI and for a light laptop run: entry (Gateway), PostgreSQL operator, Istio ambient, Prometheus/Alertmanager
+# and Argo Rollouts; 20 itself is deployed by 20-progressive-delivery/scripts/deploy-local.sh with images built locally
+components:
+  argocd: true
+  gateway: true
+  cnpg: true
+  observability: false
+  catalog: false
+  strimzi: false
+  kafka: false
+  keycloak: false
+  redis: false
+  serviceCommunication: false
+  security: false
+  istio: true
+  serviceMesh: false
+  monitoring: true
+  argoRollouts: true
+  progressiveDelivery: false

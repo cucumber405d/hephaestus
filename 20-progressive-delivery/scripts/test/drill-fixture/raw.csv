@@ -1,0 +1,20 @@
+scenario,metric,value,unit,note
+1,step 10 %,128,s,from the template change
+1,step 30 %,262,s,
+1,step 60 %,395,s,
+1,healthy,401,s,
+1,inventory requests,4012,,
+1,inventory 5xx,0,,
+1,orders failed,0.0,pct,k6 over the release
+2,canary ready,31,s,from the template change
+2,abort,121,s,after the faults on the canary pods
+2,inventory requests,1210,,canary window (faults -> abort)
+2,inventory 5xx,36,,
+2,inventory requests (all pods faulted),1198,,same faults on every pod for as long
+2,inventory 5xx (all pods faulted),361,,
+3,preview analysis done,22,s,from the template change
+3,active switched,58,s,
+3,ordering 5xx,,,failed: Prometheus query failed
+4,firing,95,s,page alert at alert-sink after 30 % 503 on every pod
+4,burn rate at firing,59.83,x,5-minute window
+4,resolved,210,s,after the faults were reset

@@ -1,0 +1,26 @@
+# The inner loop (Skaffold profile dev): the local overlay, but a new Inventory revision replaces the old one at once -
+# a canary with no steps is promoted fully, no 2-minute pauses, no analysis. Never for a release.
+# Without the migration Jobs: the schema is there (scripts/deploy-local.sh), and a Job's pod template is immutable -
+# Skaffold's new image tag in inventory-migrate would make every apply fail.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../local
+
+patches:
+  - target:
+      kind: Rollout
+      name: inventory
+    patch: |-
+      - op: replace
+        path: /spec/strategy/canary/steps
+        value: []
+  - target:
+      kind: Job
+    patch: |-
+      $patch: delete
+      apiVersion: batch/v1
+      kind: Job
+      metadata:
+        name: unused

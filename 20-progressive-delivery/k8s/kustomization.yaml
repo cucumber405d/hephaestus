@@ -1,0 +1,22 @@
+# 20 on the shared platform (Argo CD Application "progressive-delivery" in platform/apps; needs istio, monitoring and
+# argoRollouts). The images are 19's: 20 changes how they are released, not the code.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: hephaestus-20
+
+resources:
+  - mesh
+  - app
+  - observability
+
+images:
+  - name: inventory
+    newName: ghcr.io/cucumber405d/hephaestus/mesh-inventory
+    newTag: sha-fed4fcf
+  - name: ordering
+    newName: ghcr.io/cucumber405d/hephaestus/mesh-ordering
+    newTag: sha-fed4fcf
+  - name: gateway
+    newName: ghcr.io/cucumber405d/hephaestus/mesh-gateway
+    newTag: sha-fed4fcf
