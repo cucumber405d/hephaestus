@@ -1,0 +1,24 @@
+# 21 in CI and for a laptop run: entry (Gateway), PostgreSQL operator, Keycloak, cert-manager, External Secrets,
+# OpenBao, Kyverno; 21 itself is deployed by 21-supply-chain-secrets/scripts/deploy-local.sh (local registry)
+components:
+  argocd: true
+  gateway: true
+  cnpg: true
+  observability: false
+  catalog: false
+  strimzi: false
+  kafka: false
+  keycloak: true
+  redis: false
+  serviceCommunication: false
+  security: false
+  istio: false
+  serviceMesh: false
+  monitoring: false
+  argoRollouts: false
+  progressiveDelivery: false
+  certManager: true
+  externalSecrets: true
+  openbao: true
+  kyverno: true
+  supplyChainSecrets: false

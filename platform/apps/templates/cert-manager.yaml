@@ -1,0 +1,32 @@
+{{- if .Values.components.certManager }}
+# cert-manager (21): issues and renews certificates (Certificate, Issuer/ClusterIssuer CRDs). 21 builds its own CA
+# chain from a self-signed root; the HTTPS listener of the platform Gateway serves the leaf.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cert-manager
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://charts.jetstack.io
+    chart: cert-manager
+    targetRevision: {{ .Values.versions.certManager | quote }}
+    helm:
+      releaseName: cert-manager
+      valuesObject:
+        crds:
+          enabled: true
+        resources:
+          requests:
+            cpu: 20m
+            memory: 64Mi
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: cert-manager
+  {{- include "platform.syncPolicy" . | nindent 2 }}
+{{- end }}

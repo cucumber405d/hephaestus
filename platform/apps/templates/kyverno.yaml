@@ -1,0 +1,36 @@
+{{- if .Values.components.kyverno }}
+# Kyverno (21): admission policies. The engine is cluster-wide; cluster-wide policies are Audit only
+# (platform/components/kyverno-audit), Enforce lives with 21 and matches its namespace only.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kyverno
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://kyverno.github.io/kyverno/
+    chart: kyverno
+    targetRevision: {{ .Values.versions.kyverno | quote }}
+    helm:
+      releaseName: kyverno
+      valuesObject:
+        admissionController:
+          replicas: 1
+        backgroundController:
+          replicas: 1
+        cleanupController:
+          enabled: false
+        reportsController:
+          replicas: 1
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kyverno
+  {{- include "platform.syncPolicy" . | nindent 2 }}
+---
+{{ include "platform.componentApp" (dict "root" . "name" "kyverno-audit" "path" "kyverno-audit" "namespace" "kyverno" "wave" "-1") }}
+{{- end }}

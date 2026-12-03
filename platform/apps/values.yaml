@@ -21,6 +21,11 @@ versions:
   kubePrometheusStack: 94.4.1
   argoRollouts: 2.43.12
   rolloutsGatewayApiPlugin: v0.18.0
+  # 21: cert-manager, External Secrets (2.15 = v2.15), OpenBao chart (0.30.8 = OpenBao 2.7.3), Kyverno chart (3.10 = v1.20)
+  certManager: v1.21.3
+  externalSecrets: 2.15.0
+  openbao: 0.30.8
+  kyverno: 3.10.0
 
 # Profiles (values-minimal.yaml, values-full.yaml) switch these
 components:
@@ -60,3 +65,10 @@ components:
   argoRollouts: false
   # 20: 19's services with Rollouts and SLO alerts (needs gateway, cnpg, istio, monitoring, argoRollouts)
   progressiveDelivery: false
+  # 21: certificates, secrets from a store, the store itself, admission policies; on in profiles full and supply-chain
+  certManager: false
+  externalSecrets: false
+  openbao: false
+  kyverno: false
+  # 21: 07's services with signed images and OpenBao secrets (needs keycloak and the four above)
+  supplyChainSecrets: false
