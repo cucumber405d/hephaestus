@@ -47,8 +47,10 @@ jobs:
       - name: PyYAML
         run: python3 -c "import yaml" 2>/dev/null || pip install pyyaml
 
-      - name: Drill report self-test
-        run: 20-progressive-delivery/scripts/test/drill-fixture.sh
+      - name: Drill report and alert-sink match self-tests
+        run: |
+          20-progressive-delivery/scripts/test/drill-fixture.sh
+          20-progressive-delivery/scripts/test/sink-fixture.sh
 
       - name: SLO rules are what Sloth generates, load in promtool, keep the burn rates
         run: 20-progressive-delivery/scripts/test/slo-fixture.sh

@@ -35,17 +35,23 @@ row() {   # row <scenario> <metric> <value> <unit> [note]
     echo "$1,$2,$3,$4,${5:-}" >> "$RAW"
     echo "      $2: ${3:-—}${4:+ $4}${5:+  ($5)}"
 }
-# share <service regex> <seconds>: percent of 5xx among the requests to those Services (empty when unknown)
+# share <service regex> <seconds>: percent of 5xx among the requests to those Services (empty when unknown); the regex
+# is anchored by Prometheus: "ordering" is the active Service only, without the preview Job's reads
 share() {
     local all bad
     all=$(count "destination_service_name=~\"$1\"" "$2"); bad=$(count "destination_service_name=~\"$1\",response_code=~\"5..\"" "$2")
-    [ -n "$all" ] && [ -n "$bad" ] && [ "$all" -gt 0 ] && python3 -c "print(round(100 * $bad / $all, 2))" | tr -d '\r'
+    if [ -n "$all" ] && [ -n "$bad" ] && [ "$all" -gt 0 ]; then
+        python3 -c "print(round(100 * $bad / $all, 2))" | tr -d '\r'
+    fi
+    return 0   # an empty value is a dash in the report, not an error (no ERR trap line)
 }
 canary_weight() { route_weights | sed -n 's/.*inventory-canary=\([0-9]*\).*/\1/p'; }
 
 scenario1() {
     echo "==> scenario 1: good release v2"
     faults_reset_all
+    # from v1, whatever an earlier run left: a release to the version already stable would measure nothing
+    set_inventory_version v1
     settle inventory >/dev/null
     local t0 w seen10="" seen30="" seen60="" healthy=""
     t0=$(now)
@@ -70,7 +76,7 @@ scenario1() {
         row 1 healthy "" s "failed: $(rollout_field inventory phase) $(rollout_field inventory message)"; fi
     row 1 "inventory requests" "$(count 'destination_service_name=~"inventory.*"' "$window")" ""
     row 1 "inventory 5xx" "$(count 'destination_service_name=~"inventory.*",response_code=~"5.."' "$window")" ""
-    row 1 "orders failed" "$(share 'ordering.*' "$window")" pct "Gateway -> Ordering 5xx over the release"
+    row 1 "orders failed" "$(share 'ordering' "$window")" pct "5xx of Service ordering (active) over the release"
 }
 
 scenario2() {
@@ -130,7 +136,7 @@ scenario3() {
     sleep 30
     row 3 "preview analysis done" "$analysed" s "from the template change"
     if [ -n "$switched" ]; then row 3 "active switched" "$switched" s; else row 3 "active switched" "" s "failed: $pre"; fi
-    row 3 "orders failed" "$(share 'ordering.*' "$window")" pct "Gateway -> Ordering 5xx, release + 30 s"
+    row 3 "orders failed" "$(share 'ordering' "$window")" pct "5xx of Service ordering (active), release + 30 s"
 }
 
 scenario4() {

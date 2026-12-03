@@ -1,5 +1,10 @@
 {{/* Common sync policy: Git is the desired state, drift is reverted, deleted manifests are pruned. */}}
 {{- define "platform.syncPolicy" -}}
+{{ include "platform.syncPolicyWith" (list) }}
+{{- end }}
+
+{{/* The common sync policy plus extra sync options (a list of strings), e.g. RespectIgnoreDifferences=true. */}}
+{{- define "platform.syncPolicyWith" -}}
 syncPolicy:
   automated:
     prune: true
@@ -10,6 +15,9 @@ syncPolicy:
     - ServerSideApply=true
     # Custom resources whose CRD is installed by another Application (an earlier wave)
     - SkipDryRunOnMissingResource=true
+    {{- range . }}
+    - {{ . }}
+    {{- end }}
   retry:
     limit: 10
     backoff:
