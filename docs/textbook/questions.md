@@ -142,6 +142,11 @@ kind — Kubernetes IN Docker: инструмент, а не ОС. Каждый 
 (`[[ ]]`, массивы, `pipefail`) работают на хосте и в CI; POSIX `sh` (`register-schemas.sh`,
 `register-connector.sh`) — потому что выполняются и в контейнере `curlimages/curl`, где bash нет.
 
+**Q: Из какого каталога запускать команды прогона?**
+Из корня репозитория (`~/Prog/Hephaestus`): пути в командах (`20-progressive-delivery/scripts/…`, `target/…`)
+относительные от него. Сами скрипты переходят в свой подпроект (`cd "$(dirname "$0")/.."`), поэтому их можно звать
+откуда угодно, а вот перенаправления `> target/…` пишутся относительно текущего каталога.
+
 **Q: Почему после команды «ничего не происходит»?**
 Вывод долгой команды (`gh run watch`) направлен в файл (`> file 2>&1`). Смотреть параллельно: `tail -f file`.
 
@@ -242,6 +247,18 @@ Forge: в режиме `debezium` через таблицу `ordering.outbox` и
 - Почему ретраи HTTPRoute в Istio не повторяют таймаут попытки, и что с этим делать?
 - Канареечный релиз весами маршрута: как проверить распределение и откатиться?
 - Linkerd, Cilium service mesh, Kiali — чем отличаются и когда что?
+
+### Прогрессивная доставка и SLO
+- Что такое canary, blue-green, rolling update, и когда что? Чем вес трафика отличается от числа подов canary?
+- Как Argo Rollouts двигает трафик (плагин Gateway API, `trafficRouting`), и что делает `AnalysisTemplate`?
+- Почему анализ canary должен проваливаться на «нет данных», и как это выразить в PromQL (`or vector(0)`, NaN)?
+- Как Argo CD уживается с контроллером, который меняет поле ресурса (`ignoreDifferences`, `RespectIgnoreDifferences`)?
+- Чем Argo Rollouts отличается от Flagger, а пороговый анализ — от Kayenta?
+- SLI, SLO, SLA, error budget — что это и кто их выбирает?
+- Что такое burn rate, и зачем multi-window multi-burn-rate алерты (14,4 / 6 / 3 / 1)?
+- Как Alertmanager группирует и маршрутизирует алерты (route, receiver, groupWait, `AlertmanagerConfig`)?
+- Зачем генерировать правила SLO (Sloth, Pyrra, OpenSLO), а не писать PromQL руками?
+- Skaffold или Tilt для внутреннего цикла, и почему профилю dev не нужны шаги canary?
 
 ### Kubernetes и платформа
 - Что такое operator и CRD (Custom Resource Definition) на примере Strimzi и CloudNativePG?
