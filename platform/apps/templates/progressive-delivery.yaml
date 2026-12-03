@@ -25,20 +25,6 @@ spec:
       kind: HTTPRoute
       jqPathExpressions:
         - .spec.rules[].backendRefs[].weight
-  # As platform.syncPolicy, plus RespectIgnoreDifferences: a sync (selfHeal) keeps the live weights
-  syncPolicy:
-    automated:
-      prune: true
-      selfHeal: true
-    syncOptions:
-      - CreateNamespace=true
-      - ServerSideApply=true
-      - SkipDryRunOnMissingResource=true
-      - RespectIgnoreDifferences=true
-    retry:
-      limit: 10
-      backoff:
-        duration: 10s
-        factor: 2
-        maxDuration: 3m
+  # A sync (selfHeal) keeps the live weights only with RespectIgnoreDifferences
+  {{- include "platform.syncPolicyWith" (list "RespectIgnoreDifferences=true") | nindent 2 }}
 {{- end }}

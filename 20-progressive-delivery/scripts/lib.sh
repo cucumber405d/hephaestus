@@ -186,12 +186,20 @@ count() {
 }
 
 # --- alerts --------------------------------------------------------------------------------------------------
-# sink_seen <since-seconds> <firing|resolved>: 0 when alert-sink logged a notification of the page alert with that
-# status in the last seconds. The echo server logs the body as a JSON string (quotes escaped): backslashes and blanks
-# are dropped before matching.
+# sink_match <firing|resolved>: reads alert-sink's log on stdin; 0 when one webhook body (one notification) is about the
+# page alert of Inventory with that status. The echo server logs the body as a JSON string (quotes escaped):
+# backslashes and blanks are dropped, then the log is cut at every "receiver" (one per body), so pieces of different
+# notifications never combine.
+sink_match() {
+    tr -d '\r\n\\ ' | awk -v st="$1" '{
+        n = split($0, parts, /"receiver":/)
+        for (i = 2; i <= n; i++)
+            if (index(parts[i], "\"status\":\"" st "\"") && index(parts[i], "\"alertname\":\"InventoryAvailability\"") \
+                && index(parts[i], "\"sloth_severity\":\"page\"")) found = 1
+    } END { exit !found }'
+}
+
+# sink_seen <since-seconds> <firing|resolved>: sink_match over the last seconds of alert-sink's log
 sink_seen() {
-    local log
-    log=$(k logs deploy/alert-sink --since="${1}s" 2>/dev/null | tr -d '\r\n\\ ')
-    grep -q '"alertname":"InventoryAvailability"' <<< "$log" && grep -q '"sloth_severity":"page"' <<< "$log" \
-        && grep -q "\"status\":\"$2\"" <<< "$log"
+    k logs deploy/alert-sink --since="${1}s" 2>/dev/null | sink_match "$2"
 }

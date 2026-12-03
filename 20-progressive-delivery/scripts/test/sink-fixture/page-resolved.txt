@@ -1,0 +1,2 @@
+{"path": "/alerts", "method": "POST", "body": "{\"receiver\": \"hephaestus-20/inventory-slo/alert-sink\", \"status\": \"firing\", \"alerts\": [{\"status\": \"firing\", \"labels\": {\"alertname\": \"InventoryAvailability\", \"sloth_severity\": \"ticket\"}}]}"}
+{"path": "/alerts", "method": "POST", "body": "{\"receiver\": \"hephaestus-20/inventory-slo/alert-sink\", \"status\": \"resolved\", \"alerts\": [{\"status\": \"resolved\", \"labels\": {\"alertname\": \"InventoryAvailability\", \"sloth_severity\": \"page\"}}]}"}

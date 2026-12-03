@@ -63,8 +63,10 @@ wait_phase inventory Healthy 5 || fail "good release not Healthy in 15 min"
 for want in 10 30 60; do case " $seen " in *" $want "*) ;; *) fail "canary weight $want never seen (seen:$seen)" ;; esac; done
 [ "$(route_weights)" = "inventory-stable=100 inventory-canary=0" ] || fail "route after release: $(route_weights)"
 [ "$(versions_seen 20)" = "v2 20" ] || fail "after release: $(versions_seen 20)"
-runs=$(k get analysisrun -o jsonpath='{range .items[*]}{.status.phase}{"\n"}{end}' | grep -c Successful || true)
-ok "v2 stable; canary weights seen:$seen; $runs successful analysis runs"
+hash=$(rollout_field inventory currentPodHash)
+runs=$(k get analysisrun -o jsonpath='{range .items[*]}{.metadata.name} {.status.phase}{"\n"}{end}' \
+    | grep -c "^inventory-$hash-.* Successful$" || true)
+ok "v2 stable; canary weights seen:$seen; $runs successful analysis runs of this release"
 
 echo "==> 4. bad release v3"
 set_inventory_version v3
