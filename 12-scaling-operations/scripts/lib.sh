@@ -45,3 +45,12 @@ blocked_pdbs() {
     # Anything but a positive count blocks, "<none>" included (a PDB the controller has not computed yet)
     awk '$1 !~ /-db-primary$/ && $2 !~ /^[1-9][0-9]*$/ { print $1 }'
 }
+
+# Lag per consumer group of the saga from `kafka-consumer-groups.sh --describe --all-groups` on stdin, in a fixed
+# order ("delivery_lag=13 inventory_lag=0 ordering_lag=5 payment_lag=0"): which participant falls behind, not just how much in total.
+# Strips \r (kubectl exec under Git Bash); a partition without a committed offset shows "-" and counts as 0.
+group_lags() {
+    tr -d '\r' | awk '
+        $1 ~ /^(ordering|payment|inventory|delivery)$/ && $6 ~ /^[0-9]+$/ { lag[$1] += $6 }
+        END { printf "delivery_lag=%d inventory_lag=%d ordering_lag=%d payment_lag=%d\n", lag["delivery"], lag["inventory"], lag["ordering"], lag["payment"] }'
+}
