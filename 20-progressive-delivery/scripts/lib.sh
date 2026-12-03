@@ -106,8 +106,11 @@ inventory_ips() {
         canary) hash=$(rollout_field inventory currentPodHash) ;;
     esac
     [ -z "$hash" ] || selector="$selector,rollouts-pod-template-hash=$hash"
+    # Running and not being deleted: a pod scaled down after an abort is still Running for its grace period, but its
+    # ztunnel resets new connections (curl exit 56)
     k get pods -l "$selector" --field-selector=status.phase=Running \
-        -o jsonpath='{range .items[*]}{.status.podIP}{"\n"}{end}' | tr -d '\r'
+        -o jsonpath='{range .items[*]}{.status.podIP} {.metadata.deletionTimestamp}{"\n"}{end}' \
+        | tr -d '\r' | awk 'NF == 1 {print $1}'
 }
 
 # canary_ready_count: Ready pods of the canary ReplicaSet (0 when there is no canary)
