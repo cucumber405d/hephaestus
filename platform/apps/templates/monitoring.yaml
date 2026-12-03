@@ -1,0 +1,76 @@
+{{- if .Values.components.monitoring }}
+# Prometheus Operator stack (20): Prometheus for Argo Rollouts analysis and SLO rules, Alertmanager for burn-rate
+# alerts. Trimmed for kind: no Grafana (otel-lgtm has one), no node-exporter, no kube-state-metrics, no default rules.
+# Prometheus picks up every PodMonitor, ServiceMonitor and PrometheusRule in the cluster; Alertmanager picks up
+# AlertmanagerConfigs labelled hephaestus.io/alerts=true and leaves their matchers as written (no namespace matcher:
+# SLO alerts are aggregated and carry no namespace label).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: monitoring
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://prometheus-community.github.io/helm-charts
+    chart: kube-prometheus-stack
+    targetRevision: {{ .Values.versions.kubePrometheusStack | quote }}
+    helm:
+      releaseName: kube-prometheus-stack
+      valuesObject:
+        grafana:
+          enabled: false
+        nodeExporter:
+          enabled: false
+        kubeStateMetrics:
+          enabled: false
+        defaultRules:
+          create: false
+        kubeApiServer:
+          enabled: false
+        kubelet:
+          enabled: false
+        kubeControllerManager:
+          enabled: false
+        kubeScheduler:
+          enabled: false
+        kubeProxy:
+          enabled: false
+        kubeEtcd:
+          enabled: false
+        coreDns:
+          enabled: false
+        prometheus:
+          prometheusSpec:
+            podMonitorSelectorNilUsesHelmValues: false
+            serviceMonitorSelectorNilUsesHelmValues: false
+            ruleSelectorNilUsesHelmValues: false
+            scrapeInterval: 15s
+            evaluationInterval: 15s
+            retention: 2d
+            resources:
+              requests:
+                cpu: 100m
+                memory: 400Mi
+              limits:
+                memory: 1Gi
+        alertmanager:
+          alertmanagerSpec:
+            alertmanagerConfigSelector:
+              matchLabels:
+                hephaestus.io/alerts: "true"
+            alertmanagerConfigMatcherStrategy:
+              type: None
+            resources:
+              requests:
+                cpu: 20m
+                memory: 64Mi
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  {{- include "platform.syncPolicy" . | nindent 2 }}
+{{- end }}

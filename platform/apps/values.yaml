@@ -17,6 +17,10 @@ versions:
   temporalChart: 1.8.0
   # 19: Istio ambient (base, istiod, cni, ztunnel charts); 1.30 expects Gateway API CRDs 1.5.x
   istio: 1.30.4
+  # 20: Prometheus Operator stack (operator v0.95), Argo Rollouts (chart 2.43 = v1.10.2), Gateway API plugin (image tag)
+  kubePrometheusStack: 94.4.1
+  argoRollouts: 2.43.12
+  rolloutsGatewayApiPlugin: v0.18.0
 
 # Profiles (values-minimal.yaml, values-full.yaml) switch these
 components:
@@ -51,3 +55,8 @@ components:
   istio: false
   # 19: the 06 services under the mesh (needs gateway, cnpg, istio)
   serviceMesh: false
+  # 20: Prometheus + Alertmanager (kube-prometheus-stack) and Argo Rollouts; on in profiles full and delivery
+  monitoring: false
+  argoRollouts: false
+  # 20: 19's services with Rollouts and SLO alerts (needs gateway, cnpg, istio, monitoring, argoRollouts)
+  progressiveDelivery: false

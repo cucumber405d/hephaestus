@@ -27,3 +27,6 @@ components:
   # 19: Istio ambient and the 06 services under the mesh (drills: profile mesh + deploy-local.sh)
   istio: true
   serviceMesh: true
+  # 20: Prometheus/Alertmanager and Argo Rollouts (drills: profile delivery + deploy-local.sh)
+  monitoring: true
+  argoRollouts: true
