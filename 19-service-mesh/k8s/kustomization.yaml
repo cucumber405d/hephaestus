@@ -8,14 +8,14 @@ resources:
   - mesh
   - app
 
-# Published by CI on main; the tag is set in the PR that switches serviceMesh on
+# Published by CI on main (sha-<7> of the merge commit)
 images:
   - name: inventory
     newName: ghcr.io/cucumber405d/hephaestus/mesh-inventory
-    newTag: pending
+    newTag: sha-fed4fcf
   - name: ordering
     newName: ghcr.io/cucumber405d/hephaestus/mesh-ordering
-    newTag: pending
+    newTag: sha-fed4fcf
   - name: gateway
     newName: ghcr.io/cucumber405d/hephaestus/mesh-gateway
-    newTag: pending
+    newTag: sha-fed4fcf
