@@ -1,6 +1,5 @@
 # The platform's single entry point: Gateway API resources served by Envoy Gateway.
-# Envoy's Service is a NodePort pinned to 30080 (and 30443 for HTTPS), which kind publishes on localhost:80 (443) of the
-# control-plane node.
+# Envoy's Service is a NodePort pinned to 30080, which kind publishes on localhost:80 of the control-plane node.
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: EnvoyProxy
 metadata:
@@ -34,8 +33,6 @@ spec:
               ports:
                 - port: 80
                   nodePort: 30080
-                - port: 443
-                  nodePort: 30443
 ---
 # Infrastructure provider's role: which controller implements Gateways of this class, and how
 apiVersion: gateway.networking.k8s.io/v1
@@ -66,24 +63,6 @@ spec:
       allowedRoutes:
         namespaces:
           from: All
-    # 21: HTTPS for one host, the certificate from cert-manager in hephaestus-21 (ReferenceGrant there). Without 21
-    # the listener has no certificate and stays unprogrammed; the HTTP listener is not affected.
-    - name: https-supply
-      protocol: HTTPS
-      port: 443
-      hostname: secure-shop-21.localtest.me
-      tls:
-        mode: Terminate
-        certificateRefs:
-          - kind: Secret
-            name: secure-shop-21-tls
-            namespace: hephaestus-21
-      allowedRoutes:
-        namespaces:
-          from: Selector
-          selector:
-            matchLabels:
-              kubernetes.io/metadata.name: hephaestus-21
 ---
 # Argo CD UI and API: http://argocd.localtest.me
 apiVersion: gateway.networking.k8s.io/v1

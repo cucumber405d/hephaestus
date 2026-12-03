@@ -21,13 +21,20 @@ now() { date +%s; }
 hostpath() { (cd "$1" && { pwd -W 2>/dev/null || pwd; }); }
 
 PRIV=$(mktemp -d); chmod 700 "$PRIV"
+# Git Bash: a C:/... path that bash, curl (@file), kubectl (--from-file) and docker (--env-file) all read
+if command -v cygpath >/dev/null 2>&1; then PRIV=$(cygpath -m "$PRIV"); fi
 cleanup_lib() { [ -z "${BAO_PF_PID:-}" ] || kill "$BAO_PF_PID" 2>/dev/null || true; rm -rf "$PRIV"; }
 trap cleanup_lib EXIT   # scripts with their own EXIT trap call cleanup_lib in it
 
 # --- OpenBao over its HTTP API (port-forward to the pod: it answers while sealed, the Service may not) ---------
 bao_forward() {
     [ -z "${BAO_PF_PID:-}" ] || return 0
-    MSYS_NO_PATHCONV=1 kubectl -n "$BAO_NS" port-forward --address 0.0.0.0 "pod/$BAO_POD" "$BAO_PORT:8200" \
+    # Tool containers reach it as host.docker.internal: Docker Desktop (Windows, macOS) forwards that to the host's
+    # loopback, so 127.0.0.1 is enough there (no listening port on the network, no firewall prompt); on Linux
+    # host.docker.internal is the bridge gateway, which needs a listener on all interfaces
+    local address=127.0.0.1
+    [ "$(uname -s)" != Linux ] || address=0.0.0.0
+    MSYS_NO_PATHCONV=1 kubectl -n "$BAO_NS" port-forward --address "$address" "pod/$BAO_POD" "$BAO_PORT:8200" \
         > "$PRIV/pf.log" 2>&1 &
     BAO_PF_PID=$!
     local i
@@ -73,6 +80,12 @@ cosign_token() {
     { echo "VAULT_ADDR=http://host.docker.internal:$BAO_PORT"
       echo "VAULT_TOKEN=$(json 'd["auth"]["client_token"]' < "$PRIV/token.json")"; } > "$PRIV/cosign.env"
     rm -f "$PRIV/token.json"
+}
+
+# registry_digest <repository> <tag>: the digest the local registry serves for a tag (what a node will pull)
+registry_digest() {
+    curl -s -I -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.docker.distribution.manifest.v2+json' \
+        "http://$REGISTRY_HOST/v2/$1/manifests/$2" | tr -d '\r' | sed -n 's/^[Dd]ocker-[Cc]ontent-[Dd]igest: //p'
 }
 
 # --- tools in containers on network kind (they reach kind-registry:5000 and, through the host, OpenBao) ------

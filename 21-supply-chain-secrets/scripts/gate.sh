@@ -17,8 +17,8 @@ echo "==> 1. one image reference for host, nodes, pods, tools"
 docker pull -q "$SOURCE_IMAGE" >/dev/null
 docker tag "$SOURCE_IMAGE" "$REGISTRY_HOST/hephaestus/supply-gate:1"
 docker push -q "$REGISTRY_HOST/hephaestus/supply-gate:1" >/dev/null
-digest=$(docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$REGISTRY_HOST/hephaestus/supply-gate:1" \
-    | tr -d '\r' | sed -n "s|^$REGISTRY_HOST/hephaestus/supply-gate@||p" | sed -n 1p)
+# Not docker inspect: with Docker Desktop's containerd store RepoDigests can name an index the push did not upload
+digest=$(registry_digest hephaestus/supply-gate 1)
 [ -n "$digest" ] || fail "no digest after the push"
 ref="$REGISTRY_CLUSTER/hephaestus/supply-gate@$digest"
 kubectl create namespace "$GATE_NS" --dry-run=client -o yaml | kubectl apply -f - >/dev/null
@@ -31,9 +31,10 @@ code=$(MSYS_NO_PATHCONV=1 kubectl -n "$GATE_NS" run probe -i --rm --restart=Neve
     curl -s -o /dev/null -w '%{http_code}' "http://$REGISTRY_CLUSTER/v2/" 2>/dev/null | tr -d '\r' || true)
 [ "$code" = 200 ] || fail "a pod reaches http://$REGISTRY_CLUSTER/v2/: got '$code'"
 ok "a pod resolves and reaches $REGISTRY_CLUSTER (as Kyverno will)"
-tool "$CURL_IMAGE" -s -f -o /dev/null "http://$REGISTRY_CLUSTER/v2/hephaestus/supply-gate/manifests/$digest" \
-    -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.docker.distribution.manifest.v2+json' \
-    || fail "a tool container on network kind reads the manifest"
+code=$(tool "$CURL_IMAGE" -s -o /dev/null -w '%{http_code}' \
+    -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.docker.distribution.manifest.v2+json' \
+    "http://$REGISTRY_CLUSTER/v2/hephaestus/supply-gate/manifests/$digest" 2>"$PRIV/tool.err" | tr -d '\r' || true)
+[ "$code" = 200 ] || { cat "$PRIV/tool.err" >&2; fail "a tool container on network kind reads the manifest: HTTP '$code'"; }
 ok "tool containers read $REGISTRY_CLUSTER"
 
 echo "==> 2. cosign with the key in OpenBao Transit"

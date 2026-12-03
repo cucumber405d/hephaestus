@@ -25,7 +25,9 @@ if [ "$(status initialized)" != True ]; then
         --from-file=root-token="$PRIV/root-token" --from-file=unseal-key="$PRIV/unseal-key" >/dev/null
     ok "initialized (unseal key and root token in Secret $BAO_NS/openbao-init)"
 fi
-bao_load_init || fail "Secret $BAO_NS/openbao-init missing or empty: OpenBao is initialized, its keys are lost"
+bao_load_init 2>/dev/null || fail "Secret $BAO_NS/openbao-init missing or empty, but OpenBao is initialized: its keys are lost.
+      Start OpenBao over (its data is lost): kubectl -n $BAO_NS delete pvc data-$BAO_POD --wait=false; kubectl -n $BAO_NS delete pod $BAO_POD
+      then run this script again."
 if [ "$(status sealed)" = True ]; then
     python3 -c 'import json, sys; print(json.dumps({"key": open(sys.argv[1]).read().strip()}))' "$PRIV/unseal-key" \
         | bao_api PUT sys/unseal none > /dev/null || fail "unseal"
