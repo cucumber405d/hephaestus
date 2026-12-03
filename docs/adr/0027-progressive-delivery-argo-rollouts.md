@@ -31,14 +31,14 @@ scope: платформа, 20, релизы сервисов в кластере
 ## Решение
 
 Выбраны **Argo Rollouts** с плагином `argoproj-labs/gatewayAPI`: canary Inventory двигает веса
-`HTTPRoute inventory` (GAMMA, parentRef — Service), после каждого шага (10/30/60 %) — пауза 2 мин и анализ по
+`HTTPRoute inventory` (GAMMA, parentRef — Service), после каждого шага (10/30/60 %) — пауза 3 мин (минута прогрева JVM + 2 мин окна) и анализ по
 `istio_requests_total` / `istio_request_duration_milliseconds` waypoint для `inventory-canary`; «нет данных» — провал.
 Blue-green — для сравнения на Ordering, с Job-проверкой preview перед переключением.
 
 ### Последствия
 
-- Хорошо: плохой релиз прерывается без человека (e2e: через 120 с после включения ошибок, учения — в
-  learning-notes 20); радиус поражения ограничен весом canary.
+- Хорошо: плохой релиз прерывается без человека (через 181 с после включения ошибок, радиус поражения
+  10,4 % — learning-notes 20); радиус поражения ограничен весом canary.
 - Хорошо: тот же стандарт (Gateway API), что у входа и mesh; Argo Rollouts — из того же семейства, что Argo CD.
 - Плохо: Rollout — свой CRD вместо Deployment (KEDA, HPA, kubectl rollout работают иначе); `kubectl argo rollouts`
   или патчи `status` для abort/promote.
@@ -48,7 +48,7 @@ Blue-green — для сравнения на Ordering, с Job-проверко�
 
 ### Подтверждение
 
-`scripts/e2e.sh` (CI на kind): веса 10/30/60 видны, три анализа успешны, v3 с 30 % 503 на canary прерван, маршрут
+`scripts/e2e.sh` (kind на ноутбуке и в CI): веса 10/30/60 видны, три анализа успешны, v3 с 30 % 503 на canary прерван, маршрут
 снова 100 % stable; `scripts/drill.sh` 1–3 — время шагов, время до отката, радиус поражения.
 
 ## Плюсы и минусы вариантов

@@ -12,7 +12,7 @@ Prometheus + Alertmanager, Argo Rollouts), он же в CI.
 ```bash
 platform/bootstrap.sh delivery <git-ревизия>          # или full: всё, включая monitoring и argoRollouts
 20-progressive-delivery/scripts/deploy-local.sh        # образы 19 (Jib) в kind, mesh, Rollouts, наблюдаемость
-20-progressive-delivery/scripts/e2e.sh                 # ~35 минут; E2E_ALERT=false — без проверки алерта (~25)
+20-progressive-delivery/scripts/e2e.sh                 # ~45 минут; E2E_ALERT=false — без проверки алерта (~35)
 curl -H 'Host: delivery.localtest.me' -H 'API-Version: 2' http://127.0.0.1/api/stock/ANVIL-01
 ```
 
@@ -35,7 +35,7 @@ kubectl -n $NS patch rollout inventory --subresource=status --type=merge -p '{"s
 kubectl -n $NS patch rollout inventory --subresource=status --type=merge -p '{"status":{"abort":false,"promoteFull":true}}'
 ```
 
-Анализу нужен трафик: без запросов к canary (меньше 50 за 2 минуты) он проваливается и релиз прерывается.
+Анализу нужен трафик: без запросов к canary (меньше 50 за последние 2 минуты паузы) он проваливается и релиз прерывается.
 Нагрузка — `scripts/load.js` (k6) или любые запросы к `delivery.localtest.me`.
 
 ## Prometheus и Alertmanager
@@ -60,7 +60,7 @@ kubectl -n hephaestus-20 logs deploy/alert-sink -f                              
 ## Сценарии и внутренний цикл
 
 ```bash
-20-progressive-delivery/scripts/drill.sh all           # ~45 минут; или 1..4 по одному
+20-progressive-delivery/scripts/drill.sh all           # ~55 минут; или 1..4 по одному
 cd 20-progressive-delivery && skaffold run -p dev      # сборка Inventory + деплой без шагов canary
 20-progressive-delivery/scripts/inner-loop.sh          # замер одного круга изменение -> ответ нового пода
 ```

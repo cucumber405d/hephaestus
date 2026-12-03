@@ -25,8 +25,9 @@ k6 / клиент ─> Envoy Gateway ─> Gateway ─> Ordering (Rollout blue-gr
 - `Rollout inventory` (3 пода) вместо двух Deployment v1/v2 из 19. Три Service: `inventory` — то, что вызывают
   клиенты (выбирает все поды, parentRef маршрута), `inventory-stable` и `inventory-canary` — бэкенды маршрута;
   к их селекторам Argo Rollouts дописывает `rollouts-pod-template-hash` стабильного и нового ReplicaSet.
-- Шаги: вес 10 % → пауза 2 мин → анализ → 30 % → пауза → анализ → 60 % → пауза → анализ → 100 %. Пауза нужна,
-  чтобы окно анализа (2 мин) было заполнено трафиком нового ReplicaSet.
+- Шаги: вес 10 % → пауза 3 мин → анализ → 30 % → пауза → анализ → 60 % → пауза → анализ → 100 %. Окно анализа —
+  последние 2 мин паузы: первая минута — прогрев свежего JVM (загрузка классов, JIT, пул соединений), его медленные
+  первые запросы одни поднимали p99 выше 500 мс и прерывали хороший релиз (555 мс при 103 запросах и 0 ошибок).
 - Вес — это `HTTPRoute inventory` (GAMMA: parentRef — Service), его исполняет waypoint. Плагин
   `argoproj-labs/gatewayAPI` меняет только `backendRefs[].weight`; Argo CD это поле игнорирует
   (`ignoreDifferences` + `RespectIgnoreDifferences`), иначе selfHeal возвращал бы 100/0 посреди релиза.

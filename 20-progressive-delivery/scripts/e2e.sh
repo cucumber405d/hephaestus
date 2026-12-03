@@ -27,8 +27,9 @@ trap cleanup EXIT
 
 echo "==> probes and load"
 for sa in gateway drill; do probe "$sa"; done
-k6_start e2e 40m 10 "$OUT/k6.log"
-ok "probe pods as gateway, drill; k6 orders at 10/s"
+k6_start e2e 120m 10 "$OUT/k6.log"   # longer than any run; cleanup stops it
+faults_reset_all   # a run killed without its EXIT trap may have left faults on stable pods
+ok "probe pods as gateway, drill; k6 orders at 10/s; faults reset"
 
 echo "==> 1. API, Rollouts, route"
 [ "$(code -H 'API-Version: 2' "$INGRESS/api/stock/ANVIL-01")" = 200 ] || fail "stock"
@@ -102,6 +103,7 @@ if [ "${E2E_ALERT:-true}" = true ]; then
     until [ -z "$(prom 'ALERTS{alertname="InventoryAvailability",sloth_severity="page"}')" ]; do
         [ "$(now)" -lt "$deadline" ] || fail "page alert still active from earlier steps"; sleep 15
     done
+    k6_running e2e || fail "the k6 load has stopped (see $OUT/k6.log): no traffic, no SLI"
     started=$(now)
     for ip in $(inventory_ips); do faults_on "$ip" 0.3 0; done
     deadline=$(( started + 600 ))

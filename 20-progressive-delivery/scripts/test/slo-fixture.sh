@@ -7,6 +7,9 @@ cd "$(dirname "$0")/../.."   # 20-progressive-delivery
 fail() { echo "FAIL  $*" >&2; exit 1; }
 RULES=k8s/observability/prometheusrule-slo.yaml
 TMP=$(mktemp -d)
+# promtool runs as nobody in its container: 0700 from mktemp would hide the rules on Linux (not on Docker Desktop)
+chmod 755 "$TMP"
+trap 'rm -rf "$TMP"' EXIT
 # Docker Desktop on Windows wants C:/... for bind mounts; pwd -W gives that in Git Bash, plain pwd elsewhere
 hostpath() { (cd "$1" && { pwd -W 2>/dev/null || pwd; }); }
 

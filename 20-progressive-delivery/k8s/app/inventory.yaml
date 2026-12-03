@@ -80,9 +80,10 @@ spec:
           emptyDir: {}
 ---
 # The canary: Argo Rollouts shifts traffic by the weights of HTTPRoute inventory (k8s/mesh/route, enforced by the
-# waypoint) through the Gateway API plugin. Each step waits 2 minutes, then the AnalysisTemplate canary-sli
-# (k8s/observability) checks the canary's 5xx share and p99 in Prometheus; a failed analysis aborts the release and
-# sends 100 % back to stable.
+# waypoint) through the Gateway API plugin. Each step waits 3 minutes, then the AnalysisTemplate canary-sli
+# (k8s/observability) checks the canary's 5xx share and p99 over the last 2 of them in Prometheus: the first minute
+# is the warm-up of a fresh JVM (class loading, JIT, connection pool), whose slow first requests alone pushed p99 over
+# 500 ms and aborted a good release. A failed analysis aborts the release and sends 100 % back to stable.
 apiVersion: argoproj.io/v1alpha1
 kind: Rollout
 metadata:
@@ -109,19 +110,19 @@ spec:
       steps:
         - setWeight: 10
         - pause:
-            duration: 2m
+            duration: 3m
         - analysis:
             templates:
               - templateName: canary-sli
         - setWeight: 30
         - pause:
-            duration: 2m
+            duration: 3m
         - analysis:
             templates:
               - templateName: canary-sli
         - setWeight: 60
         - pause:
-            duration: 2m
+            duration: 3m
         - analysis:
             templates:
               - templateName: canary-sli

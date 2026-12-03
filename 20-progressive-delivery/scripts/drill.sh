@@ -45,6 +45,7 @@ canary_weight() { route_weights | sed -n 's/.*inventory-canary=\([0-9]*\).*/\1/p
 
 scenario1() {
     echo "==> scenario 1: good release v2"
+    faults_reset_all
     settle inventory >/dev/null
     local t0 w seen10="" seen30="" seen60="" healthy=""
     t0=$(now)
@@ -74,6 +75,7 @@ scenario1() {
 
 scenario2() {
     echo "==> scenario 2: bad release v3, 30 % 503 on the canary"
+    faults_reset_all
     set_inventory_version v2
     settle inventory >/dev/null
     local t0 ready tf window ip
@@ -107,16 +109,19 @@ scenario2() {
 
 scenario3() {
     echo "==> scenario 3: blue-green Ordering"
+    faults_reset_all
     settle ordering >/dev/null
     local t0 before analysed="" switched="" pre
     before=$(k get svc ordering -o 'jsonpath={.spec.selector.rollouts-pod-template-hash}')
     t0=$(now)
     set_ordering_mark "drill-$t0"
+    local hash; hash=$(rollout_field ordering currentPodHash)
     while [ "$(( $(now) - t0 ))" -lt 600 ]; do
-        pre=$(k get analysisrun --sort-by=.metadata.creationTimestamp \
-            -o jsonpath='{range .items[*]}{.metadata.name} {.status.phase}{"\n"}{end}' | grep '^ordering-.*-pre ' | tail -1)
+        # only the pre-promotion run of this release (ordering-<new hash>-<revision>-pre), never a leftover
+        pre=$(k get analysisrun -o jsonpath='{range .items[*]}{.metadata.name} {.status.phase}{"\n"}{end}' \
+            | grep "^ordering-$hash-.*-pre " | tail -1 || true)
         case "$pre" in *Successful) [ -n "$analysed" ] || analysed=$(( $(now) - t0 )) ;; *Failed|*Error) break ;; esac
-        if [ "$(k get svc ordering -o 'jsonpath={.spec.selector.rollouts-pod-template-hash}')" != "$before" ]; then
+        if [ "$(k get svc ordering -o 'jsonpath={.spec.selector.rollouts-pod-template-hash}')" = "$hash" ]; then
             switched=$(( $(now) - t0 )); break
         fi
         sleep 2
@@ -130,6 +135,7 @@ scenario3() {
 
 scenario4() {
     echo "==> scenario 4: error budget burn"
+    faults_reset_all
     local t0 fired="" tr resolved="" ip
     t0=$(now)
     until [ -z "$(prom 'ALERTS{alertname="InventoryAvailability",sloth_severity="page"}' 2>/dev/null || true)" ]; do
@@ -157,6 +163,7 @@ scenario4() {
 probe gateway
 probe drill
 k6_start drill 180m "$RATE" "$OUT/k6.log"
+faults_reset_all
 sleep 60   # warm JIT and fill the metrics windows
 case "$WHAT" in
     1) scenario1 ;; 2) scenario2 ;; 3) scenario3 ;; 4) scenario4 ;;

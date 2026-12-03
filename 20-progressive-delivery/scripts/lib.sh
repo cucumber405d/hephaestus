@@ -48,10 +48,25 @@ wait_phase() {
     return 1
 }
 
+# reconciled <rollout>: waits until the controller has seen the latest spec (status.observedGeneration ==
+# metadata.generation), so a phase read right after a patch is not the phase of the previous revision
+reconciled() {
+    local r="$1" deadline=$(( $(now) + 60 )) seen
+    while true; do
+        seen=$(k get rollout "$r" -o 'jsonpath={.status.observedGeneration}' | tr -d '\r')
+        # older controllers wrote a spec hash here, not a number: then only give the controller a moment
+        case "$seen" in ''|*[!0-9]*) sleep 3; return 0 ;; esac
+        [ "$seen" = "$(k get rollout "$r" -o 'jsonpath={.metadata.generation}' | tr -d '\r')" ] && return 0
+        [ "$(now)" -lt "$deadline" ] || { echo "      $r: controller did not observe the change in 60 s" >&2; return 1; }
+        sleep 1
+    done
+}
+
 # settle <rollout>: brings a rollout to Healthy at once whatever state a drill left it in (aborted, paused, half way):
 # clears the abort and promotes fully, skipping steps and analysis (kubectl argo rollouts promote --full)
 settle() {
     local r="$1"
+    reconciled "$r" || true
     if [ "$(rollout_field "$r" phase)" != Healthy ] || [ "$(rollout_field "$r" stableRS)" != "$(rollout_field "$r" currentPodHash)" ]; then
         k patch rollout "$r" --subresource=status --type=merge -p '{"status":{"abort":false,"promoteFull":true}}' >/dev/null
     fi
@@ -64,6 +79,7 @@ set_inventory_version() {
         || fail "env[2] of Rollout inventory is not INVENTORY_VERSION"
     k patch rollout inventory --type=json \
         -p "[{\"op\":\"replace\",\"path\":\"/spec/template/spec/containers/0/env/2/value\",\"value\":\"$1\"}]" >/dev/null
+    reconciled inventory
 }
 
 # set_ordering_mark <text|"">: a new Ordering release without a behaviour change (annotation on the pod template);
@@ -73,6 +89,7 @@ set_ordering_mark() {
     [ -z "$1" ] || value="\"$1\""
     k patch rollout ordering --type=merge \
         -p "{\"spec\":{\"template\":{\"metadata\":{\"annotations\":{\"hephaestus.io/release\":$value}}}}}" >/dev/null
+    reconciled ordering
 }
 
 # route_weights: "inventory-stable=100 inventory-canary=0"
@@ -128,8 +145,14 @@ k6_start() {
     ( k run "k6-$1" -i --restart=Never --image="$LOAD_IMAGE" --env=BASE=http://gateway --env="DURATION=$2" \
         --env="RATE=$3" --env=SUMMARY_STDOUT=1 -- run --quiet - < scripts/load.js > "$4" 2>&1 || true ) &
     K6_PID=$!
-    k wait --for=condition=Ready "pod/k6-$1" --timeout=120s >/dev/null 2>&1 || true
+    local deadline=$(( $(now) + 180 ))
+    until [ "$(k get pod "k6-$1" -o 'jsonpath={.status.phase}' 2>/dev/null | tr -d '\r')" = Running ]; do
+        [ "$(now)" -lt "$deadline" ] || fail "k6 pod k6-$1 is not running (see $4)"
+        sleep 2
+    done
 }
+# k6_running <name>: 0 while the load pod still runs
+k6_running() { [ "$(k get pod "k6-$1" -o 'jsonpath={.status.phase}' 2>/dev/null | tr -d '\r')" = Running ]; }
 # k6_stop <name>: ends the load early (the summary is lost) and reaps the background kubectl
 k6_stop() {
     k delete pod "k6-$1" --ignore-not-found --wait=false >/dev/null 2>&1 || true
