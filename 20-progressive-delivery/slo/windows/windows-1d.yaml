@@ -1,0 +1,28 @@
+# Multi-window multi-burn-rate alert windows for a 1-day SLO period (Sloth AlertWindows). The burn rates are the
+# Google SRE ones of a 30-day period (14.4 / 6 page, 3 / 1 ticket); the windows are shrunk so they fit a drill:
+#   burn rate = errorBudgetPercent / 100 * period / longWindow   (period 1d = 1440 min)
+#   page quick  5 % of the budget in   5 m -> 14.4      page slow   5 % in  12 m -> 6
+#   ticket quick 10 % in 48 m -> 3                       ticket slow 10 % in 144 m -> 1
+# The short window (about 1/5 of the long one) makes an alert resolve soon after the errors stop.
+apiVersion: sloth.slok.dev/v1
+kind: AlertWindows
+spec:
+  sloPeriod: 1d
+  page:
+    quick:
+      errorBudgetPercent: 5
+      shortWindow: 1m
+      longWindow: 5m
+    slow:
+      errorBudgetPercent: 5
+      shortWindow: 3m
+      longWindow: 12m
+  ticket:
+    quick:
+      errorBudgetPercent: 10
+      shortWindow: 10m
+      longWindow: 48m
+    slow:
+      errorBudgetPercent: 10
+      shortWindow: 30m
+      longWindow: 144m

@@ -1,0 +1,42 @@
+# The canary's SLI over the last 2 minutes, measured by the waypoint for requests routed to inventory-canary.
+# Every metric must pass once; "no data" is a failure, never a pass: the request count must reach 50 (or vector(0)
+# turns an empty result into 0), and an empty error ratio or p99 is NaN, which fails its condition. A measurement
+# error (Prometheus unreachable) also fails at once.
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: canary-sli
+spec:
+  metrics:
+    - name: requests
+      count: 1
+      failureLimit: 0
+      consecutiveErrorLimit: 0
+      successCondition: result[0] >= 50
+      provider:
+        prometheus:
+          address: http://kube-prometheus-stack-prometheus.monitoring:9090
+          query: |
+            sum(increase(istio_requests_total{reporter="waypoint",destination_service_namespace="hephaestus-20",destination_service_name="inventory-canary"}[2m])) or vector(0)
+    - name: error-rate
+      count: 1
+      failureLimit: 0
+      consecutiveErrorLimit: 0
+      successCondition: result[0] < 0.01
+      provider:
+        prometheus:
+          address: http://kube-prometheus-stack-prometheus.monitoring:9090
+          query: |
+            (sum(increase(istio_requests_total{reporter="waypoint",destination_service_namespace="hephaestus-20",destination_service_name="inventory-canary",response_code=~"5.."}[2m])) or vector(0))
+            /
+            sum(increase(istio_requests_total{reporter="waypoint",destination_service_namespace="hephaestus-20",destination_service_name="inventory-canary"}[2m]))
+    - name: p99
+      count: 1
+      failureLimit: 0
+      consecutiveErrorLimit: 0
+      successCondition: result[0] < 500
+      provider:
+        prometheus:
+          address: http://kube-prometheus-stack-prometheus.monitoring:9090
+          query: |
+            histogram_quantile(0.99, sum by (le) (rate(istio_request_duration_milliseconds_bucket{reporter="waypoint",destination_service_namespace="hephaestus-20",destination_service_name="inventory-canary"}[2m])))

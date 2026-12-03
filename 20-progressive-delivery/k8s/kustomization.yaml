@@ -8,6 +8,7 @@ namespace: hephaestus-20
 resources:
   - mesh
   - app
+  - observability
 
 images:
   - name: inventory

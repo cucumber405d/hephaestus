@@ -1,0 +1,32 @@
+# SLO as code (20): Inventory availability as seen by the waypoint, i.e. by every caller inside the mesh. An error is
+# a 5xx answer; the budget is 0.5 % of requests over a 1-day period (scaled down from the usual 30 days so a drill can
+# burn it in minutes). scripts/gen-slo.sh turns this into k8s/observability/prometheusrule-slo.yaml.
+apiVersion: sloth.slok.dev/v1
+kind: PrometheusServiceLevel
+metadata:
+  name: inventory-slo
+  namespace: hephaestus-20
+spec:
+  service: inventory
+  labels:
+    owner: hephaestus
+  slos:
+    - name: requests-availability
+      objective: 99.5
+      description: Inventory answers without a 5xx (every Service of Inventory, stable and canary together).
+      sli:
+        events:
+          errorQuery: sum(rate(istio_requests_total{reporter="waypoint",destination_service_namespace="hephaestus-20",destination_service_name=~"inventory|inventory-stable|inventory-canary",response_code=~"5.."}[{{.window}}]))
+          totalQuery: sum(rate(istio_requests_total{reporter="waypoint",destination_service_namespace="hephaestus-20",destination_service_name=~"inventory|inventory-stable|inventory-canary"}[{{.window}}]))
+      alerting:
+        name: InventoryAvailability
+        labels:
+          team: hephaestus
+        annotations:
+          summary: Inventory is burning its availability error budget
+        pageAlert:
+          labels:
+            severity: page
+        ticketAlert:
+          labels:
+            severity: ticket

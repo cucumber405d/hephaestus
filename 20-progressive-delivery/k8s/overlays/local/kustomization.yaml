@@ -7,6 +7,7 @@ namespace: hephaestus-20
 resources:
   - ../../mesh
   - ../../app
+  - ../../observability
 
 images:
   - name: inventory
@@ -22,6 +23,7 @@ images:
 patches:
   - target:
       kind: Deployment
+      name: gateway
     patch: |-
       - op: add
         path: /spec/template/spec/containers/0/imagePullPolicy

@@ -1,0 +1,15 @@
+# Prometheus scrapes the waypoint: Istio's standard metrics (istio_requests_total, istio_request_duration_milliseconds)
+# for every request to an Inventory or Ordering Service, labelled with the destination Service. This is the SLI source
+# for the canary analysis and the SLO. pilot-agent serves the merged metrics on 15020.
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: waypoint
+spec:
+  selector:
+    matchLabels:
+      gateway.networking.k8s.io/gateway-name: waypoint
+  podMetricsEndpoints:
+    - portNumber: 15020
+      path: /stats/prometheus
+      interval: 15s
