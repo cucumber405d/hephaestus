@@ -25,10 +25,12 @@ cleanup() {
 }
 trap cleanup EXIT
 
-prom() {   # prom <PromQL>: the first value of an instant query (empty when none), through the Prometheus pod
-    MSYS_NO_PATHCONV=1 kubectl -n monitoring exec prometheus-kube-prometheus-stack-prometheus-0 -c prometheus -- \
-        wget -qO- "http://localhost:9090/api/v1/query?query=$(python3 -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1]))' "$1")" \
-        | python3 -c 'import json, sys; r = json.load(sys.stdin)["data"]["result"]; print(r[0]["value"][1] if r else "")'
+prom() {   # prom <PromQL>: the first value of an instant query (empty when none), through the API server's service proxy
+    local q
+    q=$(python3 -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1], safe=""))' "$1" | tr -d '\r')
+    MSYS_NO_PATHCONV=1 kubectl get --raw \
+        "/api/v1/namespaces/monitoring/services/kube-prometheus-stack-prometheus:http-web/proxy/api/v1/query?query=$q" \
+        | python3 -c 'import json, sys; r = json.load(sys.stdin)["data"]["result"]; print(r[0]["value"][1] if r else "")' | tr -d '\r'
 }
 
 echo "==> probes and load"
