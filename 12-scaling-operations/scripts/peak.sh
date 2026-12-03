@@ -4,7 +4,9 @@
 #   -> reconciliation (no accepted order lost) -> recovery (lag to 0, replicas back to the minimum).
 #   12-scaling-operations/scripts/peak.sh <scale|rollout|kill|drain>
 # Env: PEAK_RATE (50 orders/s, the measured sustainable rate of the kind stand), WARM_RATE (2), PEAK_SECONDS (180), NAMESPACE (hephaestus-12),
-#      GATEWAY (127.0.0.1), ORDERS_HOST (orders.localtest.me), GRAFANA_HOST (grafana.localtest.me).
+#      GATEWAY (127.0.0.1), ORDERS_HOST (orders.localtest.me), GRAFANA_HOST (grafana.localtest.me),
+#      ROLLOUT_ONE_BY_ONE (false: all four services restart at once; true: one after another, each until rolled out —
+#      what CI uses: a 4-vCPU runner cannot start four JVM services at once under the peak within their startup probes).
 # Needs kubectl (context kind-hephaestus), curl, JDK 25. Exit 0 only if every check passed.
 set -euo pipefail
 
@@ -124,13 +126,18 @@ echo "==> Gatling"
     -DordersFile="$RUN/orders.csv" -DrunId="$(date +%s)" > "$RUN/gatling.log" 2>&1 &
 gatling=$!
 
-# Replicas and lag every 10 s while the load runs
+# Replicas, lag (total and per consumer group) and container restarts every 10 s while the load runs: when a peak
+# fails, the samples show which participant fell behind and whether its pods were restarting
 : > "$RUN/samples.txt"
 (
     while kill -0 "$gatling" 2>/dev/null; do
         line="$(date +%H:%M:%S)"
         for s in $SERVICES; do line="$line $s=$(replicas "$s")"; done
-        echo "$line lag=$(total_lag)" >> "$RUN/samples.txt"
+        lags=$(kafka /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --all-groups \
+            2>/dev/null | group_lags)
+        restarts=$(k get pods -o jsonpath='{range .items[*]}{range .status.containerStatuses[*]}{.restartCount}{"\n"}{end}{end}' \
+            2>/dev/null | tr -d '\r' | awk '{ s += $1 } END { print s + 0 }')
+        echo "$line lag=$(total_lag) $lags restarts=$restarts" >> "$RUN/samples.txt"
         sleep 10
     done
 ) &
@@ -147,8 +154,17 @@ sleep $((60 + 30 + PEAK_SECONDS / 2))
 case "$SCENARIO" in
     scale) echo "    (no disruption: autoscaling only)" ;;
     rollout)
-        echo "    rollout restart of the four deployments (a new release in the middle of the peak)"
-        k rollout restart deploy $SERVICES >/dev/null
+        if [ "${ROLLOUT_ONE_BY_ONE:-false}" = "true" ]; then
+            echo "    rollout restart of the four deployments, one after another (a new release in the middle of the peak)"
+            for s in $SERVICES; do
+                k rollout restart deploy "$s" >/dev/null
+                # Not a failure if it does not finish: the memory quota may keep a surge pod from existing
+                k rollout status deploy "$s" --timeout=180s >/dev/null 2>&1 || echo "    $s: rollout not finished after 180 s"
+            done
+        else
+            echo "    rollout restart of the four deployments (a new release in the middle of the peak)"
+            k rollout restart deploy $SERVICES >/dev/null
+        fi
         ;;
     kill)
         echo "    deleting one pod of each participant (payment: hard kill, as a crash)"
@@ -202,8 +218,13 @@ $at_min && ok "replicas back to the minimum" || bad "replicas not back to the mi
 
 echo "==> summary"
 for s in $SERVICES; do
-    max=$(grep -o "$s=[0-9]*" "$RUN/samples.txt" | cut -d= -f2 | sort -n | tail -1)
+    # " $s=": the samples also hold "${s}_lag=" (group lags)
+    max=$(grep -o " $s=[0-9]*" "$RUN/samples.txt" | cut -d= -f2 | sort -n | tail -1)
     echo "    $s: max ${max:-?} replica(s)"
 done
-echo "    max lag: $(grep -o 'lag=[0-9]*' "$RUN/samples.txt" | cut -d= -f2 | sort -n | tail -1)"
+echo "    max lag: $(grep -o ' lag=[0-9]*' "$RUN/samples.txt" | cut -d= -f2 | sort -n | tail -1)"
+echo "    max lag per group: $(for g in delivery inventory ordering payment; do printf '%s=%s ' "$g" \
+    "$(grep -o " ${g}_lag=[0-9]*" "$RUN/samples.txt" | cut -d= -f2 | sort -n | tail -1)"; done)"
+echo "    container restarts during the load: $(grep -o ' restarts=[0-9]*' "$RUN/samples.txt" | cut -d= -f2 | sort -n \
+    | sed -n '1p;$p' | paste -sd- -)"
 [ "$failed" -eq 0 ] && echo "PEAK OK ($SCENARIO)" || { echo "PEAK FAILED ($SCENARIO)"; exit 1; }

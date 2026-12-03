@@ -62,6 +62,7 @@ jobs:
         run: |
           bash 12-scaling-operations/scripts/test/reconcile-fixture.sh
           bash 12-scaling-operations/scripts/test/drain-node-fixture.sh
+          bash 12-scaling-operations/scripts/test/group-lags-fixture.sh
 
   e2e:
     needs: verify
@@ -118,6 +119,9 @@ jobs:
         env:
           PEAK_RATE: "8"
           PEAK_SECONDS: "90"
+          # One service after another: four JVMs starting at once under the peak overran their startup probes on the
+          # 4-vCPU runner, Delivery stood still for over two minutes and the saga rejected orders by step timeout
+          ROLLOUT_ONE_BY_ONE: "true"
         run: 12-scaling-operations/scripts/peak.sh rollout
 
       - name: Diagnostics
