@@ -1,0 +1,22 @@
+# The canary route. Argo Rollouts (Gateway API plugin) changes the weights during a release; Argo CD ignores them
+# (platform/apps/templates/progressive-delivery.yaml). No timeouts, no retries: errors of the canary reach the client
+# and the SLI.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: inventory
+  namespace: hephaestus-20
+spec:
+  parentRefs:
+    - group: ""
+      kind: Service
+      name: inventory
+      port: 80
+  rules:
+    - backendRefs:
+        - name: inventory-stable
+          port: 80
+          weight: 100
+        - name: inventory-canary
+          port: 80
+          weight: 0

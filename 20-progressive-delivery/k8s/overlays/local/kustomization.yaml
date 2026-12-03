@@ -1,0 +1,40 @@
+# 19's images built here (jib:dockerBuild in 19-service-mesh) and loaded into kind: scripts/deploy-local.sh.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: hephaestus-20
+
+resources:
+  - ../../mesh
+  - ../../app
+
+images:
+  - name: inventory
+    newName: hephaestus/mesh-inventory
+    newTag: jib
+  - name: ordering
+    newName: hephaestus/mesh-ordering
+    newTag: jib
+  - name: gateway
+    newName: hephaestus/mesh-gateway
+    newTag: jib
+
+patches:
+  - target:
+      kind: Deployment
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/imagePullPolicy
+        value: Never
+  - target:
+      kind: Rollout
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/imagePullPolicy
+        value: Never
+  - target:
+      kind: Job
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/imagePullPolicy
+        value: Never
