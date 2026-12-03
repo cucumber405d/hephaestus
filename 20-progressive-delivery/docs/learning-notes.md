@@ -97,7 +97,7 @@ Job. Плагин Gateway API blue-green не умеет — здесь толь
 - **`matchType: =` без кавычек:** kustomize так печатает AlertmanagerConfig, PyYAML читает голый `=` как тег YAML 1.1.
 - **Sloth и числа с плавающей точкой:** burn 6 в правилах — `5.999999999999999`; проверки сравнивают округлённое.
 - **Argo CD против плагина:** без `ignoreDifferences` на весах и `RespectIgnoreDifferences` selfHeal вернул бы
-  маршрут к 100/0 посреди релиза; приложение `progressive-delivery` выключено, учения разворачивает скрипт.
+  маршрут к 100/0 посреди релиза; в профиле `delivery` приложение `progressive-delivery` выключено, учения разворачивает скрипт.
 - **Heredoc занимает stdin:** `kubectl kustomize … | python3 - <<'PY'` — Python читает код, а не манифесты.
 - **Кто подписан в метриках:** waypoint ставит в `destination_service_name` Service-бэкенд, выбранный маршрутом
   (`inventory-canary`), а не parentRef `inventory`, — на этом держится анализ; e2e проверяет, что метрики есть.

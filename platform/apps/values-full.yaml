@@ -30,3 +30,6 @@ components:
   # 20: Prometheus/Alertmanager and Argo Rollouts (drills: profile delivery + deploy-local.sh)
   monitoring: true
   argoRollouts: true
+  # 20: 19's services with Rollouts and SLO alerts, by Argo CD (the HTTPRoute weights stay with Argo Rollouts).
+  # Drills: profile delivery + deploy-local.sh, so selfHeal does not revert the templates they change.
+  progressiveDelivery: true
