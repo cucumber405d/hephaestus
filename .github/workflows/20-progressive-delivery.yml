@@ -61,6 +61,8 @@ jobs:
           kubectl kustomize 20-progressive-delivery/k8s/overlays/dev > /tmp/dev.yaml
           python3 - <<'PY'
           import yaml
+          # kustomize prints matchType "=" unquoted; PyYAML reads a bare = as the YAML 1.1 value tag
+          yaml.SafeLoader.add_constructor("tag:yaml.org,2002:value", lambda loader, node: loader.construct_scalar(node))
           docs = [d for d in yaml.safe_load_all(open("/tmp/dev.yaml")) if d]
           inv = next(d for d in docs if d["kind"] == "Rollout" and d["metadata"]["name"] == "inventory")
           assert inv["spec"]["strategy"]["canary"]["steps"] == [], inv["spec"]["strategy"]["canary"]["steps"]
