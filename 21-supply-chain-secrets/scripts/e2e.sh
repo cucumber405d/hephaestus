@@ -17,6 +17,12 @@ trap 'echo "FAIL  line $LINENO: $BASH_COMMAND" >&2' ERR
 trap 'MSYS_NO_PATHCONV=1 kubectl delete namespace supply-audit --wait=false >/dev/null 2>&1 || true; cleanup_lib' EXIT
 BASE="http://$HOST"
 KEYCLOAK=http://keycloak.localtest.me
+# *.localtest.me is 127.0.0.1 in public DNS, but some resolvers (routers with DNS-rebinding protection) drop such
+# answers: curl is told directly, for the shop and Keycloak, on ports 80 and 443
+web() {
+    curl --resolve "$HOST:80:127.0.0.1" --resolve "$HOST:443:127.0.0.1" \
+        --resolve keycloak.localtest.me:80:127.0.0.1 "$@"
+}
 mkdir -p target/e2e
 
 echo "==> 1. what runs, and where its secrets came from"
@@ -42,26 +48,25 @@ ok "client credentials for ordering with the secret from OpenBao: 200"
 
 echo "==> 3. alice through the BFF"
 jar="$PRIV/alice.jar"
-as() { curl -s -b "$jar" -c "$jar" -H "Host: $HOST" "$@"; }
 bao_load_init
 bao_api GET secret/data/hephaestus-21/users | json 'd["data"]["data"]["alice"]' > "$PRIV/alice.pw"
-to_keycloak=$(curl -s -b "$jar" -c "$jar" -o /dev/null -w '%{redirect_url}' "$BASE/oauth2/authorization/keycloak")
+to_keycloak=$(web -s -b "$jar" -c "$jar" -o /dev/null -w '%{redirect_url}' "$BASE/oauth2/authorization/keycloak")
 case "$to_keycloak" in "$KEYCLOAK"/realms/hephaestus-21/*) ;; *) fail "no redirect to realm hephaestus-21: $to_keycloak" ;; esac
-form_action=$(curl -s -b "$jar" -c "$jar" "$to_keycloak" | grep -o 'action="[^"]*"' | sed -n 1p | sed 's/^action="//; s/"$//; s/&amp;/\&/g')
+form_action=$(web -s -b "$jar" -c "$jar" "$to_keycloak" | grep -o 'action="[^"]*"' | sed -n 1p | sed 's/^action="//; s/"$//; s/&amp;/\&/g')
 [ -n "$form_action" ] || fail "no login form at Keycloak"
-back=$(curl -s -b "$jar" -c "$jar" -o /dev/null -w '%{redirect_url}' --data-urlencode username=alice \
+back=$(web -s -b "$jar" -c "$jar" -o /dev/null -w '%{redirect_url}' --data-urlencode username=alice \
     --data-urlencode "password@$PRIV/alice.pw" --data-urlencode credentialId= "$form_action")
 case "$back" in "$BASE"/login/oauth2/code/keycloak\?*) ;; *) fail "Keycloak did not accept alice's password from OpenBao: $back" ;; esac
-curl -s -b "$jar" -c "$jar" -o /dev/null "$back"
-curl -s -b "$jar" -c "$jar" "$BASE/me" | grep -q '"name":"alice"' || fail "/me does not show alice"
+web -s -b "$jar" -c "$jar" -o /dev/null "$back"
+web -s -b "$jar" -c "$jar" "$BASE/me" | grep -q '"name":"alice"' || fail "/me does not show alice"
 xsrf=$(awk '$6 == "XSRF-TOKEN" { print $7 }' "$jar")
-status=$(curl -s -b "$jar" -c "$jar" -o target/e2e/order.json -w '%{http_code}' -H 'Content-Type: application/json' \
+status=$(web -s -b "$jar" -c "$jar" -o target/e2e/order.json -w '%{http_code}' -H 'Content-Type: application/json' \
     -H "X-XSRF-TOKEN: $xsrf" -d '{"lines":[{"sku":"ANVIL-01","quantity":1}]}' "$BASE/api/orders")
 [ "$status" = 201 ] || fail "order as alice: $status $(cat target/e2e/order.json)"
 ok "alice logged in (password from OpenBao), ordered: 201 (Ordering reserved at Inventory with its client credentials)"
 
 echo "==> 4. HTTPS with the CA of cert-manager"
-if code=$(curl -s -o /dev/null -w '%{http_code}' --cacert target/hephaestus-21-ca.crt "https://$HOST/actuator/health/readiness" 2>/dev/null) \
+if code=$(web -s -o /dev/null -w '%{http_code}' --cacert target/hephaestus-21-ca.crt "https://$HOST/actuator/health/readiness" 2>/dev/null) \
         && [ "$code" = 200 ]; then
     ok "https://$HOST from the host: 200, chain verified with target/hephaestus-21-ca.crt"
 else
