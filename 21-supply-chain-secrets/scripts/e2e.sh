@@ -88,8 +88,9 @@ touch "$variants"
 variant() {   # variant <name>: the reference of a variant image, built once
     local ref; ref=$(sed -n "s/^$1=//p" "$variants" | tr -d '\r')
     if [ -z "$ref" ]; then
-        ref=$(scripts/supply.sh inventory "--$1" | sed -n 's/^ref=//p' | tr -d '\r')
-        [ -n "$ref" ] || fail "variant $1 not built"
+        scripts/supply.sh inventory "--$1" > "target/e2e/variant-$1.log" 2>&1 || true
+        ref=$(sed -n 's/^ref=//p' "target/e2e/variant-$1.log" | tr -d '\r')
+        [ -n "$ref" ] || { tail -15 "target/e2e/variant-$1.log" >&2; fail "variant $1 not built (target/e2e/variant-$1.log)"; }
         echo "$1=$ref" >> "$variants"
     fi
     echo "$ref"
