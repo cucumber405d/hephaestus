@@ -16,7 +16,9 @@ cd "$(dirname "$0")/.."   # 21-supply-chain-secrets
 source scripts/lib.sh
 BASE_FILE=base-image.txt
 JRE="${JRE:-eclipse-temurin:25-jre}"
-VULNERABLE_BASE="${VULNERABLE_BASE:-eclipse-temurin:17.0.1_12-jre}"   # 2021: CRITICALs with fixes since
+# 2019, with CRITICALs that have fixes since (zlib, openssl, ...); not a JRE - Jib refuses a JRE older than the
+# code, and the image only has to be denied, never to run
+VULNERABLE_BASE="${VULNERABLE_BASE:-debian:10.0}"
 
 if [ "${1:-}" = --pin-base ]; then
     digest=$(docker buildx imagetools inspect "$JRE" --format '{{json .Manifest.Digest}}' | tr -d '"\r')
