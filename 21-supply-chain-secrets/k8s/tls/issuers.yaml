@@ -1,0 +1,64 @@
+# The CA chain. The root signs itself (selfSigned issuer), lives 10 years and is the CA of ClusterIssuer
+# hephaestus-21-ca; clients trust it via its ca.crt (scripts export it to target/hephaestus-21-ca.crt).
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: selfsigned-21
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: hephaestus-21-root-ca
+  namespace: cert-manager
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  isCA: true
+  commonName: Hephaestus 21 Root CA
+  secretName: hephaestus-21-root-ca
+  duration: 87600h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+  issuerRef:
+    group: cert-manager.io
+    kind: ClusterIssuer
+    name: selfsigned-21
+---
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: hephaestus-21-ca
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  ca:
+    secretName: hephaestus-21-root-ca
+---
+# The leaf: 1 hour (cert-manager's minimum), renewed 50 minutes before expiry - on the stand a renewal every
+# 10 minutes, with a new key each time, so the drill sees it happen.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: secure-shop-21
+  namespace: hephaestus-21
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  secretName: secure-shop-21-tls
+  dnsNames:
+    - secure-shop-21.localtest.me
+  duration: 1h
+  renewBefore: 50m
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  issuerRef:
+    group: cert-manager.io
+    kind: ClusterIssuer
+    name: hephaestus-21-ca

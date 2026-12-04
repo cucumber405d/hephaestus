@@ -1,0 +1,13 @@
+# Admission of the namespace hephaestus-21 (Enforce = validationActions Deny). Kyverno 1.20 CEL policy types:
+#   signed-images-key      our images from the local registry: signature, SBOM and Trivy attestations, all with the
+#                          key of OpenBao Transit cosign-21; no fixable CRITICAL vulnerability
+#   signed-images-keyless  our images from GHCR: the same, signed keyless by a workflow of this repository
+#   allowed-registries     every other image only from a short list (PostgreSQL of CNPG, curl probes, k6)
+# Cluster-scoped objects, matched to the namespace by namespaceSelector; failurePolicy Fail only here.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - signed-images-key.yaml
+  - signed-images-keyless.yaml
+  - allowed-registries.yaml

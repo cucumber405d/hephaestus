@@ -71,6 +71,7 @@ secret_values() {
     bao_load_init
     cat "$PRIV/root-token"; echo; cat "$PRIV/unseal-key"; echo
     bao_api GET secret/data/hephaestus-21/oauth2 | json '"\n".join(d["data"]["data"].values())'
+    bao_api GET secret/data/hephaestus-21/users | json '"\n".join(d["data"]["data"].values())'
 }
 # cosign_token: a 30-minute token with policy cosign-21 into $PRIV/cosign.env (VAULT_ADDR, VAULT_TOKEN for cosign)
 cosign_token() {
@@ -95,9 +96,10 @@ tool() {
     MSYS_NO_PATHCONV=1 docker run --rm --network kind --add-host host.docker.internal:host-gateway \
         -v "$(hostpath "$(dirname "${BASH_SOURCE[0]}")/..")":/w -w /w "$image" "$@"
 }
-# cosign <args...>: with the signing token (cosign_token first); no transparency log for the local key
+# cosign <args...>: with the signing token (cosign_token first) or COSIGN_ENV_FILE; no transparency log for the
+# local key
 cosign() {
     MSYS_NO_PATHCONV=1 docker run --rm --network kind --add-host host.docker.internal:host-gateway \
-        --env-file "$PRIV/cosign.env" -v "$(hostpath "$(dirname "${BASH_SOURCE[0]}")/..")":/w -w /w \
+        --env-file "${COSIGN_ENV_FILE:-$PRIV/cosign.env}" -v "$(hostpath "$(dirname "${BASH_SOURCE[0]}")/..")":/w -w /w \
         "$COSIGN_IMAGE" "$@"
 }

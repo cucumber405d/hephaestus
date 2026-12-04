@@ -1,0 +1,37 @@
+# Everything else that runs in hephaestus-21 comes from a short list: PostgreSQL and the CNPG operator's init
+# container, the curl probes and k6 of the scripts. Our own images are only allowed from the two places the
+# signature policies cover.
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: supply-21-allowed-registries
+spec:
+  validationActions: [Deny]
+  failurePolicy: Fail
+  evaluation:
+    background:
+      enabled: false
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: hephaestus-21
+  variables:
+    - name: allowed
+      expression: >-
+        ['kind-registry:5000/hephaestus/supply-', 'ghcr.io/cucumber405d/hephaestus/supply-',
+         'ghcr.io/cloudnative-pg/', 'curlimages/curl:', 'docker.io/curlimages/curl:',
+         'grafana/k6:', 'docker.io/grafana/k6:']
+    - name: images
+      expression: >-
+        object.spec.containers.map(c, c.image) +
+        (has(object.spec.initContainers) ? object.spec.initContainers.map(c, c.image) : [])
+  validations:
+    - expression: variables.images.all(i, variables.allowed.exists(p, i.startsWith(p)))
+      messageExpression: >-
+        'registry not allowed in hephaestus-21: ' +
+        variables.images.filter(i, !variables.allowed.exists(p, i.startsWith(p))).join(', ')

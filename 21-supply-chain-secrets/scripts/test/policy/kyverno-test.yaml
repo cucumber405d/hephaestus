@@ -1,0 +1,20 @@
+# kyverno test (scripts/test/policy-test.sh): which pods supply-21-allowed-registries lets into hephaestus-21. The
+# signature policies need a registry and are proven on the cluster (scripts/e2e.sh).
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: allowed-registries
+policies:
+  - ../../../k8s/policy/allowed-registries.yaml
+resources:
+  - pods.yaml
+variables: values.yaml
+results:
+  - policy: supply-21-allowed-registries
+    kind: Pod
+    resources: [ok-supply, ok-cnpg]
+    result: pass
+  - policy: supply-21-allowed-registries
+    kind: Pod
+    resources: [bad-nginx, bad-init, bad-lookalike]
+    result: fail

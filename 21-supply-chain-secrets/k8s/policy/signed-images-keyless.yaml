@@ -1,0 +1,54 @@
+# Our images from GHCR (published on main): signed keyless - a short-lived Fulcio certificate for the identity of a
+# workflow of this repository on main, recorded in Rekor - with the same attestations as the local path.
+apiVersion: policies.kyverno.io/v1
+kind: ImageValidatingPolicy
+metadata:
+  name: supply-21-signed-images-keyless
+spec:
+  validationActions: [Deny]
+  failurePolicy: Fail
+  webhookConfiguration:
+    timeoutSeconds: 30
+  evaluation:
+    background:
+      enabled: false
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: hephaestus-21
+  matchImageReferences:
+    - glob: "ghcr.io/cucumber405d/hephaestus/supply-*"
+  attestors:
+    - name: trusted
+      cosign:
+        keyless:
+          identities:
+            - issuer: https://token.actions.githubusercontent.com
+              subjectRegExp: ^https://github\.com/cucumber405d/hephaestus/\.github/workflows/.+@refs/heads/main$
+  attestations:
+    - name: sbom
+      intoto:
+        type: https://cyclonedx.org/bom
+    - name: vuln
+      intoto:
+        type: https://cosign.sigstore.dev/attestation/vuln/v1
+  validationConfigurations:
+    mutateDigest: true
+    verifyDigest: true
+    required: true
+  validations:
+    - expression: images.containers.map(image, verifyImageSignatures(image, [attestors.trusted])).all(e, e > 0)
+      message: image is not signed by a trusted signer of 21
+    - expression: images.containers.map(image, verifyAttestationSignatures(image, attestations.sbom, [attestors.trusted])).all(e, e > 0)
+      message: image has no signed CycloneDX SBOM attestation
+    - expression: >-
+        images.containers.all(image,
+          verifyAttestationSignatures(image, attestations.vuln, [attestors.trusted]) > 0 &&
+          !extractPayload(image, attestations.vuln).predicate.scanner.result.Results.exists(r,
+            has(r.Vulnerabilities) && r.Vulnerabilities.exists(v, v.Severity == 'CRITICAL')))
+      message: image has no signed Trivy report, or the report lists a CRITICAL vulnerability with a fix

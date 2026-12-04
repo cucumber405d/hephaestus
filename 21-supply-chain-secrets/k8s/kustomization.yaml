@@ -1,0 +1,25 @@
+# 21 on the shared platform (Argo CD Application "supply-chain-secrets", off in every profile until 21's images are
+# published to GHCR, signed keyless). The local path renders this with digests of the local registry:
+# scripts/deploy-local.sh writes target/overlay-local/kustomization.yaml (images by digest) on top of it.
+# Each part sets its own namespace: hephaestus-21 (app, secrets), keycloak (realm), cluster-scoped (tls issuers,
+# policies; the Gateway and certificate name theirs).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - app
+  - secrets
+  - tls
+  - policy
+  - keycloak
+
+images:
+  - name: inventory
+    newName: ghcr.io/cucumber405d/hephaestus/supply-inventory
+    newTag: unpublished
+  - name: ordering
+    newName: ghcr.io/cucumber405d/hephaestus/supply-ordering
+    newTag: unpublished
+  - name: gateway
+    newName: ghcr.io/cucumber405d/hephaestus/supply-gateway
+    newTag: unpublished

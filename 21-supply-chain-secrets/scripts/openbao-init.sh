@@ -5,7 +5,7 @@
 #   KV v2 at secret/ -> Transit + key cosign-21 (ecdsa-p256) -> Kubernetes auth with role openbao-reader-21
 #   (ServiceAccount openbao-reader in hephaestus-21 and keycloak, policy external-secrets-21: read
 #   secret/data/hephaestus-21/*) -> policy cosign-21 (sign, verify, read cosign-21) -> OAuth2 client secrets of
-#   21 seeded with random values unless present -> public key -> ConfigMap kyverno/cosign-21-pub (cosign.pub).
+#   21 and the passwords of its realm's test users seeded with random values unless present -> public key -> ConfigMap kyverno/cosign-21-pub (cosign.pub).
 # Prints no secret value.
 #   21-supply-chain-secrets/scripts/openbao-init.sh
 set -euo pipefail
@@ -66,6 +66,11 @@ if ! bao_api GET secret/data/hephaestus-21/oauth2 >/dev/null 2>&1; then
     python3 -c 'import json, secrets; print(json.dumps({"data": {k: secrets.token_urlsafe(24) for k in ("ordering", "shop-gateway", "inventory")}}))' \
         | bao_api POST secret/data/hephaestus-21/oauth2 >/dev/null || fail "seed OAuth2 client secrets"
     ok "OAuth2 client secrets of 21 created in OpenBao (random)"
+fi
+if ! bao_api GET secret/data/hephaestus-21/users >/dev/null 2>&1; then
+    python3 -c 'import json, secrets; print(json.dumps({"data": {u: secrets.token_urlsafe(18) for u in ("alice", "bob", "admin")}}))' \
+        | bao_api POST secret/data/hephaestus-21/users >/dev/null || fail "seed user passwords"
+    ok "passwords of the realm's test users created in OpenBao (random)"
 fi
 
 bao_api GET transit/keys/cosign-21 | json 'd["data"]["keys"][str(d["data"]["latest_version"])]["public_key"]' \
