@@ -32,6 +32,11 @@ spec:
               enabled: true
           dataStorage:
             size: 1Gi
+          # Ready while uninitialised or sealed (the default probe, "bao status", is not): Argo CD then reports the
+          # Application Healthy in every profile that has OpenBao, also before 21's openbao-init.sh ran. Whether
+          # OpenBao is unsealed is checked where it matters: by 21's scripts and by the ExternalSecrets' Ready.
+          readinessProbe:
+            path: "/v1/sys/health?standbyok=true&sealedcode=204&uninitcode=204"
           resources:
             requests:
               cpu: 50m
