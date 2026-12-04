@@ -83,6 +83,17 @@ cosign_token() {
     rm -f "$PRIV/token.json"
 }
 
+# pod_output <name> <overrides JSON>: runs a one-shot curl pod in hephaestus-21 to completion and prints its log
+# ("kubectl run -i" can miss the output of a container that ends before the attach)
+pod_output() {
+    k delete pod "$1" --ignore-not-found >/dev/null 2>&1 || true
+    k run "$1" --restart=Never --image="$CURL_IMAGE" --overrides="$2" >/dev/null
+    k wait --for=jsonpath='{.status.phase}'=Succeeded "pod/$1" --timeout=120s >/dev/null 2>&1 \
+        || k wait --for=jsonpath='{.status.phase}'=Failed "pod/$1" --timeout=5s >/dev/null 2>&1 || true
+    k logs "$1" 2>/dev/null | tr -d '\r'
+    k delete pod "$1" --wait=false >/dev/null 2>&1 || true
+}
+
 # registry_digest <repository> <tag>: the digest the local registry serves for a tag (what a node will pull)
 registry_digest() {
     curl -s -I -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.docker.distribution.manifest.v2+json' \

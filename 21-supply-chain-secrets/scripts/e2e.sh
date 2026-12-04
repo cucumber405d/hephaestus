@@ -38,11 +38,10 @@ ok "gateway, ordering, inventory run images of the local registry by digest"
 ok "Secrets oauth2-clients and realm-21-secrets made by External Secrets from OpenBao"
 
 echo "==> 2. Ordering's client secret from OpenBao works at Keycloak"
-code=$(k run token-check -i --rm --restart=Never --quiet --image="$CURL_IMAGE" --overrides='{
+code=$(pod_output token-check '{
   "spec": {"containers": [{"name": "token-check", "image": "'"$CURL_IMAGE"'",
     "env": [{"name": "SECRET", "valueFrom": {"secretKeyRef": {"name": "oauth2-clients", "key": "ordering-client-secret"}}}],
-    "command": ["sh", "-c", "curl -s -o /dev/null -w %{http_code} -d grant_type=client_credentials -d client_id=ordering --data-urlencode client_secret=$SECRET http://keycloak-service.keycloak:8080/realms/hephaestus-21/protocol/openid-connect/token"]}]}}' \
-    2>/dev/null | tr -d '\r' | tail -c 3)
+    "command": ["sh", "-c", "curl -s -o /dev/null -w %{http_code} -d grant_type=client_credentials -d client_id=ordering --data-urlencode client_secret=$SECRET http://keycloak-service.keycloak:8080/realms/hephaestus-21/protocol/openid-connect/token"]}]}}' | tail -c 3)
 [ "$code" = 200 ] || fail "client credentials for ordering: $code"
 ok "client credentials for ordering with the secret from OpenBao: 200"
 
@@ -74,11 +73,11 @@ else
     svc=$(MSYS_NO_PATHCONV=1 kubectl -n envoy-gateway-system get svc \
         -l gateway.envoyproxy.io/owning-gateway-name=supply-21,gateway.envoyproxy.io/owning-gateway-namespace=hephaestus-21 \
         -o jsonpath='{.items[0].spec.clusterIP}')
-    code=$(k run tls-check -i --rm --restart=Never --quiet --image="$CURL_IMAGE" --overrides='{
+    code=$(pod_output tls-check '{
       "spec": {"volumes": [{"name": "ca", "configMap": {"name": "hephaestus-21-ca"}}],
         "containers": [{"name": "tls-check", "image": "'"$CURL_IMAGE"'", "volumeMounts": [{"name": "ca", "mountPath": "/ca"}],
         "command": ["curl", "-s", "-o", "/dev/null", "-w", "%{http_code}", "--cacert", "/ca/ca.crt",
-          "--resolve", "'"$HOST"':443:'"$svc"'", "https://'"$HOST"'/actuator/health/readiness"]}]}}' 2>/dev/null | tr -d '\r' | tail -c 3)
+          "--resolve", "'"$HOST"':443:'"$svc"'", "https://'"$HOST"'/actuator/health/readiness"]}]}}' | tail -c 3)
     [ "$code" = 200 ] || fail "https from a pod: $code"
     ok "https://$HOST from a pod (no host port 443 on this cluster): 200, chain verified"
 fi
