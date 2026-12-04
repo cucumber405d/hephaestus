@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 """Stand-in for OpenBao and the local registry in scripts/test/lib-test.sh: answers on 127.0.0.1:<port>.
   GET  /v1/sys/seal-status          -> {"sealed": <SEALED>, "initialized": true}
   HEAD /v2/<repo>/manifests/<ref>   -> 200 if <ref> is in KNOWN (comma-separated), else 404
