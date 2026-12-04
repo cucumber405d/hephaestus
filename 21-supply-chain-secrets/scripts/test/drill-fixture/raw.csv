@@ -1,0 +1,12 @@
+scenario,metric,value,unit,note
+1,signed and attested,admitted,,342 ms
+1,unsigned,denied,,supply-21-signed-images-key: image is not signed by a trusted signer of 21
+1,fixable CRITICAL,denied,,supply-21-signed-images-key: report lists a CRITICAL
+1,admission latency (signed),342,ms,server-side dry run
+2,Secret updated by External Secrets,9,s,after the write to OpenBao
+2,Ordering restarted,41,s,
+2,availability requests,250,,through the Gateway at 2/s
+2,failed requests,0,,
+2,failed share,0.0,pct,
+3,new certificate in the Secret,,s,failed: no renewal in 120 s
+3,Envoy serves the new certificate,4,s,after the Secret changed

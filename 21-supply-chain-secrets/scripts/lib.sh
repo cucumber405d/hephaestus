@@ -100,6 +100,49 @@ registry_digest() {
         "http://$REGISTRY_HOST/v2/$1/manifests/$2" | tr -d '\r' | sed -n 's/^[Dd]ocker-[Cc]ontent-[Dd]igest: //p'
 }
 
+# --- the shop from the host --------------------------------------------------------------------------------
+# *.localtest.me is 127.0.0.1 in public DNS, but some resolvers (routers with DNS-rebinding protection) drop such
+# answers: curl is told directly, for the shop and Keycloak, on ports 80 and 443
+web() {
+    curl --resolve "$HOST:80:127.0.0.1" --resolve "$HOST:443:127.0.0.1" \
+        --resolve keycloak.localtest.me:80:127.0.0.1 "$@"
+}
+BASE="http://$HOST"
+KEYCLOAK=http://keycloak.localtest.me
+# login_alice <cookie jar>: alice through the BFF (Authorization Code + PKCE), her password from OpenBao (never printed)
+login_alice() {
+    local jar="$1" to_keycloak form_action back
+    bao_load_init
+    # no trailing newline: curl's --data-urlencode name@file sends the file as it is
+    bao_api GET secret/data/hephaestus-21/users | json 'd["data"]["data"]["alice"]' | tr -d '\n' > "$PRIV/alice.pw"
+    to_keycloak=$(web -s -b "$jar" -c "$jar" -o /dev/null -w '%{redirect_url}' "$BASE/oauth2/authorization/keycloak")
+    case "$to_keycloak" in "$KEYCLOAK"/realms/hephaestus-21/*) ;; *) fail "login_alice: no redirect to realm hephaestus-21: $to_keycloak" ;; esac
+    form_action=$(web -s -b "$jar" -c "$jar" "$to_keycloak" | grep -o 'action="[^"]*"' | sed -n 1p | sed 's/^action="//; s/"$//; s/&amp;/\&/g')
+    [ -n "$form_action" ] || fail "login_alice: no login form at Keycloak"
+    back=$(web -s -b "$jar" -c "$jar" -o /dev/null -w '%{redirect_url}' --data-urlencode username=alice \
+        --data-urlencode "password@$PRIV/alice.pw" --data-urlencode credentialId= "$form_action")
+    case "$back" in "$BASE"/login/oauth2/code/keycloak\?*) ;; *) fail "login_alice: Keycloak did not accept alice's password from OpenBao: $back" ;; esac
+    web -s -b "$jar" -c "$jar" -o /dev/null "$back"
+    web -s -b "$jar" -c "$jar" "$BASE/me" | grep -q '"name":"alice"' || fail "login_alice: /me does not show alice"
+}
+
+# --- admission --------------------------------------------------------------------------------------------
+variant() {   # variant <name>: the reference of a variant image, built once
+    local ref variants=target/supply/variants.txt
+    mkdir -p target/e2e; touch "$variants"
+    ref=$(sed -n "s/^$1=//p" "$variants" | tr -d '\r')
+    if [ -z "$ref" ]; then
+        scripts/supply.sh inventory "--$1" > "target/e2e/variant-$1.log" 2>&1 || true
+        ref=$(sed -n 's/^ref=//p' "target/e2e/variant-$1.log" | tr -d '\r')
+        [ -n "$ref" ] || { tail -15 "target/e2e/variant-$1.log" >&2; fail "variant $1 not built (target/e2e/variant-$1.log)"; }
+        echo "$1=$ref" >> "$variants"
+    fi
+    echo "$ref"
+}
+admit() {   # admit <image>: server-side dry run of a pod in hephaestus-21; prints the API server's answer
+    k run "admission-$(date +%s%N | tail -c 7)" --image="$1" --restart=Never --dry-run=server -o name 2>&1 | tr -d '\r' || true
+}
+
 # --- tools in containers on network kind (they reach kind-registry:5000 and, through the host, OpenBao) ------
 # tool <image> <args...>: working directory = 21-supply-chain-secrets mounted at /w
 tool() {
