@@ -21,6 +21,10 @@ spec:
       valuesObject:
         admissionController:
           replicas: 1
+          container:
+            extraArgs:
+              # 21's local registry (kind-registry:5000) speaks plain HTTP; signatures are read from it
+              allowInsecureRegistry: true
         backgroundController:
           replicas: 1
         cleanupController:

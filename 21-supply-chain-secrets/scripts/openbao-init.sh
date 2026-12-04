@@ -5,7 +5,7 @@
 #   KV v2 at secret/ -> Transit + key cosign-21 (ecdsa-p256) -> Kubernetes auth with role openbao-reader-21
 #   (ServiceAccount openbao-reader in hephaestus-21 and keycloak, policy external-secrets-21: read
 #   secret/data/hephaestus-21/*) -> policy cosign-21 (sign, verify, read cosign-21) -> OAuth2 client secrets of
-#   21 seeded with random values unless present -> public key -> Secret kyverno/cosign-21-pub (cosign.pub).
+#   21 seeded with random values unless present -> public key -> ConfigMap kyverno/cosign-21-pub (cosign.pub).
 # Prints no secret value.
 #   21-supply-chain-secrets/scripts/openbao-init.sh
 set -euo pipefail
@@ -71,8 +71,8 @@ fi
 bao_api GET transit/keys/cosign-21 | json 'd["data"]["keys"][str(d["data"]["latest_version"])]["public_key"]' \
     > "$PRIV/cosign.pub"
 grep -q 'BEGIN PUBLIC KEY' "$PRIV/cosign.pub" || fail "public key of cosign-21"
-MSYS_NO_PATHCONV=1 kubectl create namespace kyverno --dry-run=client -o yaml | kubectl apply -f - >/dev/null
-MSYS_NO_PATHCONV=1 kubectl -n kyverno create secret generic cosign-21-pub --from-file=cosign.pub="$PRIV/cosign.pub" \
+# A ConfigMap, not a Secret: a public key, and Kyverno's CEL policies read it with resource.Get
+MSYS_NO_PATHCONV=1 kubectl -n kyverno create configmap cosign-21-pub --from-file=cosign.pub="$PRIV/cosign.pub" \
     --dry-run=client -o yaml | kubectl apply -f - >/dev/null
 mkdir -p target && cp "$PRIV/cosign.pub" target/cosign-21.pub
-ok "OpenBao ready: KV secret/, Transit key cosign-21, Kubernetes auth role openbao-reader-21; public key in kyverno/cosign-21-pub and target/cosign-21.pub"
+ok "OpenBao ready: KV secret/, Transit key cosign-21, Kubernetes auth role openbao-reader-21; public key in ConfigMap kyverno/cosign-21-pub and target/cosign-21.pub"
