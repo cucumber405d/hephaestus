@@ -33,3 +33,8 @@ components:
   # 20: 19's services with Rollouts and SLO alerts, by Argo CD (the HTTPRoute weights stay with Argo Rollouts).
   # Drills: profile delivery + deploy-local.sh, so selfHeal does not revert the templates they change.
   progressiveDelivery: true
+  # 21: cert-manager, External Secrets, OpenBao, Kyverno (drills: profile supply-chain + deploy-local.sh)
+  certManager: true
+  externalSecrets: true
+  openbao: true
+  kyverno: true

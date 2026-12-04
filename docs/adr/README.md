@@ -35,3 +35,5 @@
 | [0026](0026-resilience-mesh-or-code.md) | Устойчивость вызовов — что в mesh (outlier, ретраи 503), что в коде (circuit breaker, таймауты) | accepted | весь репозиторий |
 | [0027](0027-progressive-delivery-argo-rollouts.md) | Прогрессивная доставка — Argo Rollouts, canary на весах Gateway API с анализом метрик waypoint | accepted | платформа, 20 |
 | [0028](0028-slo-as-code-burn-rate.md) | SLO как код — Sloth, multi-window multi-burn-rate алерты, Alertmanager | accepted | платформа, 20 |
+| [0029](0029-signed-images-admission.md) | Подпись и допуск образов — cosign с ключом в OpenBao Transit и keyless, аттестации SBOM и Trivy, Kyverno | accepted | платформа, 21 |
+| [0030](0030-secrets-openbao-external-secrets.md) | Секреты — OpenBao как хранилище, External Secrets как доставка, ни одного секрета в Git | accepted | платформа, 21 |

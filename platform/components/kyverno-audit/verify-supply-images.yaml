@@ -1,0 +1,57 @@
+# Cluster-wide, Audit only (21): wherever an image of 21 (hephaestus/supply-*) runs outside its own namespace, report
+# whether it is signed with 21's key - a policy report entry, never a denial. Enforce for the namespace hephaestus-21
+# is 21-supply-chain-secrets/k8s/policy. Platform namespaces are left out: no registry calls for their pods, and a
+# Kyverno outage never blocks them (failurePolicy Ignore). Kyverno 1.20 accepts only the CEL policy types
+# (policies.kyverno.io): ImageValidatingPolicy, not the legacy ClusterPolicy verifyImages.
+# The public key: ConfigMap kyverno/cosign-21-pub (written by 21's scripts/openbao-init.sh from OpenBao Transit);
+# signatures are checked against the public transparency log Rekor, as 21's Enforce policy does.
+apiVersion: policies.kyverno.io/v1
+kind: ImageValidatingPolicy
+metadata:
+  name: audit-supply-images
+spec:
+  validationActions: [Audit]
+  failurePolicy: Ignore
+  webhookConfiguration:
+    timeoutSeconds: 15
+  evaluation:
+    background:
+      enabled: false
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: NotIn
+          values:
+            - hephaestus-21
+            - kube-system
+            - kube-public
+            - kyverno
+            - argocd
+            - cnpg-system
+            - keycloak
+            - openbao
+            - external-secrets
+            - cert-manager
+            - envoy-gateway-system
+            - istio-system
+            - monitoring
+  matchImageReferences:
+    - glob: "kind-registry:5000/hephaestus/supply-*"
+  attestors:
+    - name: key21
+      cosign:
+        key:
+          expression: resource.Get("v1", "configmaps", "kyverno", "cosign-21-pub").data["cosign.pub"]
+  validationConfigurations:
+    mutateDigest: false
+    verifyDigest: false
+    required: false
+  validations:
+    - expression: images.containers.map(image, verifyImageSignatures(image, [attestors.key21])).all(e, e > 0)
+      message: not signed with the key of 21 (OpenBao Transit cosign-21)

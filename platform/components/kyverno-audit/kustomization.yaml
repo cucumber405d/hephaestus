@@ -1,0 +1,6 @@
+# Cluster-wide Kyverno policies of the platform: Audit only (see each file).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - verify-supply-images.yaml

@@ -1,0 +1,48 @@
+{{- if .Values.components.openbao }}
+# OpenBao (21): the secret store (KV v2) and the signing key (Transit). One server with integrated storage (Raft),
+# not dev mode: data survives restarts. Argo CD installs the server only; init, unseal and configuration are
+# 21-supply-chain-secrets/scripts/openbao-init.sh (the unseal key in a Secret is a learning shortcut).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: openbao
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://openbao.github.io/openbao-helm
+    chart: openbao
+    targetRevision: {{ .Values.versions.openbao | quote }}
+    helm:
+      releaseName: openbao
+      valuesObject:
+        injector:
+          enabled: false
+        ui:
+          enabled: false
+        server:
+          ha:
+            enabled: true
+            replicas: 1
+            raft:
+              enabled: true
+          dataStorage:
+            size: 1Gi
+          # Ready while uninitialised or sealed (the default probe, "bao status", is not): Argo CD then reports the
+          # Application Healthy in every profile that has OpenBao, also before 21's openbao-init.sh ran. Whether
+          # OpenBao is unsealed is checked where it matters: by 21's scripts and by the ExternalSecrets' Ready.
+          readinessProbe:
+            path: "/v1/sys/health?standbyok=true&sealedcode=204&uninitcode=204"
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: openbao
+  {{- include "platform.syncPolicy" . | nindent 2 }}
+{{- end }}

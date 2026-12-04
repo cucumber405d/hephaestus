@@ -1,0 +1,72 @@
+# Pods for the offline test of supply-21-allowed-registries (kyverno test, no cluster)
+apiVersion: v1
+kind: Pod
+metadata:
+  name: ok-supply
+  namespace: hephaestus-21
+spec:
+  containers:
+    - name: app
+      image: kind-registry:5000/hephaestus/supply-ordering@sha256:0000000000000000000000000000000000000000000000000000000000000001
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: ok-cnpg
+  namespace: hephaestus-21
+spec:
+  initContainers:
+    - name: bootstrap-controller
+      image: ghcr.io/cloudnative-pg/cloudnative-pg:1.28.0
+  containers:
+    - name: postgres
+      image: ghcr.io/cloudnative-pg/postgresql:18.1
+    - name: probe
+      image: curlimages/curl:8.17.0
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: bad-nginx
+  namespace: hephaestus-21
+spec:
+  containers:
+    - name: web
+      image: docker.io/library/nginx:1.29
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: bad-init
+  namespace: hephaestus-21
+spec:
+  initContainers:
+    - name: sneak
+      image: busybox:1.37.0
+  containers:
+    - name: app
+      image: kind-registry:5000/hephaestus/supply-ordering@sha256:0000000000000000000000000000000000000000000000000000000000000001
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: bad-lookalike
+  namespace: hephaestus-21
+spec:
+  containers:
+    - name: app
+      image: evil.example/kind-registry:5000/hephaestus/supply-ordering:1
+---
+# kubectl debug adds an ephemeral container through the pods/ephemeralcontainers subresource
+apiVersion: v1
+kind: Pod
+metadata:
+  name: bad-ephemeral
+  namespace: hephaestus-21
+spec:
+  containers:
+    - name: app
+      image: kind-registry:5000/hephaestus/supply-ordering@sha256:0000000000000000000000000000000000000000000000000000000000000001
+  ephemeralContainers:
+    - name: debugger
+      image: docker.io/library/nginx:1.29

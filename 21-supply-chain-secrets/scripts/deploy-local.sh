@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# 21 on the local kind cluster: registry -> OpenBao (init/unseal/configure) -> the three images through the supply
+# chain (Jib, SBOM, Trivy, attest, sign) -> overlay by digest -> manifests (Kyverno admits only what passes) ->
+# secrets from OpenBao -> realm import -> migrations -> services -> HTTP through the platform Gateway, HTTPS through
+# 21's Gateway with the CA of cert-manager.
+# Needs the platform with gateway, cnpg, keycloak, certManager, externalSecrets, openbao, kyverno:
+# platform/bootstrap.sh supply-chain (or full).
+#   21-supply-chain-secrets/scripts/deploy-local.sh        (SKIP_BUILD=true reuses target/supply/images.txt)
+set -euo pipefail
+cd "$(dirname "$0")/.."   # 21-supply-chain-secrets
+source scripts/lib.sh
+
+for crd in imagevalidatingpolicies.policies.kyverno.io externalsecrets.external-secrets.io certificates.cert-manager.io \
+        keycloakrealmimports.k8s.keycloak.org clusters.postgresql.cnpg.io; do
+    kubectl get crd "$crd" >/dev/null 2>&1 || fail "CRD $crd missing: platform/bootstrap.sh supply-chain"
+done
+../platform/registry.sh
+scripts/openbao-init.sh
+if [ "${SKIP_BUILD:-false}" != true ] || [ ! -s target/supply/images.txt ]; then
+    [ -s base-image.txt ] || scripts/supply.sh --pin-base
+    for m in inventory ordering gateway; do scripts/supply.sh "$m"; done
+fi
+scripts/overlay.sh >/dev/null
+
+# Migration jobs are immutable once created: replace them
+k delete job ordering-migrate inventory-migrate --ignore-not-found >/dev/null 2>&1 || true
+kubectl kustomize target/overlay-local > target/rendered.yaml
+kubectl apply -f target/rendered.yaml >/dev/null
+ok "manifests applied (admitted by Kyverno)"
+
+MSYS_NO_PATHCONV=1 kubectl -n keycloak wait --for=condition=Ready externalsecret/realm-21-secrets --timeout=120s >/dev/null
+k wait --for=condition=Ready externalsecret/oauth2-clients --timeout=120s >/dev/null
+ok "secrets from OpenBao (ExternalSecrets Ready)"
+k wait --for=condition=Ready certificate/secure-shop-21 --timeout=180s >/dev/null
+MSYS_NO_PATHCONV=1 kubectl -n cert-manager get secret hephaestus-21-root-ca -o jsonpath='{.data.ca\.crt}' \
+    | base64 -d > target/hephaestus-21-ca.crt
+k create configmap hephaestus-21-ca --from-file=ca.crt="$(cd target && { pwd -W 2>/dev/null || pwd; })/hephaestus-21-ca.crt" \
+    --dry-run=client -o yaml | kubectl apply -f - >/dev/null
+ok "certificate Ready; CA in target/hephaestus-21-ca.crt and ConfigMap hephaestus-21-ca"
+for _ in $(seq 1 90); do
+    [ "$(MSYS_NO_PATHCONV=1 kubectl -n keycloak get keycloakrealmimport hephaestus-21 -o jsonpath='{.status.conditions[?(@.type=="Done")].status}' 2>/dev/null)" = True ] && break
+    sleep 2
+done
+[ "$(MSYS_NO_PATHCONV=1 kubectl -n keycloak get keycloakrealmimport hephaestus-21 -o jsonpath='{.status.conditions[?(@.type=="Done")].status}')" = True ] \
+    || fail "realm hephaestus-21 not imported"
+ok "realm hephaestus-21 imported (placeholders from OpenBao)"
+k wait --for=condition=Ready cluster/ordering-db cluster/inventory-db --timeout=300s >/dev/null
+k wait --for=condition=Complete job/ordering-migrate job/inventory-migrate --timeout=300s >/dev/null
+k rollout restart deploy/gateway deploy/ordering deploy/inventory >/dev/null
+k rollout status deploy/gateway deploy/ordering deploy/inventory --timeout=300s
+k wait --for=condition=Programmed gateway/supply-21 --timeout=180s >/dev/null
+
+for _ in $(seq 1 60); do
+    [ "$(curl -s -o /dev/null -w '%{http_code}' -H "Host: $HOST" "$INGRESS/actuator/health/readiness" || true)" = 200 ] && break
+    sleep 2
+done
+[ "$(curl -s -o /dev/null -w '%{http_code}' -H "Host: $HOST" "$INGRESS/actuator/health/readiness" || true)" = 200 ] \
+    || fail "21 through the ingress"
+ok "21 deployed: http://$HOST (https with target/hephaestus-21-ca.crt)"

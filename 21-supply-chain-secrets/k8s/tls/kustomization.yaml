@@ -1,0 +1,9 @@
+# TLS for 21 from cert-manager: a self-signed root (in cert-manager's namespace, where ClusterIssuers read CA
+# secrets) -> ClusterIssuer hephaestus-21-ca -> the leaf for secure-shop-21.localtest.me, served by 21's own Gateway
+# on port 443 (the platform Gateway keeps HTTP only).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - issuers.yaml
+  - gateway.yaml

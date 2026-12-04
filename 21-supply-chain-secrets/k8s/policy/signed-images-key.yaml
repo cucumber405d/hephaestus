@@ -1,0 +1,62 @@
+# Our images from the local registry (scripts/supply.sh): signed with the key in OpenBao Transit (cosign-21, its
+# public key in ConfigMap kyverno/cosign-21-pub), with a CycloneDX SBOM and a Trivy vulnerability report attached as
+# attestations signed with the same key, and no CRITICAL vulnerability that has a fix (Trivy --ignore-unfixed). Tags
+# become digests (mutateDigest). Every signature and attestation must be in the public transparency log Rekor (no
+# insecureIgnoreTlog: Kyverno 1.20 cannot verify keyed attestations without a log entry, kyverno/kyverno#18054).
+apiVersion: policies.kyverno.io/v1
+kind: ImageValidatingPolicy
+metadata:
+  name: supply-21-signed-images-key
+spec:
+  validationActions: [Deny]
+  failurePolicy: Fail
+  webhookConfiguration:
+    timeoutSeconds: 30
+  evaluation:
+    background:
+      enabled: false
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods, pods/ephemeralcontainers]   # kubectl debug adds containers through the subresource
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: hephaestus-21
+  matchImageReferences:
+    - glob: "kind-registry:5000/hephaestus/supply-*"
+  attestors:
+    - name: trusted
+      cosign:
+        key:
+          expression: resource.Get("v1", "configmaps", "kyverno", "cosign-21-pub").data["cosign.pub"]
+  attestations:
+    - name: sbom
+      intoto:
+        type: https://cyclonedx.org/bom
+    - name: vuln
+      intoto:
+        type: https://cosign.sigstore.dev/attestation/vuln/v1
+  validationConfigurations:
+    mutateDigest: true
+    verifyDigest: true
+    required: true
+  variables:
+    # every container a pod can run: init containers run first, ephemeral ones come later with kubectl debug
+    - name: allImages
+      expression: >-
+        images.containers +
+        ('initContainers' in images ? images.initContainers : []) +
+        ('ephemeralContainers' in images ? images.ephemeralContainers : [])
+  validations:
+    - expression: variables.allImages.map(image, verifyImageSignatures(image, [attestors.trusted])).all(e, e > 0)
+      message: image is not signed by a trusted signer of 21
+    - expression: variables.allImages.map(image, verifyAttestationSignatures(image, attestations.sbom, [attestors.trusted])).all(e, e > 0)
+      message: image has no signed CycloneDX SBOM attestation
+    - expression: >-
+        variables.allImages.all(image,
+          verifyAttestationSignatures(image, attestations.vuln, [attestors.trusted]) > 0 &&
+          !extractPayload(image, attestations.vuln).predicate.scanner.result.Results.exists(r,
+            has(r.Vulnerabilities) && r.Vulnerabilities.exists(v, v.Severity == 'CRITICAL')))
+      message: image has no signed Trivy report, or the report lists a CRITICAL vulnerability with a fix

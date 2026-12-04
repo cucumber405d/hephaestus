@@ -1,0 +1,6 @@
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Values
+namespaceSelector:
+  - name: hephaestus-21
+    labels:
+      kubernetes.io/metadata.name: hephaestus-21

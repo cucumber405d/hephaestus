@@ -1,0 +1,197 @@
+# Shared helpers of the 21 cluster scripts (sourced). Secrets never reach stdout/stderr: tokens and keys live in
+# files under a private temp directory ($PRIV, mode 700, removed on exit) and travel to curl and containers as files.
+NS=hephaestus-21
+BAO_NS=openbao
+BAO_POD=openbao-0
+BAO_PORT="${BAO_PORT:-8200}"
+COSIGN_IMAGE="${COSIGN_IMAGE:-ghcr.io/sigstore/cosign/cosign:v2.6.1}"
+TRIVY_IMAGE="${TRIVY_IMAGE:-aquasec/trivy:0.67.2}"
+KYVERNO_CLI_IMAGE="${KYVERNO_CLI_IMAGE:-ghcr.io/kyverno/kyverno-cli:v1.20.0}"
+CURL_IMAGE="${CURL_IMAGE:-curlimages/curl:8.17.0}"
+INGRESS="${INGRESS:-http://127.0.0.1}"
+HOST=secure-shop-21.localtest.me
+REGISTRY_HOST="${REGISTRY_HOST:-localhost:5001}"   # pushes from the host
+REGISTRY_CLUSTER=kind-registry:5000   # nodes, pods, tool containers on network kind
+
+k() { MSYS_NO_PATHCONV=1 kubectl -n "$NS" "$@"; }
+ok() { echo "ok    $*"; }
+fail() { echo "FAIL  $*" >&2; exit 1; }
+now() { date +%s; }
+# Docker Desktop on Windows wants C:/... for bind mounts; pwd -W gives that in Git Bash, plain pwd elsewhere
+hostpath() { (cd "$1" && { pwd -W 2>/dev/null || pwd; }); }
+
+PRIV=$(mktemp -d); chmod 700 "$PRIV"
+# Git Bash: a C:/... path that bash, curl (@file), kubectl (--from-file) and docker (--env-file) all read
+if command -v cygpath >/dev/null 2>&1; then PRIV=$(cygpath -m "$PRIV"); fi
+cleanup_lib() { [ -z "${BAO_PF_PID:-}" ] || kill "$BAO_PF_PID" 2>/dev/null || true; rm -rf "$PRIV"; }
+trap cleanup_lib EXIT   # scripts with their own EXIT trap call cleanup_lib in it
+
+# --- OpenBao over its HTTP API (port-forward to the pod: it answers while sealed, the Service may not) ---------
+bao_forward() {
+    [ -z "${BAO_PF_PID:-}" ] || return 0
+    # Tool containers reach it as host.docker.internal: Docker Desktop (Windows, macOS) forwards that to the host's
+    # loopback, so 127.0.0.1 is enough there (no listening port on the network, no firewall prompt); on Linux
+    # host.docker.internal is the bridge gateway, which needs a listener on all interfaces
+    local address=127.0.0.1
+    [ "$(uname -s)" != Linux ] || address=0.0.0.0
+    MSYS_NO_PATHCONV=1 kubectl -n "$BAO_NS" port-forward --address "$address" "pod/$BAO_POD" "$BAO_PORT:8200" \
+        > "$PRIV/pf.log" 2>&1 &
+    BAO_PF_PID=$!
+    local i
+    for i in $(seq 1 30); do
+        curl -s -o /dev/null "http://127.0.0.1:$BAO_PORT/v1/sys/seal-status" && return 0
+        sleep 1
+    done
+    fail "no port-forward to OpenBao ($(cat "$PRIV/pf.log"))"
+}
+# bao_api <method> <path> [token-file]: JSON body on stdin for PUT/POST; prints the response body (may be secret:
+# callers redirect it to a file under $PRIV, never to the terminal); returns non-zero on HTTP >= 400
+bao_api() {
+    local method="$1" path="$2" token="${3:-$PRIV/root-token}" code
+    bao_forward
+    local args=(-s -o "$PRIV/resp" -w '%{http_code}' -X "$method" "http://127.0.0.1:$BAO_PORT/v1/$path")
+    [ ! -f "$token" ] || { printf 'X-Vault-Token: %s\n' "$(cat "$token")" > "$PRIV/hdr"; args+=(-H "@$PRIV/hdr"); }
+    case "$method" in PUT|POST) args+=(-H 'Content-Type: application/json' --data-binary @-) ;; esac
+    code=$(curl "${args[@]}") || code=000
+    cat "$PRIV/resp"
+    [ "$code" -lt 400 ] 2>/dev/null
+}
+# json <python expression on d>: reads JSON on stdin, prints the expression (for non-secret fields)
+json() { python3 -c "import json, sys; d = json.load(sys.stdin); print($1)" | tr -d '\r'; }
+# root token and unseal key from Secret openbao-init into $PRIV (never printed)
+bao_load_init() {
+    MSYS_NO_PATHCONV=1 kubectl -n "$BAO_NS" get secret openbao-init -o jsonpath='{.data.root-token}' \
+        | base64 -d > "$PRIV/root-token"
+    MSYS_NO_PATHCONV=1 kubectl -n "$BAO_NS" get secret openbao-init -o jsonpath='{.data.unseal-key}' \
+        | base64 -d > "$PRIV/unseal-key"
+    [ -s "$PRIV/root-token" ] && [ -s "$PRIV/unseal-key" ]
+}
+# bao_unsealed: fails with the fix when OpenBao is sealed (it starts sealed after every cluster or laptop restart;
+# External Secrets then keeps the last values and only reports SecretSyncedError)
+bao_unsealed() {
+    [ "$(bao_api GET sys/seal-status none | json 'd["sealed"]')" = False ] \
+        || fail "OpenBao is sealed or unreachable (cluster or laptop restarted?): run scripts/openbao-init.sh"
+}
+# bao_secrets: root token into $PRIV, OpenBao unsealed - before every read or write of 21's secrets
+bao_secrets() { bao_unsealed; bao_load_init; }
+# secret_values: every secret value of 21, one per line (for scripts/test/no-secrets-in-output.sh)
+secret_values() {
+    bao_secrets
+    cat "$PRIV/root-token"; echo; cat "$PRIV/unseal-key"; echo
+    bao_api GET secret/data/hephaestus-21/oauth2 | json '"\n".join(d["data"]["data"].values())'
+    bao_api GET secret/data/hephaestus-21/users | json '"\n".join(d["data"]["data"].values())'
+}
+# cosign_token: a 30-minute token with policy cosign-21 into $PRIV/cosign.env (VAULT_ADDR, VAULT_TOKEN for cosign)
+cosign_token() {
+    bao_secrets
+    echo '{"policies":["cosign-21"],"ttl":"30m"}' | bao_api POST auth/token/create > "$PRIV/token.json" \
+        || fail "token for cosign"
+    { echo "VAULT_ADDR=http://host.docker.internal:$BAO_PORT"
+      echo "VAULT_TOKEN=$(json 'd["auth"]["client_token"]' < "$PRIV/token.json")"; } > "$PRIV/cosign.env"
+    rm -f "$PRIV/token.json"
+}
+
+# pod_output <name> <overrides JSON>: runs a one-shot curl pod in hephaestus-21 to completion and prints its log
+# ("kubectl run -i" can miss the output of a container that ends before the attach)
+pod_output() {
+    k delete pod "$1" --ignore-not-found >/dev/null 2>&1 || true
+    k run "$1" --restart=Never --image="$CURL_IMAGE" --overrides="$2" >/dev/null
+    k wait --for=jsonpath='{.status.phase}'=Succeeded "pod/$1" --timeout=120s >/dev/null 2>&1 \
+        || k wait --for=jsonpath='{.status.phase}'=Failed "pod/$1" --timeout=5s >/dev/null 2>&1 || true
+    k logs "$1" 2>/dev/null | tr -d '\r'
+    k delete pod "$1" --wait=false >/dev/null 2>&1 || true
+}
+
+# registry_digest <repository> <tag>: the digest the local registry serves for a tag (what a node will pull)
+registry_digest() {
+    curl -s -I -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.docker.distribution.manifest.v2+json' \
+        "http://$REGISTRY_HOST/v2/$1/manifests/$2" | tr -d '\r' | sed -n 's/^[Dd]ocker-[Cc]ontent-[Dd]igest: //p'
+}
+
+# registry_tag <reference by digest> <tag>: points a tag of the same repository at that digest (Registry API: the
+# manifest read by digest is put back under the tag)
+registry_tag() {
+    local path="${1#"$REGISTRY_CLUSTER"/}" type
+    curl -s -D "$PRIV/manifest.hdr" -o "$PRIV/manifest" -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.docker.distribution.manifest.v2+json' \
+        "http://$REGISTRY_HOST/v2/${path%@*}/manifests/${path#*@}"
+    type=$(tr -d '\r' < "$PRIV/manifest.hdr" | sed -n 's/^[Cc]ontent-[Tt]ype: //p')
+    [ "$(curl -s -o /dev/null -w '%{http_code}' -X PUT -H "Content-Type: $type" --data-binary "@$PRIV/manifest" \
+        "http://$REGISTRY_HOST/v2/${path%@*}/manifests/$2")" = 201 ]
+}
+
+# --- the shop from the host --------------------------------------------------------------------------------
+# *.localtest.me is 127.0.0.1 in public DNS, but some resolvers (routers with DNS-rebinding protection) drop such
+# answers: curl is told directly, for the shop and Keycloak, on ports 80 and 443
+web() {
+    curl --resolve "$HOST:80:127.0.0.1" --resolve "$HOST:443:127.0.0.1" \
+        --resolve keycloak.localtest.me:80:127.0.0.1 "$@"
+}
+BASE="http://$HOST"
+KEYCLOAK=http://keycloak.localtest.me
+# login_alice <cookie jar>: alice through the BFF (Authorization Code + PKCE), her password from OpenBao (never printed)
+login_alice() {
+    local jar="$1" to_keycloak form_action back
+    bao_secrets
+    # no trailing newline: curl's --data-urlencode name@file sends the file as it is
+    bao_api GET secret/data/hephaestus-21/users | json 'd["data"]["data"]["alice"]' | tr -d '\n' > "$PRIV/alice.pw"
+    to_keycloak=$(web -s -b "$jar" -c "$jar" -o /dev/null -w '%{redirect_url}' "$BASE/oauth2/authorization/keycloak")
+    case "$to_keycloak" in "$KEYCLOAK"/realms/hephaestus-21/*) ;; *) fail "login_alice: no redirect to realm hephaestus-21: $to_keycloak" ;; esac
+    form_action=$(web -s -b "$jar" -c "$jar" "$to_keycloak" | grep -o 'action="[^"]*"' | sed -n 1p | sed 's/^action="//; s/"$//; s/&amp;/\&/g')
+    [ -n "$form_action" ] || fail "login_alice: no login form at Keycloak"
+    back=$(web -s -b "$jar" -c "$jar" -o /dev/null -w '%{redirect_url}' --data-urlencode username=alice \
+        --data-urlencode "password@$PRIV/alice.pw" --data-urlencode credentialId= "$form_action")
+    case "$back" in "$BASE"/login/oauth2/code/keycloak\?*) ;; *) fail "login_alice: Keycloak did not accept alice's password from OpenBao: $back" ;; esac
+    web -s -b "$jar" -c "$jar" -o /dev/null "$back"
+    web -s -b "$jar" -c "$jar" "$BASE/me" | grep -q '"name":"alice"' || fail "login_alice: /me does not show alice"
+}
+
+# --- admission --------------------------------------------------------------------------------------------
+# registry_has <reference by digest>: the local registry still serves it (a recreated registry starts empty)
+registry_has() {
+    local path="${1#"$REGISTRY_CLUSTER"/}"
+    [ "$(curl -s -o /dev/null -w '%{http_code}' -I -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.docker.distribution.manifest.v2+json' \
+        "http://$REGISTRY_HOST/v2/${path%@*}/manifests/${path#*@}")" = 200 ]
+}
+# variant <name>: the reference of a variant image, built once per cosign-21 key (a new cluster has a new key, and a
+# variant signed with the old one would be denied for the wrong reason) and rebuilt when the registry lost it
+variant() {
+    local ref key variants=target/supply/variants.txt
+    mkdir -p target/e2e; touch "$variants"
+    key=$( { cat target/cosign-21.pub 2>/dev/null || true; } | sha256sum | cut -c1-16)
+    [ "$(sed -n 's/^key=//p' "$variants" | tr -d '\r')" = "$key" ] || echo "key=$key" > "$variants"
+    ref=$(sed -n "s/^$1=//p" "$variants" | tr -d '\r' | tail -1)
+    if [ -n "$ref" ] && ! registry_has "$ref"; then
+        grep -v "^$1=" "$variants" > "$PRIV/variants" || true; cp "$PRIV/variants" "$variants"; ref=""
+    fi
+    if [ -z "$ref" ]; then
+        scripts/supply.sh inventory "--$1" > "target/e2e/variant-$1.log" 2>&1 || true
+        ref=$(sed -n 's/^ref=//p' "target/e2e/variant-$1.log" | tr -d '\r')
+        [ -n "$ref" ] || { tail -15 "target/e2e/variant-$1.log" >&2; fail "variant $1 not built (target/e2e/variant-$1.log)"; }
+        echo "$1=$ref" >> "$variants"
+    fi
+    echo "$ref"
+}
+admit() {   # admit <image> [kubectl run args...]: server-side dry run of a pod in hephaestus-21; prints the answer
+    local image="$1"; shift
+    k run "admission-$(date +%s%N | tail -c 7)" --image="$image" --restart=Never --dry-run=server -o name "$@" 2>&1 \
+        | tr -d '\r' || true
+}
+
+# --- tools in containers on network kind (they reach kind-registry:5000 and, through the host, OpenBao) ------
+# Linux: the containers run as the caller, so what they write into target/ is the caller's (a root-owned
+# trivy-cache could not be read back, a cosign as nonroot could not write its key into the caller's directory) and
+# HOME is writable (cosign's Sigstore cache). Docker Desktop (Windows, macOS) maps bind-mount ownership itself.
+CONTAINER_USER=()
+[ "$(uname -s)" != Linux ] || CONTAINER_USER=(--user "$(id -u):$(id -g)" -e HOME=/tmp)
+# tool <image> <args...>: working directory = 21-supply-chain-secrets mounted at /w
+tool() {
+    local image="$1"; shift
+    MSYS_NO_PATHCONV=1 docker run --rm --network kind --add-host host.docker.internal:host-gateway "${CONTAINER_USER[@]}" \
+        -v "$(hostpath "$(dirname "${BASH_SOURCE[0]}")/..")":/w -w /w "$image" "$@"
+}
+# cosign <args...>: with the signing token (cosign_token first) or COSIGN_ENV_FILE
+cosign() {
+    MSYS_NO_PATHCONV=1 docker run --rm --network kind --add-host host.docker.internal:host-gateway "${CONTAINER_USER[@]}" \
+        --env-file "${COSIGN_ENV_FILE:-$PRIV/cosign.env}" -v "$(hostpath "$(dirname "${BASH_SOURCE[0]}")/..")":/w -w /w \
+        "$COSIGN_IMAGE" "$@"
+}
