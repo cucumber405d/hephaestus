@@ -30,6 +30,11 @@ k delete job ordering-migrate inventory-migrate --ignore-not-found >/dev/null 2>
 kubectl kustomize target/overlay-local > target/rendered.yaml
 kubectl apply -f target/rendered.yaml >/dev/null
 ok "manifests applied (admitted by Kyverno)"
+# Sync now, not after External Secrets' error backoff (minutes): a store that changed its OpenBao role (or a value
+# rotated in OpenBao) would otherwise wait out the retries of the old one
+for es in keycloak/realm-21-secrets "$NS/oauth2-clients"; do
+    MSYS_NO_PATHCONV=1 kubectl -n "${es%/*}" annotate externalsecret "${es#*/}" force-sync="$(date +%s)" --overwrite >/dev/null
+done
 
 MSYS_NO_PATHCONV=1 kubectl -n keycloak wait --for=condition=Ready externalsecret/realm-21-secrets --timeout=120s >/dev/null
 k wait --for=condition=Ready externalsecret/oauth2-clients --timeout=120s >/dev/null
