@@ -58,6 +58,22 @@ for d in docs:
             for v in s["validations"]:
                 assert "images.containers" not in v["expression"], \
                     f"{d['metadata']['name']}: a validation checks only images.containers"
+for d in docs:
+    if d["kind"] == "ImageValidatingPolicy":
+        name, vals = d["metadata"]["name"], d["spec"]["validations"]
+        report = [v for v in vals if "attestations.vuln" in v["expression"] and "CRITICAL" not in v["expression"]]
+        critical = [v for v in vals if "CRITICAL" in v["expression"]]
+        assert len(report) == 1 and "CRITICAL" not in report[0]["message"], f"{name}: no own check for the Trivy report"
+        assert len(critical) == 1 and "has(extractPayload" in critical[0]["expression"].replace(" ", ""), f"{name}: Results read without has()"
+keyless = next(d for d in docs if d["metadata"]["name"] == "supply-21-signed-images-keyless")["spec"]
+subject = keyless["attestors"][0]["cosign"]["keyless"]["identities"][0]["subjectRegExp"]
+assert subject == r"^https://github\.com/cucumber405d/hephaestus/\.github/workflows/21-supply-chain-secrets\.yml@refs/heads/main$", \
+    f"keyless: only 21's workflow on main may sign: {subject}"
+for d in docs:
+    if d["kind"] == "SecretStore":
+        want = {"hephaestus-21": "openbao-reader-21", "keycloak": "openbao-reader-21-keycloak"}[d["metadata"]["namespace"]]
+        got = d["spec"]["provider"]["vault"]["auth"]["kubernetes"]["role"]
+        assert got == want, f"SecretStore in {d['metadata']['namespace']}: role {got}, want {want}"
 leaf = next(d for d in docs if d["kind"] == "Certificate" and d["metadata"]["name"] == "secure-shop-21")["spec"]
 assert leaf["issuerRef"]["name"] == "hephaestus-21-ca" and leaf["dnsNames"] == ["secure-shop-21.localtest.me"], leaf
 print(f"{target}: OK {dict(sorted(kinds.items()))}")

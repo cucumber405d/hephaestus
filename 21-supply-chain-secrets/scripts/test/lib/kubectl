@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Stand-in for kubectl in scripts/test/lib-test.sh: appends its arguments to $KUBECTL_LOG and answers what
+# lib.sh and openbao-init.sh ask. KUBECTL_MODE: pf-dies (port-forward exits at once, as when the port is taken),
+# create-fails (creating Secret openbao-init fails).
+echo "$*" >> "${KUBECTL_LOG:-/dev/null}"
+case "$*" in
+    *port-forward*)
+        [ "${KUBECTL_MODE:-}" != pf-dies ] || { echo "unable to listen on port: address already in use" >&2; exit 1; }
+        exec sleep 300 ;;
+    *"get secret openbao-init"*root-token*) printf 's.root-token-of-the-stand-in' | base64 ;;
+    *"get secret openbao-init"*unseal-key*) printf 'unseal-key-of-the-stand-in' | base64 ;;
+    *"get secret keycloak-initial-admin"*password*) printf 'keycloak-admin-password-of-the-stand-in' | base64 ;;
+    *"create secret generic openbao-init"*) [ "${KUBECTL_MODE:-}" != create-fails ] || { echo "connection refused" >&2; exit 1; } ;;
+esac
+exit 0

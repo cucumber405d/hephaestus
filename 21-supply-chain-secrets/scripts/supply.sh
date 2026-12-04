@@ -96,8 +96,13 @@ cosign sign "${flags[@]}" "$ref" >/dev/null 2>"$PRIV/err" || { cat "$PRIV/err" >
 ok "signed and attested with ${key#/w/}"
 
 if [ -z "$VARIANT" ]; then
+    # key=: the cosign-21 key the list was signed with; images of another key are dropped (deploy-local's SKIP_BUILD)
     touch target/supply/images.txt
-    grep -v "^$MODULE=" target/supply/images.txt > "$PRIV/images" || true
-    { cat "$PRIV/images"; echo "$MODULE=$ref"; } > target/supply/images.txt
+    if [ "$(sed -n 's/^key=//p' target/supply/images.txt | tr -d '\r')" = "$(pub_key_id)" ]; then
+        grep -v -e "^$MODULE=" -e '^key=' target/supply/images.txt > "$PRIV/images" || true
+    else
+        : > "$PRIV/images"
+    fi
+    { echo "key=$(pub_key_id)"; cat "$PRIV/images"; echo "$MODULE=$ref"; } > target/supply/images.txt
 fi
 echo "ref=$ref"

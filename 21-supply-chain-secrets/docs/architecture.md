@@ -51,8 +51,9 @@ namespace исключены: падение Kyverno не останавлива
 
 - OpenBao — один сервер на Raft (не dev-режим: данные переживают рестарт). Init, unseal и настройку делает
   `scripts/openbao-init.sh` через HTTP API: KV v2 `secret/`, Transit с ключом `cosign-21`, Kubernetes auth (роль
-  `openbao-reader-21` для ServiceAccount `openbao-reader` в `hephaestus-21` и `keycloak`, политика — только чтение
-  `secret/data/hephaestus-21/*`), политика `cosign-21` (sign/verify ключа). Ключ распечатки и root token — Secret
+  `openbao-reader-21` для ServiceAccount `openbao-reader` в `hephaestus-21` — только чтение секретов клиентов OAuth2
+  `secret/data/hephaestus-21/oauth2`; роль `openbao-reader-21-keycloak` для того же ServiceAccount в `keycloak` —
+  ещё и пароли тестовых пользователей `…/users`: приложению они не нужны), политика `cosign-21` (sign/verify ключа). Ключ распечатки и root token — Secret
   `openbao/openbao-init`: учебное упрощение, в бою — auto-unseal (KMS/HSM) и Shamir у людей.
 - External Secrets раз в 15 с сверяет OpenBao и Secret. Поды читают env при старте: после ротации их
   перезапускают (`drill.sh 2`).
