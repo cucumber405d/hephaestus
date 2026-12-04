@@ -72,5 +72,13 @@ jobs:
           kubectl -n argocd get applications -o wide || true
           kubectl -n argocd get applications -o yaml | grep -A12 'conditions:\|operationState:' | head -200 || true
           kubectl get pods -A -o wide || true
+          # why an Application is Degraded: the Gateway API objects' conditions and the resources Argo CD marks
+          kubectl get gateway,httproute -A -o yaml | grep -B3 -A14 'conditions:' | head -200 || true
+          kubectl -n argocd get applications -o json | python3 -c 'import json, sys
+          for a in json.load(sys.stdin)["items"]:
+              for r in a.get("status", {}).get("resources", []):
+                  h = r.get("health", {})
+                  if h.get("status") not in (None, "Healthy"):
+                      print(a["metadata"]["name"], r["kind"], r.get("namespace"), r["name"], h.get("status"), h.get("message", ""))' || true
           kubectl get events -A --sort-by=.metadata.creationTimestamp | tail -80 || true
           kubectl -n catalog logs -l app.kubernetes.io/name=catalog --tail=100 || true
