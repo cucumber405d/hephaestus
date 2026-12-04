@@ -40,12 +40,12 @@ ok "tool containers read $REGISTRY_CLUSTER"
 echo "==> 2. cosign with the key in OpenBao Transit"
 cosign_token
 bao_forward
-cosign sign --yes --key hashivault://cosign-21 --tlog-upload=false --allow-http-registry "$ref" >/dev/null 2>"$PRIV/sign.err" \
+cosign sign --yes --key hashivault://cosign-21 --tlog-upload=false --allow-http-registry --allow-insecure-registry "$ref" >/dev/null 2>"$PRIV/sign.err" \
     || { cat "$PRIV/sign.err" >&2; fail "cosign sign --key hashivault://cosign-21"; }
 ok "signed $ref with hashivault://cosign-21"
-cosign verify --key hashivault://cosign-21 --insecure-ignore-tlog --allow-http-registry "$ref" >/dev/null 2>"$PRIV/v1.err" \
+cosign verify --key hashivault://cosign-21 --insecure-ignore-tlog --allow-http-registry --allow-insecure-registry "$ref" >/dev/null 2>"$PRIV/v1.err" \
     || { cat "$PRIV/v1.err" >&2; fail "cosign verify with the Transit key"; }
-cosign verify --key /w/target/cosign-21.pub --insecure-ignore-tlog --allow-http-registry "$ref" >/dev/null 2>"$PRIV/v2.err" \
+cosign verify --key /w/target/cosign-21.pub --insecure-ignore-tlog --allow-http-registry --allow-insecure-registry "$ref" >/dev/null 2>"$PRIV/v2.err" \
     || { cat "$PRIV/v2.err" >&2; fail "cosign verify with the exported public key"; }
 ok "verified with the Transit key and with target/cosign-21.pub"
 MSYS_NO_PATHCONV=1 kubectl delete namespace "$GATE_NS" --wait=false >/dev/null
