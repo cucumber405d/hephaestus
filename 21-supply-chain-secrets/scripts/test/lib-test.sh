@@ -98,6 +98,21 @@ out=$(KUBECTL_MODE=pf-dies REAL_PF=true lib_run bao_forward 2>&1) && fail "bao_f
 grep -q 'port-forward' <<< "$out" || fail "stale listener: the message does not say what ended: $out"
 echo "ok    a dead port-forward is noticed although the port answers"
 
+# 5b. without BAO_PORT the scripts pick a free port (a forward left over by an earlier run keeps 8200 taken)
+python3 -c 'import socket, time
+s = socket.socket(); s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+try:
+    s.bind(("127.0.0.1", 8200)); s.listen()
+except OSError:
+    pass   # taken already: just as good
+time.sleep(30)' & holder=$!
+sleep 1
+chosen=$(cd "$work" && env -u BAO_PORT bash -c 'source "$1"; echo "$BAO_PORT"' _ "$HERE/../lib.sh")
+kill "$holder" 2>/dev/null || true
+[ "$chosen" != 8200 ] && python3 -c 'import socket, sys; socket.socket().bind(("127.0.0.1", int(sys.argv[1])))' "$chosen" 2>/dev/null \
+    || fail "BAO_PORT unset: '$chosen' is not a free port"
+echo "ok    without BAO_PORT a free port ($chosen)"
+
 # 6. where the forward listens
 : > "$KUBECTL_LOG"
 PATH="$work/bin:$PATH" REAL_PF=true lib_run bao_forward >/dev/null 2>&1 || fail "bao_forward failed with a live forward"

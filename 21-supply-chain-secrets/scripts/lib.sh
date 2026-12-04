@@ -3,7 +3,9 @@
 NS=hephaestus-21
 BAO_NS=openbao
 BAO_POD=openbao-0
-BAO_PORT="${BAO_PORT:-8200}"
+# a free local port per run: a port-forward left over by an earlier run (on Windows, killing the Git Bash side can
+# leave kubectl.exe alive) would keep a fixed port taken
+BAO_PORT="${BAO_PORT:-$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])' | tr -d '\r')}"
 COSIGN_IMAGE="${COSIGN_IMAGE:-ghcr.io/sigstore/cosign/cosign:v2.6.1}"
 TRIVY_IMAGE="${TRIVY_IMAGE:-aquasec/trivy:0.67.2}"
 KYVERNO_CLI_IMAGE="${KYVERNO_CLI_IMAGE:-ghcr.io/kyverno/kyverno-cli:v1.20.0}"
@@ -30,7 +32,11 @@ cleanup_lib() {
         printf 'X-Vault-Token: %s\n' "$(cat "$PRIV/cosign-token")" > "$PRIV/revoke-hdr"
         curl -s -o /dev/null -X POST -H "@$PRIV/revoke-hdr" "http://127.0.0.1:$BAO_PORT/v1/auth/token/revoke-self" || true
     fi
-    [ -z "${BAO_PF_PID:-}" ] || kill "$BAO_PF_PID" 2>/dev/null || true
+    if [ -n "${BAO_PF_PID:-}" ]; then
+        # Git Bash: the native kubectl.exe behind the background job, by its Windows pid
+        [ ! -r "/proc/$BAO_PF_PID/winpid" ] || taskkill //F //PID "$(cat "/proc/$BAO_PF_PID/winpid")" >/dev/null 2>&1 || true
+        kill "$BAO_PF_PID" 2>/dev/null || true
+    fi
     rm -rf "$PRIV"
 }
 trap cleanup_lib EXIT   # scripts with their own EXIT trap call cleanup_lib in it
@@ -91,6 +97,7 @@ bao_load_init() {
 # bao_unsealed: fails with the fix when OpenBao is sealed (it starts sealed after every cluster or laptop restart;
 # External Secrets then keeps the last values and only reports SecretSyncedError)
 bao_unsealed() {
+    bao_forward   # here, not in the pipeline below: its failure must stop the script with its own message
     [ "$(bao_api GET sys/seal-status none | json 'd["sealed"]')" = False ] \
         || fail "OpenBao is sealed or unreachable (cluster or laptop restarted?): run scripts/openbao-init.sh"
 }
