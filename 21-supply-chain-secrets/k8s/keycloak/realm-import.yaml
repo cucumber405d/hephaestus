@@ -1,6 +1,6 @@
 # The realm "hephaestus-21": 07's realm (07-security/k8s/keycloak-realm.yaml) with every secret replaced by a placeholder
 # that the Keycloak operator fills from Secret realm-21-secrets - written by External Secrets from OpenBao (../secrets).
-# The operator imports a realm once: later changes of a client secret go through the Admin API (scripts/rotate.sh).
+# The operator imports a realm once: later changes of a client secret go through the Admin API (scripts/drill.sh 2).
 # Lives in the keycloak namespace next to the Keycloak CR.
 apiVersion: k8s.keycloak.org/v2alpha1
 kind: KeycloakRealmImport

@@ -3,7 +3,9 @@
 NS=hephaestus-21
 BAO_NS=openbao
 BAO_POD=openbao-0
-BAO_PORT="${BAO_PORT:-8200}"
+# a free local port per run: a port-forward left over by an earlier run (on Windows, killing the Git Bash side can
+# leave kubectl.exe alive) would keep a fixed port taken
+BAO_PORT="${BAO_PORT:-$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])' | tr -d '\r')}"
 COSIGN_IMAGE="${COSIGN_IMAGE:-ghcr.io/sigstore/cosign/cosign:v2.6.1}"
 TRIVY_IMAGE="${TRIVY_IMAGE:-aquasec/trivy:0.67.2}"
 KYVERNO_CLI_IMAGE="${KYVERNO_CLI_IMAGE:-ghcr.io/kyverno/kyverno-cli:v1.20.0}"
@@ -23,7 +25,20 @@ hostpath() { (cd "$1" && { pwd -W 2>/dev/null || pwd; }); }
 PRIV=$(mktemp -d); chmod 700 "$PRIV"
 # Git Bash: a C:/... path that bash, curl (@file), kubectl (--from-file) and docker (--env-file) all read
 if command -v cygpath >/dev/null 2>&1; then PRIV=$(cygpath -m "$PRIV"); fi
-cleanup_lib() { [ -z "${BAO_PF_PID:-}" ] || kill "$BAO_PF_PID" 2>/dev/null || true; rm -rf "$PRIV"; }
+cleanup_lib() {
+    # the signing token is short-lived anyway (30 min); revoked so that a leaked copy is worthless at once
+    if [ -f "$PRIV/cosign.env" ] && [ -n "${BAO_PF_PID:-}" ]; then
+        sed -n 's/^VAULT_TOKEN=//p' "$PRIV/cosign.env" | tr -d '\r\n' > "$PRIV/cosign-token"
+        printf 'X-Vault-Token: %s\n' "$(cat "$PRIV/cosign-token")" > "$PRIV/revoke-hdr"
+        curl -s -o /dev/null -X POST -H "@$PRIV/revoke-hdr" "http://127.0.0.1:$BAO_PORT/v1/auth/token/revoke-self" || true
+    fi
+    if [ -n "${BAO_PF_PID:-}" ]; then
+        # Git Bash: the native kubectl.exe behind the background job, by its Windows pid
+        [ ! -r "/proc/$BAO_PF_PID/winpid" ] || taskkill //F //PID "$(cat "/proc/$BAO_PF_PID/winpid")" >/dev/null 2>&1 || true
+        kill "$BAO_PF_PID" 2>/dev/null || true
+    fi
+    rm -rf "$PRIV"
+}
 trap cleanup_lib EXIT   # scripts with their own EXIT trap call cleanup_lib in it
 
 # --- OpenBao over its HTTP API (port-forward to the pod: it answers while sealed, the Service may not) ---------
@@ -31,18 +46,31 @@ bao_forward() {
     [ -z "${BAO_PF_PID:-}" ] || return 0
     # Tool containers reach it as host.docker.internal: Docker Desktop (Windows, macOS) forwards that to the host's
     # loopback, so 127.0.0.1 is enough there (no listening port on the network, no firewall prompt); on Linux
-    # host.docker.internal is the bridge gateway, which needs a listener on all interfaces
-    local address=127.0.0.1
-    [ "$(uname -s)" != Linux ] || address=0.0.0.0
+    # host.docker.internal (host-gateway) is the gateway of Docker's default bridge: listen there too, not on every
+    # interface of the laptop
+    local address=127.0.0.1 bridge
+    if [ "$(uname -s)" = Linux ]; then
+        bridge=$(docker network inspect bridge -f '{{range .IPAM.Config}}{{.Gateway}} {{end}}' 2>/dev/null \
+            | tr ' ' '\n' | grep -m1 -E '^[0-9]+(\.[0-9]+){3}$' || true)
+        address="127.0.0.1,${bridge:-0.0.0.0}"
+        [ -n "$bridge" ] || address=0.0.0.0
+    fi
     MSYS_NO_PATHCONV=1 kubectl -n "$BAO_NS" port-forward --address "$address" "pod/$BAO_POD" "$BAO_PORT:8200" \
         > "$PRIV/pf.log" 2>&1 &
     BAO_PF_PID=$!
     local i
-    for i in $(seq 1 30); do
-        curl -s -o /dev/null "http://127.0.0.1:$BAO_PORT/v1/sys/seal-status" && return 0
+    for _ in $(seq 1 30); do
+        # our forward must be the one answering: a kubectl that could not listen (port taken, e.g. by a stale
+        # forward of an earlier run) ends at once, while the other listener answers
+        if curl -s -o /dev/null "http://127.0.0.1:$BAO_PORT/v1/sys/seal-status"; then
+            sleep 1
+            kill -0 "$BAO_PF_PID" 2>/dev/null && return 0
+            break
+        fi
+        kill -0 "$BAO_PF_PID" 2>/dev/null || break
         sleep 1
     done
-    fail "no port-forward to OpenBao ($(cat "$PRIV/pf.log"))"
+    fail "the port-forward to OpenBao did not start or ended (port $BAO_PORT taken by another process?): $(cat "$PRIV/pf.log")"
 }
 # bao_api <method> <path> [token-file]: JSON body on stdin for PUT/POST; prints the response body (may be secret:
 # callers redirect it to a file under $PRIV, never to the terminal); returns non-zero on HTTP >= 400
@@ -69,6 +97,7 @@ bao_load_init() {
 # bao_unsealed: fails with the fix when OpenBao is sealed (it starts sealed after every cluster or laptop restart;
 # External Secrets then keeps the last values and only reports SecretSyncedError)
 bao_unsealed() {
+    bao_forward   # here, not in the pipeline below: its failure must stop the script with its own message
     [ "$(bao_api GET sys/seal-status none | json 'd["sealed"]')" = False ] \
         || fail "OpenBao is sealed or unreachable (cluster or laptop restarted?): run scripts/openbao-init.sh"
 }
@@ -80,6 +109,10 @@ secret_values() {
     cat "$PRIV/root-token"; echo; cat "$PRIV/unseal-key"; echo
     bao_api GET secret/data/hephaestus-21/oauth2 | json '"\n".join(d["data"]["data"].values())'
     bao_api GET secret/data/hephaestus-21/users | json '"\n".join(d["data"]["data"].values())'
+    # the Keycloak admin password (operator's Secret; the rotation drill uses it)
+    MSYS_NO_PATHCONV=1 kubectl -n keycloak get secret keycloak-initial-admin -o jsonpath='{.data.password}' 2>/dev/null \
+        | base64 -d 2>/dev/null || true
+    echo
 }
 # cosign_token: a 30-minute token with policy cosign-21 into $PRIV/cosign.env (VAULT_ADDR, VAULT_TOKEN for cosign)
 cosign_token() {
@@ -152,12 +185,25 @@ registry_has() {
     [ "$(curl -s -o /dev/null -w '%{http_code}' -I -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.docker.distribution.manifest.v2+json' \
         "http://$REGISTRY_HOST/v2/${path%@*}/manifests/${path#*@}")" = 200 ]
 }
+# pub_key_id: a short id of the cosign-21 public key (target/cosign-21.pub, written by openbao-init.sh): a new
+# cluster has a new key, and what was signed with the old one is denied
+pub_key_id() { { cat target/cosign-21.pub 2>/dev/null || true; } | sha256sum | cut -c1-16; }
+# images_current: target/supply/images.txt (key=..., <module>=<reference>) was signed with today's key and the
+# registry still serves every image - what SKIP_BUILD may reuse
+images_current() {
+    local f=target/supply/images.txt m ref
+    [ -s "$f" ] && [ "$(sed -n 's/^key=//p' "$f" | tr -d '\r')" = "$(pub_key_id)" ] || return 1
+    for m in inventory ordering gateway; do
+        ref=$(sed -n "s/^$m=//p" "$f" | tr -d '\r')
+        [ -n "$ref" ] && registry_has "$ref" || return 1
+    done
+}
 # variant <name>: the reference of a variant image, built once per cosign-21 key (a new cluster has a new key, and a
 # variant signed with the old one would be denied for the wrong reason) and rebuilt when the registry lost it
 variant() {
     local ref key variants=target/supply/variants.txt
     mkdir -p target/e2e; touch "$variants"
-    key=$( { cat target/cosign-21.pub 2>/dev/null || true; } | sha256sum | cut -c1-16)
+    key=$(pub_key_id)
     [ "$(sed -n 's/^key=//p' "$variants" | tr -d '\r')" = "$key" ] || echo "key=$key" > "$variants"
     ref=$(sed -n "s/^$1=//p" "$variants" | tr -d '\r' | tail -1)
     if [ -n "$ref" ] && ! registry_has "$ref"; then

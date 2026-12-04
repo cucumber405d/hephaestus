@@ -1,5 +1,5 @@
-# Our images from GHCR (published on main): signed keyless - a short-lived Fulcio certificate for the identity of a
-# workflow of this repository on main, recorded in Rekor - with the same attestations as the local path.
+# Our images from GHCR (published on main): signed keyless - a short-lived Fulcio certificate for the identity of
+# 21's workflow of this repository on main, recorded in Rekor - with the same attestations as the local path.
 apiVersion: policies.kyverno.io/v1
 kind: ImageValidatingPolicy
 metadata:
@@ -29,7 +29,7 @@ spec:
         keyless:
           identities:
             - issuer: https://token.actions.githubusercontent.com
-              subjectRegExp: ^https://github\.com/cucumber405d/hephaestus/\.github/workflows/.+@refs/heads/main$
+              subjectRegExp: ^https://github\.com/cucumber405d/hephaestus/\.github/workflows/21-supply-chain-secrets\.yml@refs/heads/main$
   attestations:
     - name: sbom
       intoto:
@@ -53,9 +53,12 @@ spec:
       message: image is not signed by a trusted signer of 21
     - expression: variables.allImages.map(image, verifyAttestationSignatures(image, attestations.sbom, [attestors.trusted])).all(e, e > 0)
       message: image has no signed CycloneDX SBOM attestation
+    - expression: variables.allImages.map(image, verifyAttestationSignatures(image, attestations.vuln, [attestors.trusted])).all(e, e > 0)
+      message: image has no signed Trivy vulnerability report
+    # a report without findings has no Results at all
     - expression: >-
         variables.allImages.all(image,
-          verifyAttestationSignatures(image, attestations.vuln, [attestors.trusted]) > 0 &&
+          !has(extractPayload(image, attestations.vuln).predicate.scanner.result.Results) ||
           !extractPayload(image, attestations.vuln).predicate.scanner.result.Results.exists(r,
             has(r.Vulnerabilities) && r.Vulnerabilities.exists(v, v.Severity == 'CRITICAL')))
-      message: image has no signed Trivy report, or the report lists a CRITICAL vulnerability with a fix
+      message: the Trivy report lists a CRITICAL vulnerability with a fix

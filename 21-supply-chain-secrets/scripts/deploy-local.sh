@@ -5,7 +5,7 @@
 # 21's Gateway with the CA of cert-manager.
 # Needs the platform with gateway, cnpg, keycloak, certManager, externalSecrets, openbao, kyverno:
 # platform/bootstrap.sh supply-chain (or full).
-#   21-supply-chain-secrets/scripts/deploy-local.sh        (SKIP_BUILD=true reuses target/supply/images.txt)
+#   21-supply-chain-secrets/scripts/deploy-local.sh        (SKIP_BUILD=true reuses target/supply/images.txt if still current)
 set -euo pipefail
 cd "$(dirname "$0")/.."   # 21-supply-chain-secrets
 source scripts/lib.sh
@@ -16,7 +16,10 @@ for crd in imagevalidatingpolicies.policies.kyverno.io externalsecrets.external-
 done
 ../platform/registry.sh
 scripts/openbao-init.sh
-if [ "${SKIP_BUILD:-false}" != true ] || [ ! -s target/supply/images.txt ]; then
+if [ "${SKIP_BUILD:-false}" = true ] && ! images_current; then
+    echo "      SKIP_BUILD: target/supply/images.txt is from another cosign-21 key or the registry lost an image - building"
+fi
+if [ "${SKIP_BUILD:-false}" != true ] || ! images_current; then
     [ -s base-image.txt ] || scripts/supply.sh --pin-base
     for m in inventory ordering gateway; do scripts/supply.sh "$m"; done
 fi
@@ -27,6 +30,11 @@ k delete job ordering-migrate inventory-migrate --ignore-not-found >/dev/null 2>
 kubectl kustomize target/overlay-local > target/rendered.yaml
 kubectl apply -f target/rendered.yaml >/dev/null
 ok "manifests applied (admitted by Kyverno)"
+# Sync now, not after External Secrets' error backoff (minutes): a store that changed its OpenBao role (or a value
+# rotated in OpenBao) would otherwise wait out the retries of the old one
+for es in keycloak/realm-21-secrets "$NS/oauth2-clients"; do
+    MSYS_NO_PATHCONV=1 kubectl -n "${es%/*}" annotate externalsecret "${es#*/}" force-sync="$(date +%s)" --overwrite >/dev/null
+done
 
 MSYS_NO_PATHCONV=1 kubectl -n keycloak wait --for=condition=Ready externalsecret/realm-21-secrets --timeout=120s >/dev/null
 k wait --for=condition=Ready externalsecret/oauth2-clients --timeout=120s >/dev/null

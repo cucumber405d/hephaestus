@@ -2,9 +2,9 @@
 # Brings OpenBao (platform component "openbao") to the state 21 needs; idempotent - run it after every cluster or
 # laptop restart (OpenBao starts sealed):
 #   init (1 key share; unseal key + root token -> Secret openbao/openbao-init, a learning shortcut) -> unseal ->
-#   KV v2 at secret/ -> Transit + key cosign-21 (ecdsa-p256) -> Kubernetes auth with role openbao-reader-21
-#   (ServiceAccount openbao-reader in hephaestus-21 and keycloak, policy external-secrets-21: read
-#   secret/data/hephaestus-21/*) -> policy cosign-21 (sign, verify, read cosign-21) -> OAuth2 client secrets of
+#   KV v2 at secret/ -> Transit + key cosign-21 (ecdsa-p256) -> Kubernetes auth: role openbao-reader-21
+#   (ServiceAccount openbao-reader in hephaestus-21, policy external-secrets-21: read the OAuth2 client secrets) and
+#   role openbao-reader-21-keycloak (in keycloak, policy external-secrets-21-keycloak: also the users' passwords) -> policy cosign-21 (sign, verify, read cosign-21) -> OAuth2 client secrets of
 #   21 and the passwords of its realm's test users seeded with random values unless present -> public key -> ConfigMap kyverno/cosign-21-pub (cosign.pub).
 # Prints no secret value.
 #   21-supply-chain-secrets/scripts/openbao-init.sh
@@ -20,9 +20,16 @@ if [ "$(status initialized)" != True ]; then
     echo '{"secret_shares":1,"secret_threshold":1}' | bao_api PUT sys/init none > "$PRIV/init.json" || fail "init"
     json 'd["root_token"]' < "$PRIV/init.json" > "$PRIV/root-token"
     json 'd["keys_base64"][0]' < "$PRIV/init.json" > "$PRIV/unseal-key"
+    # Until the Secret exists this is the only copy of the keys: kept in a file for the user only, beside the
+    # script's output, and removed once the Secret is there
+    mkdir -p target; (umask 077; cp "$PRIV/init.json" target/openbao-init.json)
     rm -f "$PRIV/init.json"
     MSYS_NO_PATHCONV=1 kubectl -n "$BAO_NS" create secret generic openbao-init \
-        --from-file=root-token="$PRIV/root-token" --from-file=unseal-key="$PRIV/unseal-key" >/dev/null
+        --from-file=root-token="$PRIV/root-token" --from-file=unseal-key="$PRIV/unseal-key" >/dev/null \
+        || fail "Secret $BAO_NS/openbao-init not created. OpenBao is initialized: its only keys are in
+      $(pwd)/target/openbao-init.json (root_token, keys_base64). Create the Secret from them by hand
+      (root-token, unseal-key), then delete that file"
+    rm -f target/openbao-init.json
     ok "initialized (unseal key and root token in Secret $BAO_NS/openbao-init)"
 fi
 bao_load_init 2>/dev/null || fail "Secret $BAO_NS/openbao-init missing or empty, but OpenBao is initialized: its keys are lost.
@@ -50,8 +57,11 @@ case " $auths " in *" kubernetes/ "*) ;; *) echo '{"type":"kubernetes"}' | bao_a
 echo '{"kubernetes_host":"https://kubernetes.default.svc:443"}' | bao_api POST auth/kubernetes/config >/dev/null \
     || fail "k8s auth config"
 
-python3 -c 'import json; print(json.dumps({"policy": "path \"secret/data/hephaestus-21/*\" { capabilities = [\"read\"] }\n"}))' \
+# The app's namespace reads the OAuth2 client secrets; Keycloak's (the realm import) also the test users' passwords
+python3 -c 'import json; print(json.dumps({"policy": "path \"secret/data/hephaestus-21/oauth2\" { capabilities = [\"read\"] }\n"}))' \
     | bao_api PUT sys/policies/acl/external-secrets-21 >/dev/null || fail "policy external-secrets-21"
+python3 -c 'import json; print(json.dumps({"policy": "".join(f"path \"secret/data/hephaestus-21/{p}\" {{ capabilities = [\"read\"] }}\n" for p in ("oauth2", "users"))}))' \
+    | bao_api PUT sys/policies/acl/external-secrets-21-keycloak >/dev/null || fail "policy external-secrets-21-keycloak"
 python3 -c 'import json; print(json.dumps({"policy": "\n".join([
     "path \"transit/keys/cosign-21\" { capabilities = [\"read\"] }",
     "path \"transit/sign/cosign-21\" { capabilities = [\"update\"] }",
@@ -59,8 +69,10 @@ python3 -c 'import json; print(json.dumps({"policy": "\n".join([
     "path \"transit/verify/cosign-21\" { capabilities = [\"update\"] }",
     "path \"transit/verify/cosign-21/*\" { capabilities = [\"update\"] }"]) + "\n"}))' \
     | bao_api PUT sys/policies/acl/cosign-21 >/dev/null || fail "policy cosign-21"
-echo '{"bound_service_account_names":["openbao-reader"],"bound_service_account_namespaces":["hephaestus-21","keycloak"],"policies":["external-secrets-21"],"ttl":"1h"}' \
+echo '{"bound_service_account_names":["openbao-reader"],"bound_service_account_namespaces":["hephaestus-21"],"policies":["external-secrets-21"],"ttl":"1h"}' \
     | bao_api POST auth/kubernetes/role/openbao-reader-21 >/dev/null || fail "role openbao-reader-21"
+echo '{"bound_service_account_names":["openbao-reader"],"bound_service_account_namespaces":["keycloak"],"policies":["external-secrets-21-keycloak"],"ttl":"1h"}' \
+    | bao_api POST auth/kubernetes/role/openbao-reader-21-keycloak >/dev/null || fail "role openbao-reader-21-keycloak"
 
 if ! bao_api GET secret/data/hephaestus-21/oauth2 >/dev/null 2>&1; then
     python3 -c 'import json, secrets; print(json.dumps({"data": {k: secrets.token_urlsafe(24) for k in ("ordering", "shop-gateway", "inventory")}}))' \
@@ -80,4 +92,4 @@ grep -q 'BEGIN PUBLIC KEY' "$PRIV/cosign.pub" || fail "public key of cosign-21"
 MSYS_NO_PATHCONV=1 kubectl -n kyverno create configmap cosign-21-pub --from-file=cosign.pub="$PRIV/cosign.pub" \
     --dry-run=client -o yaml | kubectl apply -f - >/dev/null
 mkdir -p target && cp "$PRIV/cosign.pub" target/cosign-21.pub
-ok "OpenBao ready: KV secret/, Transit key cosign-21, Kubernetes auth role openbao-reader-21; public key in ConfigMap kyverno/cosign-21-pub and target/cosign-21.pub"
+ok "OpenBao ready: KV secret/, Transit key cosign-21, Kubernetes auth roles openbao-reader-21(-keycloak); public key in ConfigMap kyverno/cosign-21-pub and target/cosign-21.pub"

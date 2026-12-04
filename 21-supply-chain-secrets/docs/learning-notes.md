@@ -78,6 +78,10 @@ Envoy Gateway подхватывает новый Secret сам, без пере
 - **Запечатанный OpenBao после перезапуска:** External Secrets молча держит старые значения (`SecretSyncedError`),
   проверка «Secret создан ExternalSecret» проходит. e2e ждёт `Ready` у ExternalSecret, а скрипты сначала проверяют
   печать и называют исправление (`openbao-init.sh`).
+- **Зависший port-forward на Windows:** `kill` в Git Bash завершает обёртку, а `kubectl.exe` может остаться и
+  держать порт. Скрипты принимали чужой listener за свой и работали через старый forward — пока строгая проверка
+  не показала «port 8200 taken». Теперь у каждого запуска свободный порт, при выходе снимается и сам `kubectl.exe`
+  (`taskkill` по `/proc/<pid>/winpid`).
 - **Ротация — сначала то, что может упасть:** токен администратора Keycloak и id клиента берутся до записи в
   OpenBao; если Keycloak отказал — OpenBao возвращается к старому значению. Иначе External Secrets разнесёт новый
   секрет, которого Keycloak не знает, и Ordering сломается на следующем рестарте.
