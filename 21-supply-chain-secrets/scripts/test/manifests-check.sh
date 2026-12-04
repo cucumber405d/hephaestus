@@ -47,8 +47,17 @@ for d in docs:
         assert s["validationActions"] == ["Deny"] and s["failurePolicy"] == "Fail", f"{d['metadata']['name']}: not Enforce"
         assert s["matchConstraints"]["namespaceSelector"] == {"matchLabels": {"kubernetes.io/metadata.name": "hephaestus-21"}}, \
             f"{d['metadata']['name']}: Enforce outside hephaestus-21"
+        rules = s["matchConstraints"]["resourceRules"]
+        assert any("pods/ephemeralcontainers" in r["resources"] for r in rules), \
+            f"{d['metadata']['name']}: kubectl debug (pods/ephemeralcontainers) not covered"
         if d["kind"] == "ImageValidatingPolicy":
             assert s["validationConfigurations"] == {"mutateDigest": True, "verifyDigest": True, "required": True}, d["metadata"]["name"]
+            all_images = next(v["expression"] for v in s.get("variables", []) if v["name"] == "allImages")
+            for kind in ("containers", "initContainers", "ephemeralContainers"):
+                assert f"images.{kind}" in all_images, f"{d['metadata']['name']}: {kind} not verified"
+            for v in s["validations"]:
+                assert "images.containers" not in v["expression"], \
+                    f"{d['metadata']['name']}: a validation checks only images.containers"
 leaf = next(d for d in docs if d["kind"] == "Certificate" and d["metadata"]["name"] == "secure-shop-21")["spec"]
 assert leaf["issuerRef"]["name"] == "hephaestus-21-ca" and leaf["dnsNames"] == ["secure-shop-21.localtest.me"], leaf
 print(f"{target}: OK {dict(sorted(kinds.items()))}")

@@ -16,5 +16,5 @@ results:
     result: pass
   - policy: supply-21-allowed-registries
     kind: Pod
-    resources: [bad-nginx, bad-init, bad-lookalike]
+    resources: [bad-nginx, bad-init, bad-lookalike, bad-ephemeral]
     result: fail

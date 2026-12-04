@@ -56,3 +56,17 @@ spec:
   containers:
     - name: app
       image: evil.example/kind-registry:5000/hephaestus/supply-ordering:1
+---
+# kubectl debug adds an ephemeral container through the pods/ephemeralcontainers subresource
+apiVersion: v1
+kind: Pod
+metadata:
+  name: bad-ephemeral
+  namespace: hephaestus-21
+spec:
+  containers:
+    - name: app
+      image: kind-registry:5000/hephaestus/supply-ordering@sha256:0000000000000000000000000000000000000000000000000000000000000001
+  ephemeralContainers:
+    - name: debugger
+      image: docker.io/library/nginx:1.29

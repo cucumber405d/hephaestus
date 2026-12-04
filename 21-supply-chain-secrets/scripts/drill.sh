@@ -50,10 +50,32 @@ scenario1() {
     done
 }
 
+# client_credentials_code: HTTP status of a client-credentials token request with Ordering's secret as the Secret
+# oauth2-clients holds it now (from a pod; the secret never leaves the cluster)
+client_credentials_code() {
+    pod_output "rotation-check-$(date +%s%N | tail -c 6)" '{
+      "spec": {"containers": [{"name": "c", "image": "'"$CURL_IMAGE"'",
+        "env": [{"name": "SECRET", "valueFrom": {"secretKeyRef": {"name": "oauth2-clients", "key": "ordering-client-secret"}}}],
+        "command": ["sh", "-c", "curl -s -o /dev/null -w %{http_code} -d grant_type=client_credentials -d client_id=ordering --data-urlencode client_secret=$SECRET http://keycloak-service.keycloak:8080/realms/hephaestus-21/protocol/openid-connect/token"]}]}}' | tail -c 3
+}
+
 scenario2() {
     echo "==> scenario 2: rotation of Ordering's client secret"
-    local jar="$PRIV/alice.jar" hash0 t0 t_secret="" t_restart load_pid new admin_token client_id
+    local jar="$PRIV/alice.jar" hash0 t0 t_secret="" t_restart load_pid="" admin admin_token client_id code
     login_alice "$jar"
+    bao_secrets
+    # Keycloak first: admin token and the client's id before anything changes, so that a failure here leaves both
+    # sides on the old secret (admin credentials of the operator's Secret)
+    MSYS_NO_PATHCONV=1 kubectl -n keycloak get secret keycloak-initial-admin -o jsonpath='{.data.password}' | base64 -d > "$PRIV/kc-admin"
+    admin=$(MSYS_NO_PATHCONV=1 kubectl -n keycloak get secret keycloak-initial-admin -o jsonpath='{.data.username}' | base64 -d)
+    web -s -d grant_type=password -d client_id=admin-cli -d "username=$admin" --data-urlencode "password@$PRIV/kc-admin" \
+        "$KEYCLOAK/realms/master/protocol/openid-connect/token" > "$PRIV/kc-token.json"
+    admin_token=$(json 'd.get("access_token", "")' < "$PRIV/kc-token.json")
+    [ -n "$admin_token" ] || fail "Keycloak admin token (nothing changed yet)"
+    printf 'Authorization: Bearer %s\n' "$admin_token" > "$PRIV/kc-hdr"
+    client_id=$(web -s -H "@$PRIV/kc-hdr" "$KEYCLOAK/admin/realms/hephaestus-21/clients?clientId=ordering" | json 'd[0]["id"] if d else ""')
+    [ -n "$client_id" ] || fail "client ordering in realm hephaestus-21 (nothing changed yet)"
+    bao_api GET secret/data/hephaestus-21/oauth2 > "$PRIV/oauth2.json" || fail "read the secrets from OpenBao (nothing changed yet)"
     hash0=$(k get secret oauth2-clients -o jsonpath='{.data.ordering-client-secret}' | sha256sum | cut -c1-16)
     # load: availability through the Gateway (Ordering -> Inventory with its service token), 2 per second
     ( end=$(( $(now) + 150 ))
@@ -62,27 +84,27 @@ scenario2() {
           sleep 0.5
       done ) > "$OUT/load.txt" 2>&1 &
     load_pid=$!
+    trap '[ -z "${load_pid:-}" ] || kill "$load_pid" 2>/dev/null || true; cleanup_lib' EXIT
     sleep 15
-    bao_load_init
     python3 -c 'import secrets; print(secrets.token_urlsafe(24), end="")' > "$PRIV/new-secret"
     t0=$(now)
     # 1. OpenBao: a new version of secret/hephaestus-21/oauth2 with only "ordering" changed
-    bao_api GET secret/data/hephaestus-21/oauth2 > "$PRIV/oauth2.json"
     python3 -c 'import json, sys
 d = json.load(open(sys.argv[1]))["data"]["data"]; d["ordering"] = open(sys.argv[2]).read()
 print(json.dumps({"data": d}))' "$PRIV/oauth2.json" "$PRIV/new-secret" \
-        | bao_api POST secret/data/hephaestus-21/oauth2 > /dev/null || fail "write the new secret to OpenBao"
-    # 2. Keycloak: the same value for client "ordering" (Admin API, admin credentials of the operator's Secret)
-    MSYS_NO_PATHCONV=1 kubectl -n keycloak get secret keycloak-initial-admin -o jsonpath='{.data.password}' | base64 -d > "$PRIV/kc-admin"
-    admin=$(MSYS_NO_PATHCONV=1 kubectl -n keycloak get secret keycloak-initial-admin -o jsonpath='{.data.username}' | base64 -d)
-    admin_token=$(web -s -d grant_type=password -d client_id=admin-cli -d "username=$admin" --data-urlencode "password@$PRIV/kc-admin" \
-        "$KEYCLOAK/realms/master/protocol/openid-connect/token" | json 'd["access_token"]')
-    printf 'Authorization: Bearer %s\n' "$admin_token" > "$PRIV/kc-hdr"
-    client_id=$(web -s -H "@$PRIV/kc-hdr" "$KEYCLOAK/admin/realms/hephaestus-21/clients?clientId=ordering" | json 'd[0]["id"]')
+        | bao_api POST secret/data/hephaestus-21/oauth2 > /dev/null || fail "write the new secret to OpenBao (nothing changed)"
+    # 2. Keycloak: the same value for client "ordering" (Admin API)
     python3 -c 'import json, sys; print(json.dumps({"secret": open(sys.argv[1]).read()}))' "$PRIV/new-secret" > "$PRIV/kc-body"
     code=$(web -s -o /dev/null -w '%{http_code}' -X PUT -H "@$PRIV/kc-hdr" -H 'Content-Type: application/json' \
-        --data-binary "@$PRIV/kc-body" "$KEYCLOAK/admin/realms/hephaestus-21/clients/$client_id")
-    [ "$code" = 204 ] || fail "Keycloak Admin API: $code"
+        --data-binary "@$PRIV/kc-body" "$KEYCLOAK/admin/realms/hephaestus-21/clients/$client_id") || code=000
+    if [ "$code" != 204 ]; then
+        # back to the old value in OpenBao (a new KV version with the previous data), before External Secrets spreads it
+        python3 -c 'import json, sys; print(json.dumps({"data": json.load(open(sys.argv[1]))["data"]["data"]}))' "$PRIV/oauth2.json" \
+            | bao_api POST secret/data/hephaestus-21/oauth2 > /dev/null \
+            && fail "Keycloak Admin API: $code; OpenBao set back to the old secret, nothing rotated" \
+            || fail "Keycloak Admin API: $code, and OpenBao could not be set back: Keycloak has the old secret, OpenBao the new one.
+      Fix: run this drill again (a new secret on both sides), or put the old value back in OpenBao by hand"
+    fi
     row 2 "Keycloak updated" "$(( $(now) - t0 ))" s "after the write to OpenBao"
     # 3. External Secrets refreshes the Secret (refreshInterval 15 s)
     while [ "$(( $(now) - t0 ))" -lt 120 ]; do
@@ -90,14 +112,19 @@ print(json.dumps({"data": d}))' "$PRIV/oauth2.json" "$PRIV/new-secret" \
             && { t_secret=$(( $(now) - t0 )); break; }
         sleep 1
     done
+    [ -n "$t_secret" ] || fail "External Secrets did not update Secret oauth2-clients within 120 s (OpenBao and Keycloak have the new secret)"
     row 2 "Secret updated by External Secrets" "$t_secret" s "after the write to OpenBao"
     # 4. Ordering reads env at start: restart
     k rollout restart deploy/ordering >/dev/null
     k rollout status deploy/ordering --timeout=300s >/dev/null
     t_restart=$(( $(now) - t0 ))
     row 2 "Ordering restarted with the new secret" "$t_restart" s "after the write to OpenBao"
+    code=$(client_credentials_code)
+    row 2 "client credentials with the new secret" "$code" "" "token request with the Secret as it is now"
     wait "$load_pid" || true
-    python3 - "$OUT/load.txt" "$t0" "$RAW" <<'PY'
+    load_pid=""
+    ROTATION_OK=0
+    python3 - "$OUT/load.txt" "$t0" "$RAW" <<'PY2' || ROTATION_OK=1
 import sys
 lines = [l.split() for l in open(sys.argv[1]) if len(l.split()) == 2]
 t0 = int(sys.argv[2])
@@ -111,7 +138,9 @@ with open(sys.argv[3], "a") as raw:
         raw.write(f"2,first failure,{failed[0][0] - t0},s,after the write to OpenBao\n")
         raw.write(f"2,last failure,{failed[-1][0] - t0},s,after the write to OpenBao\n")
 print(f"      requests {total}, failed {len(failed)}")
-PY
+sys.exit(1 if failed or not total else 0)
+PY2
+    [ "$code" = 200 ] || ROTATION_OK=1
 }
 
 serial_secret() {
@@ -160,3 +189,5 @@ esac
 python3 scripts/drill_report.py "$RAW" > "$OUT/results.md"
 cat "$OUT/results.md"
 echo "results: $OUT/results.md"
+# rotation must end with a working secret and without a failed request (the report is written either way)
+[ "${ROTATION_OK:-0}" = 0 ] || fail "rotation: failed requests during the drill, or no token with the new secret (see $OUT/results.md)"

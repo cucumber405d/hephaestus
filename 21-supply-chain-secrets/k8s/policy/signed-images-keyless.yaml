@@ -17,7 +17,7 @@ spec:
       - apiGroups: [""]
         apiVersions: [v1]
         operations: [CREATE, UPDATE]
-        resources: [pods]
+        resources: [pods, pods/ephemeralcontainers]   # kubectl debug adds containers through the subresource
     namespaceSelector:
       matchLabels:
         kubernetes.io/metadata.name: hephaestus-21
@@ -41,13 +41,20 @@ spec:
     mutateDigest: true
     verifyDigest: true
     required: true
+  variables:
+    # every container a pod can run: init containers run first, ephemeral ones come later with kubectl debug
+    - name: allImages
+      expression: >-
+        images.containers +
+        ('initContainers' in images ? images.initContainers : []) +
+        ('ephemeralContainers' in images ? images.ephemeralContainers : [])
   validations:
-    - expression: images.containers.map(image, verifyImageSignatures(image, [attestors.trusted])).all(e, e > 0)
+    - expression: variables.allImages.map(image, verifyImageSignatures(image, [attestors.trusted])).all(e, e > 0)
       message: image is not signed by a trusted signer of 21
-    - expression: images.containers.map(image, verifyAttestationSignatures(image, attestations.sbom, [attestors.trusted])).all(e, e > 0)
+    - expression: variables.allImages.map(image, verifyAttestationSignatures(image, attestations.sbom, [attestors.trusted])).all(e, e > 0)
       message: image has no signed CycloneDX SBOM attestation
     - expression: >-
-        images.containers.all(image,
+        variables.allImages.all(image,
           verifyAttestationSignatures(image, attestations.vuln, [attestors.trusted]) > 0 &&
           !extractPayload(image, attestations.vuln).predicate.scanner.result.Results.exists(r,
             has(r.Vulnerabilities) && r.Vulnerabilities.exists(v, v.Severity == 'CRITICAL')))

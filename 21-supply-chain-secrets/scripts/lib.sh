@@ -10,7 +10,7 @@ KYVERNO_CLI_IMAGE="${KYVERNO_CLI_IMAGE:-ghcr.io/kyverno/kyverno-cli:v1.20.0}"
 CURL_IMAGE="${CURL_IMAGE:-curlimages/curl:8.17.0}"
 INGRESS="${INGRESS:-http://127.0.0.1}"
 HOST=secure-shop-21.localtest.me
-REGISTRY_HOST=localhost:5001          # pushes from the host
+REGISTRY_HOST="${REGISTRY_HOST:-localhost:5001}"   # pushes from the host
 REGISTRY_CLUSTER=kind-registry:5000   # nodes, pods, tool containers on network kind
 
 k() { MSYS_NO_PATHCONV=1 kubectl -n "$NS" "$@"; }
@@ -66,16 +66,24 @@ bao_load_init() {
         | base64 -d > "$PRIV/unseal-key"
     [ -s "$PRIV/root-token" ] && [ -s "$PRIV/unseal-key" ]
 }
+# bao_unsealed: fails with the fix when OpenBao is sealed (it starts sealed after every cluster or laptop restart;
+# External Secrets then keeps the last values and only reports SecretSyncedError)
+bao_unsealed() {
+    [ "$(bao_api GET sys/seal-status none | json 'd["sealed"]')" = False ] \
+        || fail "OpenBao is sealed or unreachable (cluster or laptop restarted?): run scripts/openbao-init.sh"
+}
+# bao_secrets: root token into $PRIV, OpenBao unsealed - before every read or write of 21's secrets
+bao_secrets() { bao_unsealed; bao_load_init; }
 # secret_values: every secret value of 21, one per line (for scripts/test/no-secrets-in-output.sh)
 secret_values() {
-    bao_load_init
+    bao_secrets
     cat "$PRIV/root-token"; echo; cat "$PRIV/unseal-key"; echo
     bao_api GET secret/data/hephaestus-21/oauth2 | json '"\n".join(d["data"]["data"].values())'
     bao_api GET secret/data/hephaestus-21/users | json '"\n".join(d["data"]["data"].values())'
 }
 # cosign_token: a 30-minute token with policy cosign-21 into $PRIV/cosign.env (VAULT_ADDR, VAULT_TOKEN for cosign)
 cosign_token() {
-    bao_load_init
+    bao_secrets
     echo '{"policies":["cosign-21"],"ttl":"30m"}' | bao_api POST auth/token/create > "$PRIV/token.json" \
         || fail "token for cosign"
     { echo "VAULT_ADDR=http://host.docker.internal:$BAO_PORT"
@@ -100,6 +108,17 @@ registry_digest() {
         "http://$REGISTRY_HOST/v2/$1/manifests/$2" | tr -d '\r' | sed -n 's/^[Dd]ocker-[Cc]ontent-[Dd]igest: //p'
 }
 
+# registry_tag <reference by digest> <tag>: points a tag of the same repository at that digest (Registry API: the
+# manifest read by digest is put back under the tag)
+registry_tag() {
+    local path="${1#"$REGISTRY_CLUSTER"/}" type
+    curl -s -D "$PRIV/manifest.hdr" -o "$PRIV/manifest" -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.docker.distribution.manifest.v2+json' \
+        "http://$REGISTRY_HOST/v2/${path%@*}/manifests/${path#*@}"
+    type=$(tr -d '\r' < "$PRIV/manifest.hdr" | sed -n 's/^[Cc]ontent-[Tt]ype: //p')
+    [ "$(curl -s -o /dev/null -w '%{http_code}' -X PUT -H "Content-Type: $type" --data-binary "@$PRIV/manifest" \
+        "http://$REGISTRY_HOST/v2/${path%@*}/manifests/$2")" = 201 ]
+}
+
 # --- the shop from the host --------------------------------------------------------------------------------
 # *.localtest.me is 127.0.0.1 in public DNS, but some resolvers (routers with DNS-rebinding protection) drop such
 # answers: curl is told directly, for the shop and Keycloak, on ports 80 and 443
@@ -112,7 +131,7 @@ KEYCLOAK=http://keycloak.localtest.me
 # login_alice <cookie jar>: alice through the BFF (Authorization Code + PKCE), her password from OpenBao (never printed)
 login_alice() {
     local jar="$1" to_keycloak form_action back
-    bao_load_init
+    bao_secrets
     # no trailing newline: curl's --data-urlencode name@file sends the file as it is
     bao_api GET secret/data/hephaestus-21/users | json 'd["data"]["data"]["alice"]' | tr -d '\n' > "$PRIV/alice.pw"
     to_keycloak=$(web -s -b "$jar" -c "$jar" -o /dev/null -w '%{redirect_url}' "$BASE/oauth2/authorization/keycloak")
@@ -127,10 +146,23 @@ login_alice() {
 }
 
 # --- admission --------------------------------------------------------------------------------------------
-variant() {   # variant <name>: the reference of a variant image, built once
-    local ref variants=target/supply/variants.txt
+# registry_has <reference by digest>: the local registry still serves it (a recreated registry starts empty)
+registry_has() {
+    local path="${1#"$REGISTRY_CLUSTER"/}"
+    [ "$(curl -s -o /dev/null -w '%{http_code}' -I -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.docker.distribution.manifest.v2+json' \
+        "http://$REGISTRY_HOST/v2/${path%@*}/manifests/${path#*@}")" = 200 ]
+}
+# variant <name>: the reference of a variant image, built once per cosign-21 key (a new cluster has a new key, and a
+# variant signed with the old one would be denied for the wrong reason) and rebuilt when the registry lost it
+variant() {
+    local ref key variants=target/supply/variants.txt
     mkdir -p target/e2e; touch "$variants"
-    ref=$(sed -n "s/^$1=//p" "$variants" | tr -d '\r')
+    key=$( { cat target/cosign-21.pub 2>/dev/null || true; } | sha256sum | cut -c1-16)
+    [ "$(sed -n 's/^key=//p' "$variants" | tr -d '\r')" = "$key" ] || echo "key=$key" > "$variants"
+    ref=$(sed -n "s/^$1=//p" "$variants" | tr -d '\r' | tail -1)
+    if [ -n "$ref" ] && ! registry_has "$ref"; then
+        grep -v "^$1=" "$variants" > "$PRIV/variants" || true; cp "$PRIV/variants" "$variants"; ref=""
+    fi
     if [ -z "$ref" ]; then
         scripts/supply.sh inventory "--$1" > "target/e2e/variant-$1.log" 2>&1 || true
         ref=$(sed -n 's/^ref=//p' "target/e2e/variant-$1.log" | tr -d '\r')
@@ -139,8 +171,10 @@ variant() {   # variant <name>: the reference of a variant image, built once
     fi
     echo "$ref"
 }
-admit() {   # admit <image>: server-side dry run of a pod in hephaestus-21; prints the API server's answer
-    k run "admission-$(date +%s%N | tail -c 7)" --image="$1" --restart=Never --dry-run=server -o name 2>&1 | tr -d '\r' || true
+admit() {   # admit <image> [kubectl run args...]: server-side dry run of a pod in hephaestus-21; prints the answer
+    local image="$1"; shift
+    k run "admission-$(date +%s%N | tail -c 7)" --image="$image" --restart=Never --dry-run=server -o name "$@" 2>&1 \
+        | tr -d '\r' || true
 }
 
 # --- tools in containers on network kind (they reach kind-registry:5000 and, through the host, OpenBao) ------
