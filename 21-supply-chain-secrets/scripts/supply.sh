@@ -9,7 +9,7 @@
 #   scripts/supply.sh <module> --foreign-key               signed and attested with a throwaway key, not ours
 #   scripts/supply.sh <module> --vulnerable                old base image with fixable CRITICALs, signed by us
 #   scripts/supply.sh --pin-base                           writes base-image.txt (the current digest of the JRE)
-# A variant gets a label so its digest differs from the good image; its reference is the last line of output.
+# Every build gets its own digest (a build label); a variant's reference is the last line of output.
 # Needs JDK 25, Docker, the platform's registry (platform/registry.sh) and OpenBao (scripts/openbao-init.sh).
 set -euo pipefail
 cd "$(dirname "$0")/.."   # 21-supply-chain-secrets
@@ -33,18 +33,21 @@ case "$VARIANT" in ''|--unsigned|--foreign-key|--vulnerable) ;; *) fail "unknown
 base=$(tr -d '\r\n' < "$BASE_FILE")
 repo="hephaestus/supply-$MODULE"
 tag="local-$(date +%s)"
-label=""
+# A label per build: Jib builds are reproducible, so without it a rebuild has the same digest and its signatures and
+# attestations pile up next to every earlier one (cosign appends) - an earlier attestation without a log entry
+# then fails Kyverno's check of the new one
+labels="hephaestus.build=$tag"
 case "$VARIANT" in
-    --vulnerable) base="$VULNERABLE_BASE"; label="-Djib.container.labels=hephaestus.variant=vulnerable" ;;
-    --unsigned) label="-Djib.container.labels=hephaestus.variant=unsigned" ;;
-    --foreign-key) label="-Djib.container.labels=hephaestus.variant=foreign-key" ;;
+    --vulnerable) base="$VULNERABLE_BASE"; labels="$labels,hephaestus.variant=vulnerable" ;;
+    --unsigned) labels="$labels,hephaestus.variant=unsigned" ;;
+    --foreign-key) labels="$labels,hephaestus.variant=foreign-key" ;;
 esac
 mkdir -p target/supply
 
 echo "==> $MODULE${VARIANT:+ $VARIANT}: Jib -> $REGISTRY_HOST/$repo:$tag (base $base)"
 ../mvnw -B -ntp -q -f ../07-security/pom.xml -pl "$MODULE" -am package jib:build -DskipTests \
     -Dspotless.check.skip=true -Djacoco.skip=true -Djib.allowInsecureRegistries=true \
-    -Djib.from.image="$base" -Djib.to.image="$REGISTRY_HOST/$repo:$tag" ${label:+"$label"}
+    -Djib.from.image="$base" -Djib.to.image="$REGISTRY_HOST/$repo:$tag" -Djib.container.labels="$labels"
 digest=$(tr -d '\r\n' < "../07-security/$MODULE/target/jib-image.digest")
 [ "$digest" = "$(registry_digest "$repo" "$tag")" ] || fail "the registry serves another digest for $repo:$tag"
 ref="$REGISTRY_CLUSTER/$repo@$digest"
