@@ -49,7 +49,8 @@ ok "client credentials for ordering with the secret from OpenBao: 200"
 echo "==> 3. alice through the BFF"
 jar="$PRIV/alice.jar"
 bao_load_init
-bao_api GET secret/data/hephaestus-21/users | json 'd["data"]["data"]["alice"]' > "$PRIV/alice.pw"
+# no trailing newline: curl's --data-urlencode name@file sends the file as it is
+bao_api GET secret/data/hephaestus-21/users | json 'd["data"]["data"]["alice"]' | tr -d '\n' > "$PRIV/alice.pw"
 to_keycloak=$(web -s -b "$jar" -c "$jar" -o /dev/null -w '%{redirect_url}' "$BASE/oauth2/authorization/keycloak")
 case "$to_keycloak" in "$KEYCLOAK"/realms/hephaestus-21/*) ;; *) fail "no redirect to realm hephaestus-21: $to_keycloak" ;; esac
 form_action=$(web -s -b "$jar" -c "$jar" "$to_keycloak" | grep -o 'action="[^"]*"' | sed -n 1p | sed 's/^action="//; s/"$//; s/&amp;/\&/g')
