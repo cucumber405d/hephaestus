@@ -17,7 +17,8 @@ mkdir -p target/overlay-local
     for m in inventory ordering gateway; do
         ref=$(sed -n "s/^$m=//p" "$ENV_FILE" | tr -d '\r')
         case "$ref" in kind-registry:5000/hephaestus/supply-"$m"@sha256:*) ;; *) echo "FAIL  no digest for $m in $ENV_FILE" >&2; exit 1 ;; esac
-        echo "  - name: $m"
+        # k8s/ already renamed the image to its GHCR name: the overlay matches that name
+        echo "  - name: ghcr.io/cucumber405d/hephaestus/supply-$m"
         echo "    newName: ${ref%@*}"
         echo "    digest: ${ref#*@}"
     done

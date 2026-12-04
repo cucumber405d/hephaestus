@@ -21,7 +21,8 @@ assert not bad, f"{target}: kind counts (got, want) {bad}"
 assert "local-only" not in text, f"{target}: a secret value of 07 is in the manifests"
 ns = lambda kind, name: next(d for d in docs if d["kind"] == kind and d["metadata"]["name"] == name)["metadata"].get("namespace")
 for d in docs:
-    if d["kind"] in ("Deployment", "Service", "Cluster", "Job", "NetworkPolicy", "ExternalSecret", "Gateway", "HTTPRoute", "EnvoyProxy"):
+    if d["kind"] in ("Deployment", "Service", "Cluster", "Job", "NetworkPolicy", "ExternalSecret", "Gateway", "HTTPRoute", "EnvoyProxy") \
+            and d["metadata"]["name"] != "realm-21-secrets":
         assert d["metadata"].get("namespace") == "hephaestus-21", f"{target}: {d['kind']} {d['metadata']['name']} namespace"
 assert ns("KeycloakRealmImport", "hephaestus-21") == "keycloak", "realm import namespace"
 assert ns("ExternalSecret", "realm-21-secrets") == "keycloak", "realm secrets namespace"
