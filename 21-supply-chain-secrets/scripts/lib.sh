@@ -96,8 +96,7 @@ tool() {
     MSYS_NO_PATHCONV=1 docker run --rm --network kind --add-host host.docker.internal:host-gateway \
         -v "$(hostpath "$(dirname "${BASH_SOURCE[0]}")/..")":/w -w /w "$image" "$@"
 }
-# cosign <args...>: with the signing token (cosign_token first) or COSIGN_ENV_FILE; no transparency log for the
-# local key
+# cosign <args...>: with the signing token (cosign_token first) or COSIGN_ENV_FILE
 cosign() {
     MSYS_NO_PATHCONV=1 docker run --rm --network kind --add-host host.docker.internal:host-gateway \
         --env-file "${COSIGN_ENV_FILE:-$PRIV/cosign.env}" -v "$(hostpath "$(dirname "${BASH_SOURCE[0]}")/..")":/w -w /w \

@@ -1,7 +1,8 @@
 # Our images from the local registry (scripts/supply.sh): signed with the key in OpenBao Transit (cosign-21, its
 # public key in ConfigMap kyverno/cosign-21-pub), with a CycloneDX SBOM and a Trivy vulnerability report attached as
 # attestations signed with the same key, and no CRITICAL vulnerability that has a fix (Trivy --ignore-unfixed). Tags
-# become digests (mutateDigest); no transparency log for this private key.
+# become digests (mutateDigest). Every signature and attestation must be in the public transparency log Rekor (no
+# insecureIgnoreTlog: Kyverno 1.20 cannot verify keyed attestations without a log entry, kyverno/kyverno#18054).
 apiVersion: policies.kyverno.io/v1
 kind: ImageValidatingPolicy
 metadata:
@@ -30,9 +31,6 @@ spec:
       cosign:
         key:
           expression: resource.Get("v1", "configmaps", "kyverno", "cosign-21-pub").data["cosign.pub"]
-        ctlog:
-          insecureIgnoreTlog: true
-          insecureIgnoreSCT: true
   attestations:
     - name: sbom
       intoto:

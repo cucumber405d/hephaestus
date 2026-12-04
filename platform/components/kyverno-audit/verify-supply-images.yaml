@@ -3,7 +3,8 @@
 # is 21-supply-chain-secrets/k8s/policy. Platform namespaces are left out: no registry calls for their pods, and a
 # Kyverno outage never blocks them (failurePolicy Ignore). Kyverno 1.20 accepts only the CEL policy types
 # (policies.kyverno.io): ImageValidatingPolicy, not the legacy ClusterPolicy verifyImages.
-# The public key: ConfigMap kyverno/cosign-21-pub (written by 21's scripts/openbao-init.sh from OpenBao Transit).
+# The public key: ConfigMap kyverno/cosign-21-pub (written by 21's scripts/openbao-init.sh from OpenBao Transit);
+# signatures are checked against the public transparency log Rekor, as 21's Enforce policy does.
 apiVersion: policies.kyverno.io/v1
 kind: ImageValidatingPolicy
 metadata:
@@ -47,9 +48,6 @@ spec:
       cosign:
         key:
           expression: resource.Get("v1", "configmaps", "kyverno", "cosign-21-pub").data["cosign.pub"]
-        ctlog:
-          insecureIgnoreTlog: true
-          insecureIgnoreSCT: true
   validationConfigurations:
     mutateDigest: false
     verifyDigest: false

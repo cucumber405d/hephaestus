@@ -2,7 +2,8 @@
 # The supply chain of one image of 21, on the laptop and in CI alike:
 #   Jib (07's module, base image pinned by digest in base-image.txt) -> push to the local registry -> digest ->
 #   Trivy: CycloneDX SBOM and vulnerability report (--ignore-unfixed) -> cosign attest both and cosign sign the
-#   image, all with the key in OpenBao Transit (hashivault://cosign-21; the private key never leaves OpenBao).
+#   image, all with the key in OpenBao Transit (hashivault://cosign-21; the private key never leaves OpenBao), each
+#   recorded in the public transparency log Rekor.
 #   scripts/supply.sh <inventory|ordering|gateway>        -> line in target/supply/images.txt
 #   scripts/supply.sh <module> --unsigned                  pushed and attested nowhere: no signature at all
 #   scripts/supply.sh <module> --foreign-key               signed and attested with a throwaway key, not ours
@@ -78,7 +79,10 @@ else
     bao_forward
     key=hashivault://cosign-21
 fi
-flags=(--yes --key "$key" --tlog-upload=false --allow-http-registry --allow-insecure-registry)
+# Signatures and attestations go to the public transparency log (Rekor of Sigstore): Kyverno 1.20 verifies keyed
+# attestations only with a log entry (kyverno/kyverno#18054). Entries are public and permanent: the public key, the
+# image digest and the attestation (SBOM, vulnerability report) of this open repository.
+flags=(--yes --key "$key" --allow-http-registry --allow-insecure-registry)
 cosign attest "${flags[@]}" --type cyclonedx --predicate "/w/target/supply/$name.cdx.json" "$ref" >/dev/null 2>"$PRIV/err" \
     || { cat "$PRIV/err" >&2; fail "attest SBOM"; }
 cosign attest "${flags[@]}" --type vuln --predicate "/w/target/supply/$name.vuln.json" "$ref" >/dev/null 2>"$PRIV/err" \
