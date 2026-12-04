@@ -178,15 +178,20 @@ admit() {   # admit <image> [kubectl run args...]: server-side dry run of a pod 
 }
 
 # --- tools in containers on network kind (they reach kind-registry:5000 and, through the host, OpenBao) ------
+# Linux: the containers run as the caller, so what they write into target/ is the caller's (a root-owned
+# trivy-cache could not be read back, a cosign as nonroot could not write its key into the caller's directory) and
+# HOME is writable (cosign's Sigstore cache). Docker Desktop (Windows, macOS) maps bind-mount ownership itself.
+CONTAINER_USER=()
+[ "$(uname -s)" != Linux ] || CONTAINER_USER=(--user "$(id -u):$(id -g)" -e HOME=/tmp)
 # tool <image> <args...>: working directory = 21-supply-chain-secrets mounted at /w
 tool() {
     local image="$1"; shift
-    MSYS_NO_PATHCONV=1 docker run --rm --network kind --add-host host.docker.internal:host-gateway \
+    MSYS_NO_PATHCONV=1 docker run --rm --network kind --add-host host.docker.internal:host-gateway "${CONTAINER_USER[@]}" \
         -v "$(hostpath "$(dirname "${BASH_SOURCE[0]}")/..")":/w -w /w "$image" "$@"
 }
 # cosign <args...>: with the signing token (cosign_token first) or COSIGN_ENV_FILE
 cosign() {
-    MSYS_NO_PATHCONV=1 docker run --rm --network kind --add-host host.docker.internal:host-gateway \
+    MSYS_NO_PATHCONV=1 docker run --rm --network kind --add-host host.docker.internal:host-gateway "${CONTAINER_USER[@]}" \
         --env-file "${COSIGN_ENV_FILE:-$PRIV/cosign.env}" -v "$(hostpath "$(dirname "${BASH_SOURCE[0]}")/..")":/w -w /w \
         "$COSIGN_IMAGE" "$@"
 }

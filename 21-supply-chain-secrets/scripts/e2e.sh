@@ -90,9 +90,13 @@ denied() {   # denied <label> <answer of the API server> <policy> <text in the m
 }
 expect_denied() { denied "$1" "$(admit "$2")" "$3" "$4"; }   # expect_denied <label> <image> <policy> <text>
 : > target/e2e/admission.txt
-expect_denied unsigned "$(variant unsigned)" supply-21-signed-images-key "not signed"
-expect_denied "foreign key" "$(variant foreign-key)" supply-21-signed-images-key "not signed"
-expect_denied "fixable CRITICAL" "$(variant vulnerable)" supply-21-signed-images-key "CRITICAL"
+# variants first, as assignments: a variant that cannot be built stops here with its log, not as "--image is required"
+unsigned=$(variant unsigned)
+foreign=$(variant foreign-key)
+vulnerable=$(variant vulnerable)
+expect_denied unsigned "$unsigned" supply-21-signed-images-key "not signed"
+expect_denied "foreign key" "$foreign" supply-21-signed-images-key "not signed"
+expect_denied "fixable CRITICAL" "$vulnerable" supply-21-signed-images-key "CRITICAL"
 expect_denied "foreign registry" docker.io/library/nginx:1.29 supply-21-allowed-registries "registry not allowed"
 # by tag: Kyverno resolves the tag, verifies what it points to and writes that digest into the pod (mutateDigest)
 tagged="${good%@*}:e2e-tag"
@@ -101,21 +105,21 @@ image=$(admit "$tagged" -o jsonpath='{.spec.containers[0].image}')
 case "$image" in "${good%@*}"*"@${good#*@}") ;; *) fail "signed image by tag: admitted as '$image', not pinned to ${good#*@}" ;; esac
 ok "signed image by tag: admitted, pinned to its digest"
 # the tag moved to another image after signing: the signature belongs to the digest, not to the tag
-registry_tag "$(variant unsigned)" e2e-tag || fail "move tag e2e-tag"
+registry_tag "$unsigned" e2e-tag || fail "move tag e2e-tag"
 expect_denied "tag moved to an unsigned image" "$tagged" supply-21-signed-images-key "not signed"
-denied "unsigned init container" "$(admit "$good" --overrides='{"spec": {"initContainers": [{"name": "sneak", "image": "'"$(variant unsigned)"'"}]}}')" \
+denied "unsigned init container" "$(admit "$good" --overrides='{"spec": {"initContainers": [{"name": "sneak", "image": "'"$unsigned"'"}]}}')" \
     supply-21-signed-images-key "not signed"
 # kubectl debug adds an ephemeral container to a running pod (subresource pods/ephemeralcontainers)
 k run debug-target --image="$CURL_IMAGE" --restart=Never --command -- sleep 600 >/dev/null
 k wait --for=condition=Ready pod/debug-target --timeout=120s >/dev/null
 denied "kubectl debug, foreign registry" "$(k debug debug-target --image=docker.io/library/nginx:1.29 --container=d1 -- true 2>&1 | tr -d '\r' || true)" \
     supply-21-allowed-registries "registry not allowed"
-denied "kubectl debug, unsigned" "$(k debug debug-target --image="$(variant unsigned)" --container=d2 -- true 2>&1 | tr -d '\r' || true)" \
+denied "kubectl debug, unsigned" "$(k debug debug-target --image="$unsigned" --container=d2 -- true 2>&1 | tr -d '\r' || true)" \
     supply-21-signed-images-key "not signed"
 
 echo "==> 6. Audit outside 21"
 MSYS_NO_PATHCONV=1 kubectl create namespace supply-audit --dry-run=client -o yaml | kubectl apply -f - >/dev/null
-MSYS_NO_PATHCONV=1 kubectl -n supply-audit run unsigned --image="$(variant unsigned)" --restart=Never -o name >/dev/null \
+MSYS_NO_PATHCONV=1 kubectl -n supply-audit run unsigned --image="$unsigned" --restart=Never -o name >/dev/null \
     || fail "the unsigned image was denied outside 21 (Audit must not block)"
 ok "unsigned image admitted in supply-audit (Audit only)"
 for _ in $(seq 1 30); do

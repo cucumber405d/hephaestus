@@ -3,6 +3,7 @@
 #   - a sealed OpenBao stops the scripts with the fix (run openbao-init.sh), not with a stack trace later
 #   - the variant cache forgets references signed with another cosign-21 key or gone from the registry
 #   - scripts/test/no-secrets-in-output.sh leaves no file with secret values behind
+#   - on Linux the tool containers run as the caller (files in target/ stay theirs; cosign can write its key there)
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"   # scripts/test
 fail() { echo "FAIL  $*" >&2; exit 1; }
@@ -65,4 +66,18 @@ TMPDIR="$work/tmp" "$work/fake/test/no-secrets-in-output.sh" "$work/clean.txt" >
 left=$(grep -rl Zq8xK2pLw9-planted "$work/tmp" || true)
 [ -z "$left" ] || fail "no-secrets-in-output.sh left secret values in: $left"
 echo "ok    no-secrets-in-output.sh leaves no secret values behind"
+# 4. tool containers as the caller on Linux (docker replaced by a stub that prints its arguments)
+mkdir -p "$work/bin"
+printf '#!/usr/bin/env bash\necho "docker $*"\n' > "$work/bin/docker"; chmod +x "$work/bin/docker"
+echo "VAULT_ADDR=x" > "$work/cosign.env"
+for call in 'tool some/image:1 version' 'COSIGN_ENV_FILE=$PWD/cosign.env cosign version'; do
+    args=$(PATH="$work/bin:$PATH" lib_run "$call")
+    if [ "$(uname -s)" = Linux ]; then
+        grep -q -- "--user $(id -u):$(id -g) " <<< "$args" || fail "$call: not run as the caller on Linux: $args"
+        grep -q -- "-e HOME=/tmp " <<< "$args" || fail "$call: no writable HOME for the caller: $args"
+    else
+        grep -q -- '--user' <<< "$args" && fail "$call: --user outside Linux: $args"
+    fi
+done
+echo "ok    tool containers run as the caller on Linux"
 echo "lib test OK"
