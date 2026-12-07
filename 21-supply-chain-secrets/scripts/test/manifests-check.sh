@@ -40,7 +40,10 @@ for d in docs:
         if local:
             assert image.startswith("kind-registry:5000/hephaestus/supply-") and "@sha256:" in image, f"{target}: {image}"
         else:
-            assert image.startswith("ghcr.io/cucumber405d/hephaestus/supply-"), f"{target}: {image}"
+            # Argo CD (profile full) runs GHCR images published and signed keyless on main: a real tag, not a placeholder
+            import re
+            assert re.fullmatch(r"ghcr\.io/cucumber405d/hephaestus/supply-(inventory|ordering|gateway):sha-[0-9a-f]{7}", image), \
+                f"{target}: {image} is not a published tag (sha-<commit>)"
 for d in docs:
     if d["kind"] in ("ImageValidatingPolicy", "ValidatingPolicy"):
         s = d["spec"]

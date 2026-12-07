@@ -7,6 +7,19 @@ CLI и bao не ставятся: скрипты запускают их в ко
 cert-manager, External Secrets, OpenBao, Kyverno), он же в CI. Нужен интернет: Trivy качает базу уязвимостей,
 cosign пишет в Rekor, Kyverno проверяет по нему.
 
+## В профиле full (Argo CD)
+
+```bash
+platform/bootstrap.sh full                                   # ~30–40 минут на новом кластере, 8–10+ ГБ
+kubectl -n argocd get applications                           # supply-chain-secrets Synced/Healthy
+curl --resolve secure-shop-21.localtest.me:80:127.0.0.1 http://secure-shop-21.localtest.me/actuator/health/readiness
+```
+
+Argo CD ставит 21 целиком: образы из GHCR (подписаны keyless на main, тег `sha-<коммит>` в
+`k8s/kustomization.yaml`), посев секретов в OpenBao, ExternalSecret'ы, realm, TLS. Ни одной ручной команды; после
+перезапуска ноутбука OpenBao распечатывается сам. Учения и e2e — по-прежнему в профиле `supply-chain` с
+`deploy-local.sh` (локальный registry, ключ в OpenBao).
+
 ## На kind
 
 ```bash

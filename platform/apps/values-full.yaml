@@ -38,3 +38,6 @@ components:
   externalSecrets: true
   openbao: true
   kyverno: true
+  # 21: 07's services with keyless-signed GHCR images, secrets seeded into the declarative OpenBao, TLS
+  # (drills: profile supply-chain + deploy-local.sh)
+  supplyChainSecrets: true
