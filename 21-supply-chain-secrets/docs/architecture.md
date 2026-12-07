@@ -64,7 +64,9 @@ namespace исключены: падение Kyverno не останавлива
   | `cosign-signer` (`hephaestus-21`) | `cosign-21` | подписывать ключом `cosign-21` (`supply.sh`) |
 
 - Начальные секреты: шесть `PushSecret` с генератором `Password` (волна `-1`) пишут client secrets и пароли в
-  OpenBao, **только если их там нет** (`IfNotExists`): ротация из учения 2 не перезаписывается; при удалении 21 из
+  OpenBao, **только если их там нет** (`IfNotExists`). Остаточная ширина роли посева: право `update` на
+  `secret/metadata/hephaestus-21/*` нужно провайдеру Vault для `custom_metadata`, но позволяет менять и настройки версий
+  KV (`max_versions`, `delete_version_after`) путей 21: ротация из учения 2 не перезаписывается; при удалении 21 из
   OpenBao ничего не удаляется (`deletionPolicy: None`). Self-init выполняется один раз — изменение ролей требует
   нового хранилища (`docs/start.md`).
 - External Secrets раз в 15 с сверяет OpenBao и Secret. Поды читают env при старте: после ротации их

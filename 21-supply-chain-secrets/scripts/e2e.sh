@@ -144,9 +144,16 @@ echo "==> 7. OpenBao restarts unsealed"
 secret_hash() { k get secret oauth2-clients -o jsonpath='{.data}' | sha256sum | cut -c1-16; }
 seal_hash() { MSYS_NO_PATHCONV=1 kubectl -n "$BAO_NS" get secret openbao-seal -o jsonpath='{.data.key}' | sha256sum | cut -c1-16; }
 before=$(secret_hash); seal0=$(seal_hash)
+uid0=$(MSYS_NO_PATHCONV=1 kubectl -n "$BAO_NS" get pod "$BAO_POD" -o jsonpath='{.metadata.uid}')
 bao_forward_stop
 MSYS_NO_PATHCONV=1 kubectl -n "$BAO_NS" delete pod "$BAO_POD" >/dev/null
-sleep 5
+# the new pod, not the old one while it terminates
+for _ in $(seq 1 60); do
+    uid=$(MSYS_NO_PATHCONV=1 kubectl -n "$BAO_NS" get pod "$BAO_POD" -o jsonpath='{.metadata.uid}' 2>/dev/null || true)
+    [ -n "$uid" ] && [ "$uid" != "$uid0" ] && break
+    sleep 2
+done
+[ -n "$uid" ] && [ "$uid" != "$uid0" ] || fail "no new OpenBao pod after the delete"
 MSYS_NO_PATHCONV=1 kubectl -n "$BAO_NS" wait --for=condition=Ready "pod/$BAO_POD" --timeout=300s >/dev/null
 t0=$(now)
 bao_forward
@@ -167,6 +174,14 @@ python3 -c 'import json, secrets, sys
 d = json.load(open(sys.argv[1]))["data"]["data"]; d["ordering"] = "e2e-" + secrets.token_urlsafe(18)
 print(json.dumps({"data": d}))' "$PRIV/oauth2-before.json" > "$PRIV/oauth2-changed.json"
 changed=$(json 'd["data"]["ordering"]' < "$PRIV/oauth2-changed.json" | sha256sum | cut -c1-16)
+# put the secret back whatever happens below: a changed secret Keycloak does not know would break Ordering at its next start
+restore_oauth2() {
+    python3 -c 'import json, sys; print(json.dumps({"data": json.load(open(sys.argv[1]))["data"]["data"]}))' "$PRIV/oauth2-before.json" \
+        | bao_api POST secret/data/hephaestus-21/oauth2 >/dev/null
+}
+trap 'restore_oauth2 || echo "FAIL  could not put secret/hephaestus-21/oauth2 back (docs/start.md)" >&2
+      MSYS_NO_PATHCONV=1 kubectl delete namespace supply-audit --wait=false >/dev/null 2>&1 || true
+      k delete pod debug-target --wait=false >/dev/null 2>&1 || true; cleanup_lib' EXIT
 bao_api POST secret/data/hephaestus-21/oauth2 < "$PRIV/oauth2-changed.json" >/dev/null || fail "write a changed secret"
 k annotate pushsecret --all force-sync="$(date +%s)" --overwrite >/dev/null
 MSYS_NO_PATHCONV=1 kubectl -n "$BAO_NS" annotate externalsecret openbao-seal force-sync="$(date +%s)" --overwrite >/dev/null
@@ -176,8 +191,7 @@ k wait --for=condition=Ready pushsecret --all --timeout=60s >/dev/null || fail "
     || fail "the seeding overwrote a changed secret (PushSecret IfNotExists)"
 [ "$(seal_hash)" = "$seal0" ] || fail "the seal key changed on a re-sync (CreatedOnce)"
 ok "re-sync: the changed secret stays, the seal key stays"
-python3 -c 'import json, sys; print(json.dumps({"data": json.load(open(sys.argv[1]))["data"]["data"]}))' "$PRIV/oauth2-before.json" \
-    | bao_api POST secret/data/hephaestus-21/oauth2 >/dev/null || fail "put the secret back"
+restore_oauth2 || fail "put the secret back"
 k annotate externalsecret oauth2-clients force-sync="$(date +%s)" --overwrite >/dev/null
 for _ in $(seq 1 30); do [ "$(secret_hash)" = "$before" ] && break; sleep 2; done
 [ "$(secret_hash)" = "$before" ] || fail "Secret oauth2-clients not back to its value"

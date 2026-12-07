@@ -11,7 +11,7 @@ out=$(mktemp -d); trap 'rm -rf "$out"' EXIT
 for profile in minimal full mesh delivery supply-chain; do
     helm template platform platform/apps -f "platform/apps/values-$profile.yaml" > "$out/$profile.yaml"
 done
-kubectl kustomize platform/components/openbao-seal > "$out/seal.yaml" 2>/dev/null || : > "$out/seal.yaml"
+kubectl kustomize platform/components/openbao-seal > "$out/seal.yaml" || { echo "FAIL  platform/components/openbao-seal does not render" >&2; exit 1; }
 python3 - "$out" <<'PY'
 import sys, yaml
 out = sys.argv[1]
