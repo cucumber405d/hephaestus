@@ -1,0 +1,12 @@
+[INFO] Building next 1.0.0-SNAPSHOT
+[WARNING] C:\r\01-modern-java\next\src\main\java\de\x\A.java:[10,5] [UnusedVariable] The local variable 'x' is never read.
+[WARNING] C:\r\01-modern-java\next\src\main\java\de\x\A.java:[12,5] [UnusedVariable] The local variable 'y' is never read.
+[WARNING] C:\r\01-modern-java\next\src\main\java\de\x\B.java:[3,1] [MissingOverride] f implements method in I; expected @Override
+[WARNING] C:\r\01-modern-java\next\src\main\java\de\x\B.java:[7,9] [StringCaseLocaleUsage] Specify a Locale
+[WARNING] C:\r\01-modern-java\next\src\main\java\de\x\C.java:[9,9] [StringCaseLocaleUsage] Specify a Locale
+[WARNING] C:\r\01-modern-java\next\src\main\java\de\x\C.java:[11,9] [StringCaseLocaleUsage] Specify a Locale
+[WARNING] C:\r\01-modern-java\next\src\main\java\de\x\D.java:[4,2] [OperatorPrecedence] Use grouping parenthesis
+[WARNING] C:\r\01-modern-java\next\src\main\java\de\x\D.java:[20,8] [NullAway] returning @Nullable expression from method with @NonNull return type
+[WARNING] C:\r\01-modern-java\next\src\main\java\de\x\D.java:[20,8] [NullAway] returning @Nullable expression from method with @NonNull return type
+[WARNING] C:\r\01-modern-java\next\src\main\java\de\x\E.java:[5,3] [deprecation] f() in Old has been deprecated
+[INFO] BUILD SUCCESS
