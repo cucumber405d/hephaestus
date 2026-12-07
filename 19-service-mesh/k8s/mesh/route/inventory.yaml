@@ -4,6 +4,10 @@ kind: HTTPRoute
 metadata:
   name: inventory
   namespace: hephaestus-19
+  annotations:
+    # after the Services it routes to (wave 2): Argo CD reports a route with unresolved backends Degraded and would
+    # stop the sync at this wave, so the Services would never be created
+    argocd.argoproj.io/sync-wave: "3"
 spec:
   parentRefs:
     - group: ""
