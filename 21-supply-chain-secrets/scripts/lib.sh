@@ -26,11 +26,14 @@ PRIV=$(mktemp -d); chmod 700 "$PRIV"
 # Git Bash: a C:/... path that bash, curl (@file), kubectl (--from-file) and docker (--env-file) all read
 if command -v cygpath >/dev/null 2>&1; then PRIV=$(cygpath -m "$PRIV"); fi
 cleanup_lib() {
-    # the signing token is short-lived anyway (30 min); revoked so that a leaked copy is worthless at once
-    if [ -f "$PRIV/cosign.env" ] && [ -n "${BAO_PF_PID:-}" ]; then
-        sed -n 's/^VAULT_TOKEN=//p' "$PRIV/cosign.env" | tr -d '\r\n' > "$PRIV/cosign-token"
-        printf 'X-Vault-Token: %s\n' "$(cat "$PRIV/cosign-token")" > "$PRIV/revoke-hdr"
-        curl -s -o /dev/null -X POST -H "@$PRIV/revoke-hdr" "http://127.0.0.1:$BAO_PORT/v1/auth/token/revoke-self" || true
+    # OpenBao tokens are short-lived anyway (30 min); revoked so that a leaked copy is worthless at once
+    local t
+    if [ -n "${BAO_PF_PID:-}" ]; then
+        for t in "$PRIV"/token-*; do
+            [ -s "$t" ] || continue
+            printf 'X-Vault-Token: %s\n' "$(cat "$t")" > "$PRIV/revoke-hdr"
+            curl -s -o /dev/null -X POST -H "@$PRIV/revoke-hdr" "http://127.0.0.1:$BAO_PORT/v1/auth/token/revoke-self" || true
+        done
     fi
     if [ -n "${BAO_PF_PID:-}" ]; then
         # Git Bash: the native kubectl.exe behind the background job, by its Windows pid
@@ -75,7 +78,7 @@ bao_forward() {
 # bao_api <method> <path> [token-file]: JSON body on stdin for PUT/POST; prints the response body (may be secret:
 # callers redirect it to a file under $PRIV, never to the terminal); returns non-zero on HTTP >= 400
 bao_api() {
-    local method="$1" path="$2" token="${3:-$PRIV/root-token}" code
+    local method="$1" path="$2" token="${3:-$PRIV/token-openbao-operator-21}" code
     bao_forward
     local args=(-s -o "$PRIV/resp" -w '%{http_code}' -X "$method" "http://127.0.0.1:$BAO_PORT/v1/$path")
     [ ! -f "$token" ] || { printf 'X-Vault-Token: %s\n' "$(cat "$token")" > "$PRIV/hdr"; args+=(-H "@$PRIV/hdr"); }
@@ -86,27 +89,34 @@ bao_api() {
 }
 # json <python expression on d>: reads JSON on stdin, prints the expression (for non-secret fields)
 json() { python3 -c "import json, sys; d = json.load(sys.stdin); print($1)" | tr -d '\r'; }
-# root token and unseal key from Secret openbao-init into $PRIV (never printed)
-bao_load_init() {
-    MSYS_NO_PATHCONV=1 kubectl -n "$BAO_NS" get secret openbao-init -o jsonpath='{.data.root-token}' \
-        | base64 -d > "$PRIV/root-token"
-    MSYS_NO_PATHCONV=1 kubectl -n "$BAO_NS" get secret openbao-init -o jsonpath='{.data.unseal-key}' \
-        | base64 -d > "$PRIV/unseal-key"
-    [ -s "$PRIV/root-token" ] && [ -s "$PRIV/unseal-key" ]
-}
-# bao_unsealed: fails with the fix when OpenBao is sealed (it starts sealed after every cluster or laptop restart;
-# External Secrets then keeps the last values and only reports SecretSyncedError)
+# bao_unsealed: fails with the fix when OpenBao is sealed. It unseals itself at every start with the key in Secret
+# openbao/openbao-seal (static seal); sealed means that key is gone or not the one the store was sealed with
+# (External Secrets then keeps the last values and only reports SecretSyncedError)
 bao_unsealed() {
     bao_forward   # here, not in the pipeline below: its failure must stop the script with its own message
     [ "$(bao_api GET sys/seal-status none | json 'd["sealed"]')" = False ] \
-        || fail "OpenBao is sealed or unreachable (cluster or laptop restarted?): run scripts/openbao-init.sh"
+        || fail "OpenBao is sealed or unreachable: is Secret $BAO_NS/openbao-seal intact? (docs/start.md, the seal key)"
 }
-# bao_secrets: root token into $PRIV, OpenBao unsealed - before every read or write of 21's secrets
-bao_secrets() { bao_unsealed; bao_load_init; }
+# bao_login <role> <serviceaccount>: an OpenBao token of a Kubernetes auth role into $PRIV/token-<role>, logged in
+# with a short ServiceAccount token of hephaestus-21 (neither is printed). No root token exists: self-initialization
+# revoked it. Call it in the script's own shell (not inside $(...)): it may start the port-forward.
+bao_login() {
+    local role="$1" sa="$2"
+    [ ! -s "$PRIV/token-$role" ] || return 0
+    bao_unsealed
+    k create token "$sa" --duration=30m > "$PRIV/jwt" 2>/dev/null \
+        || fail "ServiceAccount $NS/$sa missing: apply 21's manifests first (scripts/deploy-local.sh)"
+    python3 -c 'import json, sys; print(json.dumps({"role": sys.argv[1], "jwt": open(sys.argv[2]).read().strip()}))' "$role" "$PRIV/jwt" \
+        | bao_api POST auth/kubernetes/login none > "$PRIV/login.json" \
+        || fail "login to OpenBao as $role refused: $(json 'd.get("errors")' < "$PRIV/login.json" 2>/dev/null)"
+    json 'd["auth"]["client_token"]' < "$PRIV/login.json" | tr -d '\n' > "$PRIV/token-$role"
+    rm -f "$PRIV/jwt" "$PRIV/login.json"
+}
+bao_operator() { bao_login openbao-operator-21 openbao-operator; }   # the scripts' role: KV of 21, cosign public key
 # secret_values: every secret value of 21, one per line (for scripts/test/no-secrets-in-output.sh)
 secret_values() {
-    bao_secrets
-    cat "$PRIV/root-token"; echo; cat "$PRIV/unseal-key"; echo
+    bao_operator
+    MSYS_NO_PATHCONV=1 kubectl -n "$BAO_NS" get secret openbao-seal -o jsonpath='{.data.key}' | base64 -d; echo
     bao_api GET secret/data/hephaestus-21/oauth2 | json '"\n".join(d["data"]["data"].values())'
     bao_api GET secret/data/hephaestus-21/users | json '"\n".join(d["data"]["data"].values())'
     # the Keycloak admin password (operator's Secret; the rotation drill uses it)
@@ -114,14 +124,12 @@ secret_values() {
         | base64 -d 2>/dev/null || true
     echo
 }
-# cosign_token: a 30-minute token with policy cosign-21 into $PRIV/cosign.env (VAULT_ADDR, VAULT_TOKEN for cosign)
+# cosign_token: a 30-minute token of role cosign-21 (ServiceAccount cosign-signer) into $PRIV/cosign.env
+# (VAULT_ADDR, VAULT_TOKEN for cosign's hashivault://)
 cosign_token() {
-    bao_secrets
-    echo '{"policies":["cosign-21"],"ttl":"30m"}' | bao_api POST auth/token/create > "$PRIV/token.json" \
-        || fail "token for cosign"
+    bao_login cosign-21 cosign-signer
     { echo "VAULT_ADDR=http://host.docker.internal:$BAO_PORT"
-      echo "VAULT_TOKEN=$(json 'd["auth"]["client_token"]' < "$PRIV/token.json")"; } > "$PRIV/cosign.env"
-    rm -f "$PRIV/token.json"
+      echo "VAULT_TOKEN=$(cat "$PRIV/token-cosign-21")"; } > "$PRIV/cosign.env"
 }
 
 # pod_output <name> <overrides JSON>: runs a one-shot curl pod in hephaestus-21 to completion and prints its log
@@ -164,7 +172,7 @@ KEYCLOAK=http://keycloak.localtest.me
 # login_alice <cookie jar>: alice through the BFF (Authorization Code + PKCE), her password from OpenBao (never printed)
 login_alice() {
     local jar="$1" to_keycloak form_action back
-    bao_secrets
+    bao_operator
     # no trailing newline: curl's --data-urlencode name@file sends the file as it is
     bao_api GET secret/data/hephaestus-21/users | json 'd["data"]["data"]["alice"]' | tr -d '\n' > "$PRIV/alice.pw"
     to_keycloak=$(web -s -b "$jar" -c "$jar" -o /dev/null -w '%{redirect_url}' "$BASE/oauth2/authorization/keycloak")
@@ -185,7 +193,7 @@ registry_has() {
     [ "$(curl -s -o /dev/null -w '%{http_code}' -I -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.docker.distribution.manifest.v2+json' \
         "http://$REGISTRY_HOST/v2/${path%@*}/manifests/${path#*@}")" = 200 ]
 }
-# pub_key_id: a short id of the cosign-21 public key (target/cosign-21.pub, written by openbao-init.sh): a new
+# pub_key_id: a short id of the cosign-21 public key (target/cosign-21.pub, written by openbao-pubkey.sh): a new
 # cluster has a new key, and what was signed with the old one is denied
 pub_key_id() { { cat target/cosign-21.pub 2>/dev/null || true; } | sha256sum | cut -c1-16; }
 # images_current: target/supply/images.txt (key=..., <module>=<reference>) was signed with today's key and the

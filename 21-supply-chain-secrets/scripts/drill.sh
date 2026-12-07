@@ -63,7 +63,7 @@ scenario2() {
     echo "==> scenario 2: rotation of Ordering's client secret"
     local jar="$PRIV/alice.jar" hash0 t0 t_secret="" t_restart load_pid="" admin admin_token client_id code
     login_alice "$jar"
-    bao_secrets
+    bao_operator
     # Keycloak first: admin token and the client's id before anything changes, so that a failure here leaves both
     # sides on the old secret (admin credentials of the operator's Secret)
     MSYS_NO_PATHCONV=1 kubectl -n keycloak get secret keycloak-initial-admin -o jsonpath='{.data.password}' | base64 -d > "$PRIV/kc-admin"

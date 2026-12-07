@@ -35,9 +35,9 @@ for d in gateway ordering inventory; do
 done
 ok "the running pods of gateway, ordering, inventory have images of the local registry by digest"
 k wait --for=condition=Ready externalsecret/oauth2-clients --timeout=60s >/dev/null \
-    || fail "ExternalSecret oauth2-clients not Ready: no sync from OpenBao (sealed? scripts/openbao-init.sh)"
+    || fail "ExternalSecret oauth2-clients not Ready: no sync from OpenBao (sealed? docs/start.md, the seal key)"
 MSYS_NO_PATHCONV=1 kubectl -n keycloak wait --for=condition=Ready externalsecret/realm-21-secrets --timeout=60s >/dev/null \
-    || fail "ExternalSecret realm-21-secrets not Ready: no sync from OpenBao (sealed? scripts/openbao-init.sh)"
+    || fail "ExternalSecret realm-21-secrets not Ready: no sync from OpenBao (sealed? docs/start.md, the seal key)"
 [ "$(k get secret oauth2-clients -o jsonpath='{.metadata.ownerReferences[0].kind}')" = ExternalSecret ] \
     || fail "Secret oauth2-clients is not owned by an ExternalSecret"
 [ "$(MSYS_NO_PATHCONV=1 kubectl -n keycloak get secret realm-21-secrets -o jsonpath='{.metadata.ownerReferences[0].kind}')" = ExternalSecret ] \

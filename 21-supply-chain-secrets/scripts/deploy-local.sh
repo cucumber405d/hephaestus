@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# 21 on the local kind cluster: registry -> OpenBao (init/unseal/configure) -> the three images through the supply
+# 21 on the local kind cluster: registry -> OpenBao (unsealed and configured by itself) -> 21's identities and the
+# cosign public key -> the three images through the supply
 # chain (Jib, SBOM, Trivy, attest, sign) -> overlay by digest -> manifests (Kyverno admits only what passes) ->
 # secrets from OpenBao -> realm import -> migrations -> services -> HTTP through the platform Gateway, HTTPS through
 # 21's Gateway with the CA of cert-manager.
@@ -15,7 +16,14 @@ for crd in imagevalidatingpolicies.policies.kyverno.io externalsecrets.external-
     kubectl get crd "$crd" >/dev/null 2>&1 || fail "CRD $crd missing: platform/bootstrap.sh supply-chain"
 done
 ../platform/registry.sh
-scripts/openbao-init.sh
+# OpenBao configures and unseals itself (platform component openbao: static seal, self-initialization)
+MSYS_NO_PATHCONV=1 kubectl -n "$BAO_NS" wait --for=condition=Ready "pod/$BAO_POD" --timeout=300s >/dev/null
+bao_unsealed
+ok "OpenBao initialized and unsealed by itself"
+# 21's identities first: the scripts sign (cosign-signer) and read the public key (openbao-operator) before the rest
+MSYS_NO_PATHCONV=1 kubectl apply -f k8s/app/namespace.yaml >/dev/null
+k apply -f k8s/secrets/accounts.yaml >/dev/null
+scripts/openbao-pubkey.sh
 if [ "${SKIP_BUILD:-false}" = true ] && ! images_current; then
     echo "      SKIP_BUILD: target/supply/images.txt is from another cosign-21 key or the registry lost an image - building"
 fi
@@ -30,6 +38,8 @@ k delete job ordering-migrate inventory-migrate --ignore-not-found >/dev/null 2>
 kubectl kustomize target/overlay-local > target/rendered.yaml
 kubectl apply -f target/rendered.yaml >/dev/null
 ok "manifests applied (admitted by Kyverno)"
+k wait --for=condition=Ready pushsecret --all --timeout=180s >/dev/null || fail "PushSecrets of 21 not Ready (seeding into OpenBao)"
+ok "initial secrets of 21 in OpenBao (PushSecret, only where absent)"
 # Sync now, not after External Secrets' error backoff (minutes): a store that changed its OpenBao role (or a value
 # rotated in OpenBao) would otherwise wait out the retries of the old one
 for es in keycloak/realm-21-secrets "$NS/oauth2-clients"; do

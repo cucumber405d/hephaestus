@@ -5,7 +5,7 @@
 #     kind read it there
 #   2 cosign signs with the key in OpenBao Transit (hashivault://cosign-21) and verifies with that key and with the
 #     exported public key (what Kyverno does)
-# Needs platform/registry.sh and scripts/openbao-init.sh first.
+# Needs platform/registry.sh, 21's ServiceAccounts (k8s/secrets/accounts.yaml) and scripts/openbao-pubkey.sh first.
 #   21-supply-chain-secrets/scripts/gate.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."   # 21-supply-chain-secrets
