@@ -1,0 +1,260 @@
+# Gate of the declarative OpenBao (scripts/gate-declarative.sh), in a scratch namespace: an OpenBao 2.7.3 with a
+# static seal (key from a Password generator, created once) and self-initialization, and External Secrets pushing
+# two generated values into one KV path, only if absent. Deleted by the script afterwards.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: bao-gate
+---
+apiVersion: generators.external-secrets.io/v1alpha1
+kind: Password
+metadata:
+  name: gate-pw
+  namespace: bao-gate
+spec:
+  length: 32
+  digits: 6
+  symbols: 0
+  noUpper: false
+  allowRepeat: true
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: gate-seal
+  namespace: bao-gate
+spec:
+  refreshPolicy: CreatedOnce
+  target:
+    name: gate-seal
+    template:
+      data:
+        key: "{{ .password }}"
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: Password
+          name: gate-pw
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: gate-bao
+  namespace: bao-gate
+---
+# OpenBao reviews the ServiceAccount tokens it is shown (Kubernetes auth) with its own token
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: bao-gate-auth-delegator
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: system:auth-delegator
+subjects:
+  - kind: ServiceAccount
+    name: gate-bao
+    namespace: bao-gate
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: gate-seeder
+  namespace: bao-gate
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: gate-operator
+  namespace: bao-gate
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gate-bao-config
+  namespace: bao-gate
+data:
+  config.hcl: |
+    ui = false
+    disable_mlock = true
+    listener "tcp" {
+      address     = "[::]:8200"
+      tls_disable = true
+    }
+    # OpenBao 2.x has integrated storage (raft) and PostgreSQL only: no "file"
+    storage "raft" {
+      path    = "/openbao/data"
+      node_id = "gate-bao-0"
+    }
+    api_addr     = "http://127.0.0.1:8200"
+    cluster_addr = "http://127.0.0.1:8201"
+    seal "static" {
+      current_key_id = "gate-seal-1"
+      current_key    = "file:///openbao/seal/key"
+    }
+    initialize "mounts" {
+      request "kv" {
+        operation = "update"
+        path      = "sys/mounts/secret"
+        data      = { type = "kv", options = { version = "2" } }
+      }
+      request "kubernetes" {
+        operation = "update"
+        path      = "sys/auth/kubernetes"
+        data      = { type = "kubernetes" }
+      }
+      request "kubernetes-config" {
+        operation = "update"
+        path      = "auth/kubernetes/config"
+        data      = { kubernetes_host = "https://kubernetes.default.svc:443" }
+      }
+    }
+    initialize "access" {
+      # PushSecret also writes custom_metadata (managed-by: external-secrets) on the metadata path
+      request "policy-seeder" {
+        operation = "update"
+        path      = "sys/policies/acl/gate-seeder"
+        data      = { policy = "path \"secret/data/gate/*\" { capabilities = [\"create\", \"update\", \"read\"] }\npath \"secret/metadata/gate/*\" { capabilities = [\"create\", \"update\", \"read\"] }\n" }
+      }
+      request "role-seeder" {
+        operation = "update"
+        path      = "auth/kubernetes/role/gate-seeder"
+        data      = { bound_service_account_names = ["gate-seeder"], bound_service_account_namespaces = ["bao-gate"], token_policies = ["gate-seeder"], token_ttl = "1h" }
+      }
+      request "policy-operator" {
+        operation = "update"
+        path      = "sys/policies/acl/gate-operator"
+        data      = { policy = "path \"secret/data/gate/*\" { capabilities = [\"create\", \"update\", \"read\"] }\n" }
+      }
+      request "role-operator" {
+        operation = "update"
+        path      = "auth/kubernetes/role/gate-operator"
+        data      = { bound_service_account_names = ["gate-operator"], bound_service_account_namespaces = ["bao-gate"], token_policies = ["gate-operator"], token_ttl = "30m" }
+      }
+    }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gate-bao
+  namespace: bao-gate
+spec:
+  selector:
+    app: gate-bao
+  ports:
+    - port: 8200
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: gate-bao
+  namespace: bao-gate
+spec:
+  serviceName: gate-bao
+  replicas: 1
+  selector:
+    matchLabels:
+      app: gate-bao
+  template:
+    metadata:
+      labels:
+        app: gate-bao
+    spec:
+      serviceAccountName: gate-bao
+      containers:
+        - name: openbao
+          image: quay.io/openbao/openbao:2.7.3
+          args: [server, -config=/openbao/gate/config.hcl]
+          ports:
+            - containerPort: 8200
+          readinessProbe:
+            httpGet:
+              path: /v1/sys/health?standbyok=true&sealedcode=204&uninitcode=204
+              port: 8200
+            periodSeconds: 3
+          volumeMounts:
+            - { name: config, mountPath: /openbao/gate }
+            - { name: seal, mountPath: /openbao/seal, readOnly: true }
+            - { name: data, mountPath: /openbao/data }
+      volumes:
+        - name: config
+          configMap:
+            name: gate-bao-config
+        - name: seal
+          secret:
+            secretName: gate-seal
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests:
+            storage: 100Mi
+---
+apiVersion: external-secrets.io/v1
+kind: SecretStore
+metadata:
+  name: gate-seeder
+  namespace: bao-gate
+spec:
+  provider:
+    vault:
+      server: http://gate-bao.bao-gate.svc:8200
+      path: secret
+      version: v2
+      auth:
+        kubernetes:
+          mountPath: kubernetes
+          role: gate-seeder
+          serviceAccountRef:
+            name: gate-seeder
+---
+apiVersion: external-secrets.io/v1alpha1
+kind: PushSecret
+metadata:
+  name: gate-push-a
+  namespace: bao-gate
+spec:
+  refreshInterval: 10s
+  updatePolicy: IfNotExists
+  deletionPolicy: None
+  secretStoreRefs:
+    - name: gate-seeder
+      kind: SecretStore
+  selector:
+    generatorRef:
+      apiVersion: generators.external-secrets.io/v1alpha1
+      kind: Password
+      name: gate-pw
+  data:
+    - match:
+        secretKey: password
+        remoteRef:
+          remoteKey: gate/pair
+          property: a
+---
+apiVersion: external-secrets.io/v1alpha1
+kind: PushSecret
+metadata:
+  name: gate-push-b
+  namespace: bao-gate
+spec:
+  refreshInterval: 10s
+  updatePolicy: IfNotExists
+  deletionPolicy: None
+  secretStoreRefs:
+    - name: gate-seeder
+      kind: SecretStore
+  selector:
+    generatorRef:
+      apiVersion: generators.external-secrets.io/v1alpha1
+      kind: Password
+      name: gate-pw
+  data:
+    - match:
+        secretKey: password
+        remoteRef:
+          remoteKey: gate/pair
+          property: b
