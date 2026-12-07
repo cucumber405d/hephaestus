@@ -1,32 +1,81 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "description": "Hephaestus: Renovate GitHub App, PRs only (no automerge) - every update goes through the subproject's CI.",
-  "extends": ["config:recommended", ":dependencyDashboard"],
+  "extends": [
+    "config:recommended",
+    ":dependencyDashboard"
+  ],
   "timezone": "Europe/Berlin",
-  "schedule": ["before 6am on monday"],
+  "schedule": [
+    "before 6am on monday"
+  ],
   "automerge": false,
   "prConcurrentLimit": 5,
   "prHourlyLimit": 2,
-  "labels": ["dependencies"],
+  "labels": [
+    "dependencies"
+  ],
   "packageRules": [
     {
       "description": "GitHub Actions: one PR for minor and patch updates",
-      "matchManagers": ["github-actions"],
-      "matchUpdateTypes": ["minor", "patch", "digest"],
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest"
+      ],
       "groupName": "GitHub Actions"
     },
     {
       "description": "Maven plugins of the build: one PR for minor and patch updates",
-      "matchManagers": ["maven"],
-      "matchPackageNames": ["org.apache.maven.plugins:**", "org.codehaus.mojo:**"],
-      "matchUpdateTypes": ["minor", "patch"],
+      "matchManagers": [
+        "maven"
+      ],
+      "matchPackageNames": [
+        "org.apache.maven.plugins:**",
+        "org.codehaus.mojo:**"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
       "groupName": "Maven build plugins"
     },
     {
       "description": "Static analysis (22-quality-gates): Error Prone, NullAway, PIT, Sonar scanner - checked together by the strict 02 build",
-      "matchManagers": ["maven"],
-      "matchPackageNames": ["com.google.errorprone:**", "com.uber.nullaway:**", "org.pitest:**", "org.sonarsource.scanner.maven:**"],
+      "matchManagers": [
+        "maven"
+      ],
+      "matchPackageNames": [
+        "com.google.errorprone:**",
+        "com.uber.nullaway:**",
+        "org.pitest:**",
+        "org.sonarsource.scanner.maven:**"
+      ],
       "groupName": "Quality gates"
+    },
+    {
+      "description": "Platform charts: one PR each (an upgrade needs a platform bootstrap to check), labelled",
+      "matchManagers": [
+        "custom.regex"
+      ],
+      "addLabels": [
+        "platform"
+      ]
+    }
+  ],
+  "customManagers": [
+    {
+      "description": "Platform chart and image versions in platform/apps/values.yaml (versions:), marked by '# renovate:' comments",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^platform/apps/values\\.yaml$/"
+      ],
+      "matchStrings": [
+        "#\\s*renovate: datasource=(?<datasource>\\S+)(?: registryUrl=(?<registryUrl>\\S+))? depName=(?<depName>\\S+)\\n\\s*\\w+: (?<currentValue>\\S+)"
+      ]
     }
   ]
 }

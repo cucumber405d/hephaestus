@@ -37,3 +37,5 @@
 | [0028](0028-slo-as-code-burn-rate.md) | SLO как код — Sloth, multi-window multi-burn-rate алерты, Alertmanager | accepted | платформа, 20 |
 | [0029](0029-signed-images-admission.md) | Подпись и допуск образов — cosign с ключом в OpenBao Transit и keyless, аттестации SBOM и Trivy, Kyverno | accepted | платформа, 21 |
 | [0030](0030-secrets-openbao-external-secrets.md) | Секреты — OpenBao как хранилище, External Secrets как доставка, ни одного секрета в Git | accepted | платформа, 21 |
+| [0031](0031-quality-gates.md) | Quality gates — профиль `quality` (Error Prone, NullAway, PIT), строгий на 02, свой SonarQube Community | accepted | весь репозиторий, 02, 22 |
+| [0032](0032-renovate.md) | Обновление зависимостей — Renovate как GitHub App, без автомержа | accepted | весь репозиторий |

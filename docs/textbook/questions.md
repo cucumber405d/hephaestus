@@ -289,6 +289,19 @@ Forge: в режиме `debezium` через таблицу `ordering.outbox` и
 - Как ротировать секрет без простоя (порядок: хранилище → потребитель → клиенты, кэш токенов, два секрета)?
 - cert-manager: Issuer, ClusterIssuer, CA, ACME, `renewBefore`, `rotationPolicy`; как Envoy подхватывает новый сертификат?
 
+### Качество кода и зависимостей
+- Error Prone: чем отличается от линтера (SpotBugs, Checkstyle), как он встраивается в javac, и почему на JDK 25 ему нужны `--add-exports`?
+- NullAway и JSpecify: `@NullMarked`, `@Nullable`, «аннотированный код»; чем это отличается от `Optional` и от проверок в рантайме?
+- Почему NullAway обычно не включают для тестов, и как исключить сгенерированный код (OpenAPI, MapStruct)?
+- Мутационное тестирование: мутант, «убит», «выжил», NO_COVERAGE, сила тестов; почему 92 % покрытия строк ещё ничего не значат?
+- Как выбрать порог PIT, и почему PIT обычно гоняют без интеграционных тестов?
+- Quality gate SonarQube: условия на новый и на весь код, рейтинги A–E, режимы MQR и Standard Experience; почему gate надо опрашивать, а не только отправить анализ?
+- SonarQube Community против Developer/SonarCloud: чего нет (ветки, PR-декорация) и что это меняет в условиях gate?
+- Как хранить токен анализа, чтобы он не попал в лог CI?
+- Renovate против Dependabot; что такое regex-manager, группировка, расписание, Dependency Dashboard; почему без автомержа?
+- Maven: как сливаются списки конфигурации плагина (`combine.children`, `combine.self`), и что делает профиль с тем же id в дочернем POM?
+- Почему инкрементальная компиляция прячет находки статического анализа?
+
 ### Kubernetes и платформа
 - Что такое operator и CRD (Custom Resource Definition) на примере Strimzi и CloudNativePG?
 - Чем API Strimzi v1 отличается от v1beta2 для `KafkaConnect`?
