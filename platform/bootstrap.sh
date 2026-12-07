@@ -74,11 +74,10 @@ spec:
         maxDuration: 3m
 YAML
 
-password=$(kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' 2>/dev/null \
-    | base64 -d 2>/dev/null || true)
 cat <<INFO
 
 Argo CD is syncing the platform. Watch:  kubectl -n argocd get applications -w
-UI (once the gateway is up): http://argocd.localtest.me   user admin, password $password
+UI (once the gateway is up): http://argocd.localtest.me   user admin, password: see below (not printed: logs leak)
+  kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d; echo
 Then:                         05-platform-gitops/scripts/smoke.sh $PROFILE
 INFO

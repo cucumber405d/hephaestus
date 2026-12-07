@@ -17,8 +17,10 @@ for crd in imagevalidatingpolicies.policies.kyverno.io externalsecrets.external-
 done
 ../platform/registry.sh
 # OpenBao configures and unseals itself (platform component openbao: static seal, self-initialization)
-MSYS_NO_PATHCONV=1 kubectl -n "$BAO_NS" wait --for=condition=Ready "pod/$BAO_POD" --timeout=300s >/dev/null
-bao_unsealed
+for _ in $(seq 1 60); do MSYS_NO_PATHCONV=1 kubectl -n "$BAO_NS" get "pod/$BAO_POD" >/dev/null 2>&1 && break; sleep 5; done
+MSYS_NO_PATHCONV=1 kubectl -n "$BAO_NS" wait --for=condition=Ready "pod/$BAO_POD" --timeout=300s >/dev/null \
+    || fail "pod $BAO_NS/$BAO_POD not Ready (platform component openbao: kubectl -n argocd get application openbao)"
+bao_wait_unsealed 180   # Ready also while it still initialises itself
 ok "OpenBao initialized and unsealed by itself"
 # 21's identities first: the scripts sign (cosign-signer) and read the public key (openbao-operator) before the rest
 MSYS_NO_PATHCONV=1 kubectl apply -f k8s/app/namespace.yaml >/dev/null

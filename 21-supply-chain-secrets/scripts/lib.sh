@@ -102,6 +102,16 @@ bao_unsealed() {
     [ "$(bao_api GET sys/seal-status none | json 'd["sealed"]')" = False ] \
         || fail "OpenBao is sealed or unreachable: is Secret $BAO_NS/openbao-seal intact? (docs/start.md, the seal key)"
 }
+# bao_wait_unsealed <seconds>: polls until OpenBao is initialized and unsealed (right after its pod is Ready it may
+# still be initialising itself), then fails like bao_unsealed
+bao_wait_unsealed() {
+    local deadline=$(( $(now) + $1 ))
+    bao_forward
+    until [ "$(bao_api GET sys/seal-status none | json 'str(d["initialized"]) + "/" + str(d["sealed"])' 2>/dev/null)" = True/False ]; do
+        [ "$(now)" -lt "$deadline" ] || bao_unsealed
+        sleep 2
+    done
+}
 # bao_login <role> <serviceaccount>: an OpenBao token of a Kubernetes auth role into $PRIV/token-<role>, logged in
 # with a short ServiceAccount token of hephaestus-21 (neither is printed). No root token exists: self-initialization
 # revoked it. Call it in the script's own shell (not inside $(...)): it may start the port-forward.
@@ -112,8 +122,8 @@ bao_login() {
         return 0
     fi
     bao_unsealed
-    k create token "$sa" --duration=30m > "$PRIV/jwt" 2>/dev/null \
-        || fail "ServiceAccount $NS/$sa missing: apply 21's manifests first (scripts/deploy-local.sh)"
+    k create token "$sa" --duration=30m > "$PRIV/jwt" 2> "$PRIV/jwt.err" \
+        || fail "no token for ServiceAccount $NS/$sa ($(head -1 "$PRIV/jwt.err")): missing? apply 21's manifests first (scripts/deploy-local.sh)"
     python3 -c 'import json, sys; print(json.dumps({"role": sys.argv[1], "jwt": open(sys.argv[2]).read().strip()}))' "$role" "$PRIV/jwt" \
         | bao_api POST auth/kubernetes/login none > "$PRIV/login.json" \
         || fail "login to OpenBao as $role refused: $(json 'd.get("errors")' < "$PRIV/login.json" 2>/dev/null)"

@@ -38,7 +38,14 @@ out=$(lib_run bao_unsealed 2>&1) && fail "bao_unsealed passed on a sealed OpenBa
 grep -q 'openbao-seal' <<< "$out" && grep -q 'docs/start.md' <<< "$out" || fail "sealed: the message does not name the fix: $out"
 start_stub SEALED=false
 lib_run bao_unsealed >/dev/null 2>&1 || fail "bao_unsealed failed on an unsealed OpenBao"
-echo "ok    sealed OpenBao: stops with the fix"
+# right after its pod is Ready OpenBao may still initialise itself: bao_wait_unsealed polls, then fails with the fix
+lib_run 'bao_wait_unsealed 5' >/dev/null 2>&1 || fail "bao_wait_unsealed failed on an unsealed OpenBao"
+start_stub SEALED=true
+t0=$(date +%s); out=$(lib_run 'bao_wait_unsealed 3' 2>&1) && fail "bao_wait_unsealed passed on a sealed OpenBao"
+[ "$(( $(date +%s) - t0 ))" -ge 3 ] || fail "bao_wait_unsealed gave up before its timeout"
+grep -q 'openbao-seal' <<< "$out" || fail "bao_wait_unsealed: no fix named: $out"
+start_stub SEALED=false
+echo "ok    sealed OpenBao: stops with the fix (at once, or after waiting for self-initialization)"
 
 # 2. variant cache
 digest_old=sha256:$(printf '1%.0s' $(seq 64)); digest_new=sha256:$(printf '2%.0s' $(seq 64))
@@ -131,6 +138,7 @@ grep -qx 'openbao-operator-21 jwt-of-openbao-operator' "$work/logins" || fail "l
 grep -q 'create token openbao-operator' "$KUBECTL_LOG" || fail "no kubectl create token"
 out=$(KUBECTL_MODE=no-sa lib_run 'bao_login openbao-operator-21 openbao-operator' 2>&1) && fail "login without ServiceAccount passed"
 grep -q 'deploy-local.sh' <<< "$out" && ! grep -q Traceback <<< "$out" || fail "missing ServiceAccount: no fix named, or a trace: $out"
+grep -q 'serviceaccounts "x" not found' <<< "$out" || fail "login: kubectl's own error is hidden: $out"
 # an OpenBao token lives 30 min: a script running longer logs in again instead of failing with 403
 : > "$work/logins"
 lib_run 'bao_login openbao-operator-21 openbao-operator; bao_login openbao-operator-21 openbao-operator

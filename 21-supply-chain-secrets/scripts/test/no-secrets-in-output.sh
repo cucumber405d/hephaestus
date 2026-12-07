@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Fails when any secret value of 21 appears in the given files (logs of scripts, e2e, drills, CI). The values: the
-# OAuth2 client secrets in OpenBao, the root token and the unseal key - read from the cluster, or from SECRET_VALUES
+# OpenBao seal key, the OAuth2 client secrets and test users' passwords in OpenBao, the Keycloak admin password - read
+# from the cluster (lib.sh secret_values), or from SECRET_VALUES
 # (newline-separated, for the self-test). Values shorter than 8 characters are ignored (they would match by chance).
 # The report names the file and line number, never the value.
 #   scripts/test/no-secrets-in-output.sh <file>...
