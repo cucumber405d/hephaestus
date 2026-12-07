@@ -104,6 +104,18 @@ action `.github/actions/maven-cache`: ключ на подпроект, `restore
 Правило клиента: повторять только идемпотентные запросы, exponential backoff + jitter, уважать `Retry-After`,
 ограничить число попыток.
 
+### Зависимости
+
+**Q: Что делает Renovate?**
+Бот, который следит за версиями всего, от чего зависит репозиторий, и предлагает обновления обычными PR: находит
+зависимости в `pom.xml`, workflow (Actions, образы сервисных контейнеров), Dockerfile, Compose и — по комментариям
+`# renovate:` (regex-manager) — в `platform/apps/values.yaml`; сравнивает с реестрами (Maven Central, Docker Hub,
+GHCR, Helm, GitHub); открывает PR с новой версией и changelog, на котором идёт CI затронутых подпроектов; ведёт issue
+Dependency Dashboard; делает rebase и заменяет устаревшие PR. У нас (`renovate.json`, ADR-0032): GitHub App от Mend
+(план Community, режим Interactive — «Scan and Alert»), понедельник до 6 утра, ≤ 5 открытых PR, группы (Actions,
+Maven-плагины, инструменты качества), без автомержа — обновление чарта платформы своего CI не имеет и проверяется
+bootstrap'ом. Dependabot встроен в GitHub, но произвольные файлы (regex) не читает.
+
 ### Учения (drills)
 
 **Q: Что такое drill?**
