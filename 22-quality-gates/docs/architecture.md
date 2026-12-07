@@ -46,10 +46,10 @@ pitest-maven (phase verify): targetClasses/Tests, excluded *MapperImpl, *IT, mut
 sonar.sh 02-rest-service
   docker compose up (compose.yaml: Community 26.11, H2, без томов)   | CI: сервисный контейнер, SONAR_SKIP_COMPOSE=1
   ждать api/system/status = UP
-  admin/admin → сгенерированный пароль (target/sonar-state, 0700; curl -K конфиг — пароль не в argv)
+  admin/admin → сгенерированный пароль (target/sonar-state, 0700; curl -K конфиг и --data-urlencode password@файл — пароль не в argv)
   quality gate из sonar/quality-gate.json → set_as_default        (Sonar way ← default на время пересоздания)
   токен GLOBAL_ANALYSIS_TOKEN → SONAR_TOKEN только в окружении сканера
-  mvnw verify sonar-maven-plugin:sonar   (покрытие — JaCoCo XML из verify: unit + IT)
+  mvnw clean verify sonar-maven-plugin:sonar   (clean: JaCoCo дописывает в jacoco.exec; покрытие — JaCoCo XML из verify: unit + IT)
   report-task.txt → api/ce/task (ждать SUCCESS) → api/qualitygates/project_status → sonar_gate.py → exit 0/1
 ```
 

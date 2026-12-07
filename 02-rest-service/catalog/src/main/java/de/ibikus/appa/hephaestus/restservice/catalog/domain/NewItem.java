@@ -19,7 +19,7 @@ public record NewItem(String name, @Nullable String description, Money price, Ca
         }
     }
 
-    /** From input that may lack required values (a merge patch that removes them): 400, not a NullPointerException. */
+    /** From values that may be null (a patch merged with the current item): a missing one is a 400. */
     public static NewItem of(
             @Nullable String name,
             @Nullable String description,

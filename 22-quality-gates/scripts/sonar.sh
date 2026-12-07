@@ -28,19 +28,24 @@ done
 [ "$(curl -s "$url/api/system/status" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("status",""))' 2>/dev/null)" = UP ] \
     || die "SonarQube not UP after 7.5 minutes"
 
-# admin: a fresh server still has admin/admin -> replace it; a known server -> the password from the state dir
+# admin: a known server -> the password from the state dir; a fresh server (first run, or after "compose down"
+# with a stale state dir) still has admin/admin -> replace it with a generated one. The new password goes to curl
+# from a file (--data-urlencode name@file), never as an argument.
+valid() { [[ "$(api "$url/api/authentication/validate" 2>/dev/null)" == *'"valid":true'* ]]; }
+fresh=1
 if [ -s "$state/admin-password" ]; then
     curl_cfg "$admin_cfg" "admin:$(cat "$state/admin-password")"
-    api "$url/api/authentication/validate" | grep -q '"valid":true' \
-        || die "stored admin password rejected: run 'docker compose -f 22-quality-gates/compose.yaml down' and retry"
-else
-    password="Hx$(python3 -c 'import secrets; print(secrets.token_urlsafe(24))')!9a"
+    valid && fresh=0
+fi
+if [ "$fresh" = 1 ]; then
     curl_cfg "$admin_cfg" "admin:admin"
+    (umask 077; printf 'Hx%s!9a' "$(python3 -c 'import secrets; print(secrets.token_urlsafe(24))')" > "$state/admin-password.new")
     api -X POST "$url/api/users/change_password" --data-urlencode "login=admin" \
-        --data-urlencode "previousPassword=admin" --data-urlencode "password=$password" >/dev/null \
-        || die "cannot change the default admin password (server already initialised? 'docker compose ... down')"
-    (umask 077; printf '%s' "$password" > "$state/admin-password")
-    curl_cfg "$admin_cfg" "admin:$password"
+        --data-urlencode "previousPassword=admin" --data-urlencode "password@$state/admin-password.new" >/dev/null \
+        || die "neither the stored nor the default admin password works: 'docker compose -f 22-quality-gates/compose.yaml down' and retry"
+    mv "$state/admin-password.new" "$state/admin-password"
+    curl_cfg "$admin_cfg" "admin:$(cat "$state/admin-password")"
+    valid || die "the new admin password is not accepted"
 fi
 echo "ok    admin authenticated"
 
@@ -71,8 +76,9 @@ token=$(api -X POST "$url/api/user_tokens/generate" --data-urlencode "name=hepha
     --data-urlencode "type=GLOBAL_ANALYSIS_TOKEN" | python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])') \
     || die "cannot create an analysis token"
 version=$(sed -n 's:.*<sonar-maven-plugin.version>\(.*\)</sonar-maven-plugin.version>.*:\1:p' pom.xml)
-echo "analysing $sp (verify + scanner $version, log $log) ..."
-SONAR_TOKEN="$token" ./mvnw -B -ntp -f "$sp/pom.xml" verify \
+echo "analysing $sp (clean verify + scanner $version, log $log) ..."
+# clean: JaCoCo appends to jacoco.exec - data of earlier runs (deleted tests) would inflate the coverage
+SONAR_TOKEN="$token" ./mvnw -B -ntp -f "$sp/pom.xml" clean verify \
     "org.sonarsource.scanner.maven:sonar-maven-plugin:$version:sonar" \
     -Dsonar.host.url="$url" -Dsonar.projectKey="hephaestus-$sp" -Dsonar.projectName="$sp" > "$log" 2>&1 \
     || { tail -30 "$log" >&2; die "verify/scanner failed: $log"; }

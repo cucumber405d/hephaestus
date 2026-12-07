@@ -156,7 +156,7 @@ class ItemServiceTest {
     }
 
     @Test
-    void patchRemovingARequiredFieldIsInvalidNotANullPointer() {
+    void patchRemovingARequiredFieldIsInvalid() {
         var sword = newSword();
         var removePrice = new ItemPatch(
                 PatchValue.absent(),
