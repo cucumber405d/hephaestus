@@ -22,6 +22,17 @@
         <mapstruct.version>1.6.3</mapstruct.version>
         <springdoc.version>3.2.0</springdoc.version>
         <swagger-request-validator.version>3.0.0</swagger-request-validator.version>
+        <!-- 22-quality-gates: 02 is the guinea pig of the root profile "quality" (./mvnw -Pquality verify). PIT mutates
+             the domain and the application services, run by their plain unit tests (no Spring context, no Docker) -->
+        <!-- Strict quality gate: Error Prone errors and every NullAway finding fail the build. -->
+        <quality.errorprone.args></quality.errorprone.args>
+        <quality.nullaway.level>ERROR</quality.nullaway.level>
+        <!-- Measured baseline 99% (74/75), rounded down to a multiple of 5. -->
+        <quality.pit.threshold>95</quality.pit.threshold>
+        <quality.pit.targetClasses>de.ibikus.appa.hephaestus.restservice.catalog.*</quality.pit.targetClasses>
+        <quality.pit.targetTests>de.ibikus.appa.hephaestus.restservice.catalog.*</quality.pit.targetTests>
+        <quality.pit.excludedClasses>de.ibikus.appa.hephaestus.restservice.catalog.adapter.*</quality.pit.excludedClasses>
+        <quality.pit.excludedTests>de.ibikus.appa.hephaestus.restservice.catalog.adapter.*</quality.pit.excludedTests>
     </properties>
 
     <modules>

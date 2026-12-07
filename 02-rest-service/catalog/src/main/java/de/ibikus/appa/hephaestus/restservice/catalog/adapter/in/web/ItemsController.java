@@ -17,6 +17,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
@@ -58,11 +59,11 @@ class ItemsController implements ItemsApi {
 
     @Override
     public ResponseEntity<ItemPageDto> searchItems(
-            UUID category,
-            BigDecimal minPrice,
-            BigDecimal maxPrice,
-            String q,
-            String sort,
+            @Nullable UUID category,
+            @Nullable BigDecimal minPrice,
+            @Nullable BigDecimal maxPrice,
+            @Nullable String q,
+            @Nullable String sort,
             Integer page,
             Integer size) {
         var orders = sort == null
@@ -78,26 +79,26 @@ class ItemsController implements ItemsApi {
     }
 
     @Override
-    public ResponseEntity<ItemDto> replaceItem(UUID itemId, ItemInputDto itemInputDto, String ifMatch) {
+    public ResponseEntity<ItemDto> replaceItem(UUID itemId, ItemInputDto itemInputDto, @Nullable String ifMatch) {
         var item = items.replace(new ItemId(itemId), requireIfMatch(ifMatch), mapper.toNewItem(itemInputDto));
         return ResponseEntity.ok().eTag(ETags.of(item.version())).body(mapper.toDto(item));
     }
 
     @Override
-    public ResponseEntity<ItemDto> patchItem(UUID itemId, Map<String, Object> requestBody, String ifMatch) {
+    public ResponseEntity<ItemDto> patchItem(UUID itemId, Map<String, Object> requestBody, @Nullable String ifMatch) {
         long expectedVersion = requireIfMatch(ifMatch);
         var item = items.patch(new ItemId(itemId), expectedVersion, MergePatchParser.parse(requestBody));
         return ResponseEntity.ok().eTag(ETags.of(item.version())).body(mapper.toDto(item));
     }
 
     @Override
-    public ResponseEntity<Void> deleteItem(UUID itemId, String ifMatch) {
+    public ResponseEntity<Void> deleteItem(UUID itemId, @Nullable String ifMatch) {
         items.delete(new ItemId(itemId), requireIfMatch(ifMatch));
         return ResponseEntity.noContent().build();
     }
 
     /** If-Match is optional in the contract only so that its absence can be answered with 428 instead of 400. */
-    private static long requireIfMatch(String ifMatch) {
+    private static long requireIfMatch(@Nullable String ifMatch) {
         if (ifMatch == null || ifMatch.isBlank()) {
             throw new PreconditionRequiredException("If-Match header is required for this operation");
         }

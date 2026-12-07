@@ -48,7 +48,8 @@ class HexagonalArchitectureTest {
                 .resideInAPackage(BASE + ".domain..")
                 .should()
                 .onlyDependOnClassesThat()
-                .resideInAnyPackage(BASE + ".domain..", "java..")
+                // JSpecify: nullness annotations only (no behaviour), checked by NullAway (22-quality-gates)
+                .resideInAnyPackage(BASE + ".domain..", "java..", "org.jspecify.annotations..")
                 .allowEmptyShould(true)
                 .check(classes);
     }

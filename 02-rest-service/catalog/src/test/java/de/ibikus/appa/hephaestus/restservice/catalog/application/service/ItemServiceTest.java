@@ -12,6 +12,7 @@ import de.ibikus.appa.hephaestus.restservice.catalog.application.port.in.PatchVa
 import de.ibikus.appa.hephaestus.restservice.catalog.domain.Category;
 import de.ibikus.appa.hephaestus.restservice.catalog.domain.CategoryId;
 import de.ibikus.appa.hephaestus.restservice.catalog.domain.IdempotencyConflictException;
+import de.ibikus.appa.hephaestus.restservice.catalog.domain.InvalidValueException;
 import de.ibikus.appa.hephaestus.restservice.catalog.domain.Item;
 import de.ibikus.appa.hephaestus.restservice.catalog.domain.ItemId;
 import de.ibikus.appa.hephaestus.restservice.catalog.domain.ItemNotFoundException;
@@ -139,6 +140,40 @@ class ItemServiceTest {
         assertThatThrownBy(() -> service.replace(
                         sword.id(), 0, new NewItem("Axe", null, Money.of("80", "EUR"), CategoryId.newId())))
                 .isInstanceOf(UnknownCategoryException.class);
+    }
+
+    @Test
+    void patchIntoUnknownCategoryIsRejected() {
+        var sword = newSword();
+        var patch = new ItemPatch(
+                PatchValue.absent(),
+                PatchValue.absent(),
+                PatchValue.absent(),
+                PatchValue.absent(),
+                PatchValue.set(CategoryId.newId()));
+
+        assertThatThrownBy(() -> service.patch(sword.id(), 0, patch)).isInstanceOf(UnknownCategoryException.class);
+    }
+
+    @Test
+    void patchRemovingARequiredFieldIsInvalidNotANullPointer() {
+        var sword = newSword();
+        var removePrice = new ItemPatch(
+                PatchValue.absent(),
+                PatchValue.absent(),
+                PatchValue.remove(),
+                PatchValue.absent(),
+                PatchValue.absent());
+        var removeCategory = new ItemPatch(
+                PatchValue.absent(),
+                PatchValue.absent(),
+                PatchValue.absent(),
+                PatchValue.absent(),
+                PatchValue.remove());
+
+        assertThatThrownBy(() -> service.patch(sword.id(), 0, removePrice)).isInstanceOf(InvalidValueException.class);
+        assertThatThrownBy(() -> service.patch(sword.id(), 0, removeCategory))
+                .isInstanceOf(InvalidValueException.class);
     }
 
     @Test

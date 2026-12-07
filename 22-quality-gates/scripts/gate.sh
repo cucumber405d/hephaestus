@@ -20,7 +20,7 @@ ok "default build without Error Prone; -Pquality adds it and keeps MapStruct"
     || { tail -40 "$out/quality.log" >&2; fail "02 with -Pquality (warn mode) failed: $out/quality.log"; }
 grep -qiE 'error-prone|errorprone.*(exception|crash)|IllegalAccessError' "$out/quality.log" \
     && { grep -iE 'errorprone|IllegalAccessError' "$out/quality.log" | head -5 >&2; fail "Error Prone did not start cleanly"; }
-ok "02 compiles with Error Prone + NullAway (warn mode): $(grep -c 'warning: \[' "$out/quality.log" || true) warning(s)"
+ok "02 compiles with Error Prone + NullAway (warn mode): $(grep -cE '\] \[[A-Za-z]+\] ' "$out/quality.log" || true) finding(s)"
 
 report=02-rest-service/catalog/target/pit-reports/mutations.xml
 [ -s "$report" ] || fail "no PIT report ($report)"

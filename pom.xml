@@ -224,8 +224,11 @@
                 <!-- NullAway: WARN or ERROR; scope = all our packages, also without @NullMarked (the report counts them) -->
                 <quality.nullaway.level>WARN</quality.nullaway.level>
                 <quality.pit.threshold>0</quality.pit.threshold>
+                <!-- one glob each; a subproject narrows them (and excludes more) with these properties -->
                 <quality.pit.targetClasses>de.ibikus.appa.hephaestus.*</quality.pit.targetClasses>
                 <quality.pit.targetTests>de.ibikus.appa.hephaestus.*</quality.pit.targetTests>
+                <quality.pit.excludedClasses>*MapperImpl</quality.pit.excludedClasses>
+                <quality.pit.excludedTests>*IT</quality.pit.excludedTests>
             </properties>
             <dependencies>
                 <dependency>
@@ -315,8 +318,15 @@
                             <targetTests>
                                 <param>${quality.pit.targetTests}</param>
                             </targetTests>
+                            <excludedClasses>
+                                <!-- generated (MapStruct) -->
+                                <param>*MapperImpl</param>
+                                <param>${quality.pit.excludedClasses}</param>
+                            </excludedClasses>
                             <excludedTestClasses>
+                                <!-- Testcontainers: no Docker, no hour-long runs -->
                                 <param>*IT</param>
+                                <param>${quality.pit.excludedTests}</param>
                             </excludedTestClasses>
                             <mutationThreshold>${quality.pit.threshold}</mutationThreshold>
                             <timestampedReports>false</timestampedReports>

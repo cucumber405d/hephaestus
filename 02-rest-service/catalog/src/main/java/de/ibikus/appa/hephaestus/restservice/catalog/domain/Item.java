@@ -2,12 +2,13 @@ package de.ibikus.appa.hephaestus.restservice.catalog.domain;
 
 import java.time.Instant;
 import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 
 /** A catalog item. The version is the optimistic-locking counter that the web adapter exposes as ETag. */
 public record Item(
         ItemId id,
         String name,
-        String description,
+        @Nullable String description,
         Money price,
         CategoryId categoryId,
         Instant createdAt,

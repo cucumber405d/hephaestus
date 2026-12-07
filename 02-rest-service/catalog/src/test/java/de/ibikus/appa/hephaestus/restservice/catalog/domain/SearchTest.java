@@ -42,6 +42,14 @@ class SearchTest {
         assertThatThrownBy(() -> new PageRequest(0, 0)).isInstanceOf(InvalidValueException.class);
         assertThatThrownBy(() -> new PageRequest(0, 101)).isInstanceOf(InvalidValueException.class);
         assertThat(new PageRequest(0, 100).size()).isEqualTo(100);
+        assertThat(new PageRequest(0, 1).size()).isEqualTo(1);
+    }
+
+    @Test
+    void criteriaAcceptEqualMinAndMax() {
+        var price = new BigDecimal("10");
+        assertThat(new ItemSearchCriteria(null, price, price, null, null).minPrice())
+                .isEqualTo(price);
     }
 
     @Test

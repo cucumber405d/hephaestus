@@ -28,6 +28,7 @@ import java.time.Clock;
 import java.time.temporal.ChronoUnit;
 import java.util.HexFormat;
 import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -127,7 +128,7 @@ public class ItemService implements ManageItemsUseCase, SearchItemsQuery {
         var price = Money.of(
                 apply(patch.priceAmount(), current.price().amount().toPlainString()),
                 apply(patch.priceCurrency(), current.price().currency()));
-        var data = new NewItem(
+        var data = NewItem.of(
                 apply(patch.name(), current.name()),
                 apply(patch.description(), current.description()),
                 price,
@@ -158,7 +159,7 @@ public class ItemService implements ManageItemsUseCase, SearchItemsQuery {
         }
     }
 
-    private static <T> T apply(PatchValue<T> value, T current) {
+    private static <T> @Nullable T apply(PatchValue<T> value, @Nullable T current) {
         return switch (value) {
             case PatchValue.Absent<T> absent -> current;
             case PatchValue.Remove<T> remove -> null;

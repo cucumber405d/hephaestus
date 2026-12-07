@@ -6,6 +6,7 @@ import de.ibikus.appa.hephaestus.restservice.catalog.domain.Item;
 import de.ibikus.appa.hephaestus.restservice.catalog.domain.ItemId;
 import de.ibikus.appa.hephaestus.restservice.catalog.domain.Money;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
@@ -28,19 +29,19 @@ interface PersistenceMapper {
     @Mapping(target = "replace", ignore = true)
     Item toDomain(ItemJpaEntity entity);
 
-    default UUID map(CategoryId id) {
+    default @Nullable UUID map(@Nullable CategoryId id) {
         return id == null ? null : id.value();
     }
 
-    default CategoryId toCategoryId(UUID id) {
+    default @Nullable CategoryId toCategoryId(@Nullable UUID id) {
         return id == null ? null : new CategoryId(id);
     }
 
-    default UUID map(ItemId id) {
+    default @Nullable UUID map(@Nullable ItemId id) {
         return id == null ? null : id.value();
     }
 
-    default ItemId toItemId(UUID id) {
+    default @Nullable ItemId toItemId(@Nullable UUID id) {
         return id == null ? null : new ItemId(id);
     }
 }
