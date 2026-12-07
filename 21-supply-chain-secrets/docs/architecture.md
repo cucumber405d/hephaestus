@@ -49,12 +49,24 @@ namespace исключены: падение Kyverno не останавлива
 
 ## Секреты
 
-- OpenBao — один сервер на Raft (не dev-режим: данные переживают рестарт). Init, unseal и настройку делает
-  `scripts/openbao-init.sh` через HTTP API: KV v2 `secret/`, Transit с ключом `cosign-21`, Kubernetes auth (роль
-  `openbao-reader-21` для ServiceAccount `openbao-reader` в `hephaestus-21` — только чтение секретов клиентов OAuth2
-  `secret/data/hephaestus-21/oauth2`; роль `openbao-reader-21-keycloak` для того же ServiceAccount в `keycloak` —
-  ещё и пароли тестовых пользователей `…/users`: приложению они не нужны), политика `cosign-21` (sign/verify ключа). Ключ распечатки и root token — Secret
-  `openbao/openbao-init`: учебное упрощение, в бою — auto-unseal (KMS/HSM) и Shamir у людей.
+- OpenBao — один сервер на Raft (не dev-режим: данные переживают рестарт), **декларативный**: `seal "static"`
+  распечатывает его при каждом старте ключом из Secret `openbao-seal` (его один раз делает генератор External
+  Secrets, компонент `openbao-seal`), **self-initialization** в конфиге чарта при первом старте создаёт KV v2
+  `secret/`, Transit с ключом `cosign-21`, Kubernetes auth и роли; root token отзывается сразу.
+  Роли (ServiceAccount → роль → право):
+
+  | ServiceAccount (namespace) | роль | может |
+  |---|---|---|
+  | `openbao-reader` (`hephaestus-21`) | `openbao-reader-21` | читать `secret/data/hephaestus-21/oauth2` |
+  | `openbao-reader` (`keycloak`) | `openbao-reader-21-keycloak` | ещё и `…/users` (пароли тестовых пользователей) |
+  | `openbao-seeder` (`hephaestus-21`) | `openbao-seeder-21` | писать `…/hephaestus-21/*` и метаданные (PushSecret) |
+  | `openbao-operator` (`hephaestus-21`) | `openbao-operator-21` | читать/писать KV 21, читать открытый ключ `cosign-21` (скрипты) |
+  | `cosign-signer` (`hephaestus-21`) | `cosign-21` | подписывать ключом `cosign-21` (`supply.sh`) |
+
+- Начальные секреты: шесть `PushSecret` с генератором `Password` (волна `-1`) пишут client secrets и пароли в
+  OpenBao, **только если их там нет** (`IfNotExists`): ротация из учения 2 не перезаписывается; при удалении 21 из
+  OpenBao ничего не удаляется (`deletionPolicy: None`). Self-init выполняется один раз — изменение ролей требует
+  нового хранилища (`docs/start.md`).
 - External Secrets раз в 15 с сверяет OpenBao и Secret. Поды читают env при старте: после ротации их
   перезапускают (`drill.sh 2`).
 - Keycloak импортирует realm один раз: placeholders нужны для первого создания; дальнейшая смена секрета клиента —

@@ -281,6 +281,10 @@ Forge: в режиме `debezium` через таблицу `ordering.outbox` и
 - Kyverno, Gatekeeper, ValidatingAdmissionPolicy, policy-controller — что выбрать для проверки подписей?
 - Чем Enforce отличается от Audit, и почему `failurePolicy: Fail` только для своего namespace?
 - OpenBao и Vault: seal/unseal, Shamir, auto-unseal, KV v2, Transit, Kubernetes auth.
+- Static seal OpenBao: чем ключ из Secret отличается от Shamir и от KMS, и почему потеря ключа = потеря хранилища?
+- Self-initialization OpenBao: почему выполняется только на пустом хранилище, что с root token, как менять роли потом?
+- Генераторы External Secrets и PushSecret: как родить секрет в кластере, не записав его в Git, и не перезаписать ротированный?
+- Почему скрипты входят в OpenBao токеном ServiceAccount (Kubernetes auth), а не root token, и что дают короткие токены и их отзыв?
 - External Secrets против Sealed Secrets и SOPS: где ключ, как ротировать, что в Git?
 - Как ротировать секрет без простоя (порядок: хранилище → потребитель → клиенты, кэш токенов, два секрета)?
 - cert-manager: Issuer, ClusterIssuer, CA, ACME, `renewBefore`, `rotationPolicy`; как Envoy подхватывает новый сертификат?

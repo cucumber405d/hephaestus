@@ -11,6 +11,9 @@
 #     container and a foreign registry are denied with Kyverno's message; so is kubectl debug with a foreign or an
 #     unsigned image (ephemeral containers)
 #   6 Audit outside 21: the unsigned image runs in a scratch namespace and a policy report records the failure
+#   7 OpenBao restarts unsealed by itself (static seal); the ExternalSecrets sync again, with the same values
+#   8 a re-sync keeps what is in OpenBao: a changed secret is not overwritten by the seeding (PushSecret IfNotExists),
+#     the seal key is not regenerated (CreatedOnce); the changed secret is put back afterwards
 # Variant images are built once (scripts/supply.sh) and reused from target/supply/variants.txt.
 #   21-supply-chain-secrets/scripts/e2e.sh
 set -Eeuo pipefail
@@ -23,7 +26,9 @@ mkdir -p target/e2e
 
 echo "==> 1. what runs, and where its secrets came from"
 bao_unsealed
-ok "OpenBao unsealed"
+! MSYS_NO_PATHCONV=1 kubectl -n "$BAO_NS" get secret openbao-init >/dev/null 2>&1 \
+    || fail "Secret $BAO_NS/openbao-init exists: a root token from before the declarative OpenBao (docs/start.md, migration)"
+ok "OpenBao unsealed by itself; no root token or unseal key in the cluster"
 running=$(k get pods -o jsonpath='{range .items[*]}{.status.phase} {.spec.containers[0].image}{"\n"}{end}' \
     | tr -d '\r' | awk '$1 == "Running" { print $2 }')
 for d in gateway ordering inventory; do
@@ -35,9 +40,9 @@ for d in gateway ordering inventory; do
 done
 ok "the running pods of gateway, ordering, inventory have images of the local registry by digest"
 k wait --for=condition=Ready externalsecret/oauth2-clients --timeout=60s >/dev/null \
-    || fail "ExternalSecret oauth2-clients not Ready: no sync from OpenBao (sealed? scripts/openbao-init.sh)"
+    || fail "ExternalSecret oauth2-clients not Ready: no sync from OpenBao (sealed? docs/start.md, the seal key)"
 MSYS_NO_PATHCONV=1 kubectl -n keycloak wait --for=condition=Ready externalsecret/realm-21-secrets --timeout=60s >/dev/null \
-    || fail "ExternalSecret realm-21-secrets not Ready: no sync from OpenBao (sealed? scripts/openbao-init.sh)"
+    || fail "ExternalSecret realm-21-secrets not Ready: no sync from OpenBao (sealed? docs/start.md, the seal key)"
 [ "$(k get secret oauth2-clients -o jsonpath='{.metadata.ownerReferences[0].kind}')" = ExternalSecret ] \
     || fail "Secret oauth2-clients is not owned by an ExternalSecret"
 [ "$(MSYS_NO_PATHCONV=1 kubectl -n keycloak get secret realm-21-secrets -o jsonpath='{.metadata.ownerReferences[0].kind}')" = ExternalSecret ] \
@@ -134,5 +139,48 @@ MSYS_NO_PATHCONV=1 kubectl -n supply-audit get policyreports -o json | python3 -
 items = json.load(sys.stdin)["items"]
 sys.exit(0 if any(r.get("policy") == "audit-supply-images" and r.get("result") == "fail" for i in items for r in i.get("results", [])) else 1)' \
     || fail "no policy report with audit-supply-images fail in supply-audit"
+
+echo "==> 7. OpenBao restarts unsealed"
+secret_hash() { k get secret oauth2-clients -o jsonpath='{.data}' | sha256sum | cut -c1-16; }
+seal_hash() { MSYS_NO_PATHCONV=1 kubectl -n "$BAO_NS" get secret openbao-seal -o jsonpath='{.data.key}' | sha256sum | cut -c1-16; }
+before=$(secret_hash); seal0=$(seal_hash)
+bao_forward_stop
+MSYS_NO_PATHCONV=1 kubectl -n "$BAO_NS" delete pod "$BAO_POD" >/dev/null
+sleep 5
+MSYS_NO_PATHCONV=1 kubectl -n "$BAO_NS" wait --for=condition=Ready "pod/$BAO_POD" --timeout=300s >/dev/null
+t0=$(now)
+bao_forward
+until [ "$(bao_api GET sys/seal-status none | json 'd["sealed"]')" = False ]; do
+    [ "$(( $(now) - t0 ))" -lt 180 ] || fail "OpenBao still sealed 180 s after its restart (static seal)"
+    sleep 2
+done
+ok "OpenBao restarted and unsealed itself in $(( $(now) - t0 )) s"
+k annotate externalsecret oauth2-clients force-sync="$(date +%s)" --overwrite >/dev/null
+k wait --for=condition=Ready externalsecret/oauth2-clients --timeout=120s >/dev/null || fail "ExternalSecret not Ready after the restart"
+[ "$(secret_hash)" = "$before" ] || fail "Secret oauth2-clients changed across the OpenBao restart"
+ok "ExternalSecrets synced again, same values"
+
+echo "==> 8. a re-sync keeps what is in OpenBao"
+bao_operator
+bao_api GET secret/data/hephaestus-21/oauth2 > "$PRIV/oauth2-before.json"
+python3 -c 'import json, secrets, sys
+d = json.load(open(sys.argv[1]))["data"]["data"]; d["ordering"] = "e2e-" + secrets.token_urlsafe(18)
+print(json.dumps({"data": d}))' "$PRIV/oauth2-before.json" > "$PRIV/oauth2-changed.json"
+changed=$(json 'd["data"]["ordering"]' < "$PRIV/oauth2-changed.json" | sha256sum | cut -c1-16)
+bao_api POST secret/data/hephaestus-21/oauth2 < "$PRIV/oauth2-changed.json" >/dev/null || fail "write a changed secret"
+k annotate pushsecret --all force-sync="$(date +%s)" --overwrite >/dev/null
+MSYS_NO_PATHCONV=1 kubectl -n "$BAO_NS" annotate externalsecret openbao-seal force-sync="$(date +%s)" --overwrite >/dev/null
+sleep 30
+k wait --for=condition=Ready pushsecret --all --timeout=60s >/dev/null || fail "PushSecrets not Ready after the re-sync"
+[ "$(bao_api GET secret/data/hephaestus-21/oauth2 | json 'd["data"]["data"]["ordering"]' | sha256sum | cut -c1-16)" = "$changed" ] \
+    || fail "the seeding overwrote a changed secret (PushSecret IfNotExists)"
+[ "$(seal_hash)" = "$seal0" ] || fail "the seal key changed on a re-sync (CreatedOnce)"
+ok "re-sync: the changed secret stays, the seal key stays"
+python3 -c 'import json, sys; print(json.dumps({"data": json.load(open(sys.argv[1]))["data"]["data"]}))' "$PRIV/oauth2-before.json" \
+    | bao_api POST secret/data/hephaestus-21/oauth2 >/dev/null || fail "put the secret back"
+k annotate externalsecret oauth2-clients force-sync="$(date +%s)" --overwrite >/dev/null
+for _ in $(seq 1 30); do [ "$(secret_hash)" = "$before" ] && break; sleep 2; done
+[ "$(secret_hash)" = "$before" ] || fail "Secret oauth2-clients not back to its value"
+ok "the secret is back (OpenBao and Secret oauth2-clients)"
 
 echo "E2E OK"

@@ -10,7 +10,7 @@
 #   scripts/supply.sh <module> --vulnerable                old base image with fixable CRITICALs, signed by us
 #   scripts/supply.sh --pin-base                           writes base-image.txt (the current digest of the JRE)
 # Every build gets its own digest (a build label); a variant's reference is the last line of output.
-# Needs JDK 25, Docker, the platform's registry (platform/registry.sh) and OpenBao (scripts/openbao-init.sh).
+# Needs JDK 25, Docker, the platform's registry (platform/registry.sh) and OpenBao (platform component openbao; scripts/openbao-pubkey.sh).
 set -euo pipefail
 cd "$(dirname "$0")/.."   # 21-supply-chain-secrets
 source scripts/lib.sh

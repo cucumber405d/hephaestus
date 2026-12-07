@@ -1,0 +1,43 @@
+# The key of OpenBao's static seal: 32 random characters (bytes) in Secret openbao-seal (key "key"), made once by External Secrets
+# and never again - a new key could not decrypt the store, so a lost key means a lost store (OpenBao stays sealed;
+# 21-supply-chain-secrets/docs/start.md). Argo CD never prunes or deletes these objects, not even with the
+# Application, so recreating it keeps the key.
+apiVersion: generators.external-secrets.io/v1alpha1
+kind: Password
+metadata:
+  name: openbao-seal
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  length: 32
+  digits: 8
+  symbols: 0
+  noUpper: false
+  allowRepeat: true
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: openbao-seal
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  refreshPolicy: CreatedOnce
+  target:
+    name: openbao-seal
+    # the Secret outlives this ExternalSecret (no owner reference), and Argo CD leaves it alone
+    creationPolicy: Orphan
+    # a recreated ExternalSecret (new key) fails loudly instead of overwriting the key the store is sealed with
+    immutable: true
+    template:
+      metadata:
+        annotations:
+          argocd.argoproj.io/sync-options: Prune=false,Delete=false
+      data:
+        key: "{{ .password }}"
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: Password
+          name: openbao-seal

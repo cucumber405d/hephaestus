@@ -2,12 +2,13 @@
 """Stand-in for OpenBao and the local registry in scripts/test/lib-test.sh: answers on 127.0.0.1:<port>.
   GET  /v1/sys/seal-status          -> {"sealed": <SEALED>, "initialized": <INITIALIZED, default true>}
   PUT  /v1/sys/init                 -> a root token and an unseal key (fixed test values)
+  POST /v1/auth/kubernetes/login    -> client token "s.<role>-token"; "<role> <jwt>" appended to the file LOGINS
   POST /v1/auth/token/create        -> a client token (fixed test value)
   POST /v1/auth/token/revoke-self   -> 204; the X-Vault-Token is appended to the file REVOKED
   GET  /v1/secret/data/hephaestus-21/{oauth2,users} -> KV v2 data (fixed test values)
   GET  /v1/sys/mounts, /v1/sys/auth, /v1/transit/keys/cosign-21 -> a configured OpenBao
   HEAD /v2/<repo>/manifests/<ref>   -> 200 if <ref> is in KNOWN (comma-separated), else 404
-Every other request: 200 with {} (the configuration calls of openbao-init.sh). With REQUESTS set, every PUT and POST
+Every other request: 200 with {} (configuration calls). With REQUESTS set, every PUT and POST
 is appended to that file as "<method> <path> <body>".
 """
 import http.server, json, os, sys
@@ -18,7 +19,7 @@ CLIENT_TOKEN = "s.cosign-token-of-the-stand-in"
 KV = {"/v1/secret/data/hephaestus-21/oauth2": {"ordering": "ordering-secret-of-the-stand-in"},
       "/v1/secret/data/hephaestus-21/users": {"alice": "alice-password-of-the-stand-in"}}
 
-# what openbao-init.sh reads back from a configured OpenBao
+# what the scripts read back from a configured OpenBao
 CONFIG = {"/v1/sys/mounts": {"data": {"secret/": {}, "transit/": {}}},
           "/v1/sys/auth": {"data": {"kubernetes/": {}}},
           "/v1/transit/keys/cosign-21": {"data": {"latest_version": 1, "keys": {"1": {
@@ -65,8 +66,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.answer(200)
 
     def do_POST(self):
-        self.body()
-        if self.path == "/v1/auth/token/create":
+        data = self.body()
+        if self.path == "/v1/auth/kubernetes/login":
+            req = json.loads(data or b"{}")
+            if os.environ.get("LOGINS"):
+                with open(os.environ["LOGINS"], "a") as f:
+                    f.write(f"{req.get('role')} {req.get('jwt')}\n")
+            self.answer(200, {"auth": {"client_token": f"s.{req.get('role')}-token"}})
+        elif self.path == "/v1/auth/token/create":
             self.answer(200, {"auth": {"client_token": CLIENT_TOKEN}})
         elif self.path == "/v1/auth/token/revoke-self":
             with open(os.environ["REVOKED"], "a") as f:
