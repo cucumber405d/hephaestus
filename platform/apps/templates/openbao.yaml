@@ -1,14 +1,15 @@
 {{- if .Values.components.openbao }}
 # OpenBao (21): the secret store (KV v2) and the signing key (Transit). One server with integrated storage (Raft),
-# not dev mode: data survives restarts. Argo CD installs the server only; init, unseal and configuration are
-# 21-supply-chain-secrets/scripts/openbao-init.sh (the unseal key in a Secret is a learning shortcut).
+# not dev mode: data survives restarts. Declarative from Git: a static seal unseals it at every start (key from
+# component openbao-seal) and self-initialization configures mounts, Kubernetes auth and 21's roles on first start;
+# nobody holds a root token. 21's secrets are seeded by its own manifests (PushSecret).
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
   name: openbao
   namespace: argocd
   annotations:
-    argocd.argoproj.io/sync-wave: "-2"
+    argocd.argoproj.io/sync-wave: "-1"
   finalizers:
     - resources-finalizer.argocd.argoproj.io
 spec:
@@ -30,11 +31,117 @@ spec:
             replicas: 1
             raft:
               enabled: true
+              config: |
+              ui = false
+              disable_mlock = true
+              listener "tcp" {
+                tls_disable     = 1
+                address         = "[::]:8200"
+                cluster_address = "[::]:8201"
+              }
+              storage "raft" {
+                path = "/openbao/data"
+              }
+              service_registration "kubernetes" {}
+              # Unsealed at every start with the key in Secret openbao-seal (component openbao-seal: made once by External
+              # Secrets). Losing that Secret loses the store: OpenBao stays sealed (21-supply-chain-secrets/docs/start.md).
+              seal "static" {
+                current_key_id = "openbao-seal-1"
+                current_key = "file:///openbao/seal/key"
+              }
+              # Self-initialization: runs once, on empty storage; the root token it uses is revoked afterwards. Later changes
+              # here need a new store (21-supply-chain-secrets/docs/start.md).
+              initialize "mounts" {
+                request "kv" {
+                  operation = "update"
+                  path      = "sys/mounts/secret"
+                  data      = { type = "kv", options = { version = "2" } }
+                }
+                request "transit" {
+                  operation = "update"
+                  path      = "sys/mounts/transit"
+                  data      = { type = "transit" }
+                }
+                request "cosign-key" {
+                  operation = "update"
+                  path      = "transit/keys/cosign-21"
+                  data      = { type = "ecdsa-p256" }
+                }
+                request "kubernetes" {
+                  operation = "update"
+                  path      = "sys/auth/kubernetes"
+                  data      = { type = "kubernetes" }
+                }
+                request "kubernetes-config" {
+                  operation = "update"
+                  path      = "auth/kubernetes/config"
+                  data      = { kubernetes_host = "https://kubernetes.default.svc:443" }
+                }
+              }
+              initialize "access-21" {
+                request "policy-external-secrets-21" {
+                  operation = "update"
+                  path      = "sys/policies/acl/external-secrets-21"
+                  data      = { policy = "path \"secret/data/hephaestus-21/oauth2\" { capabilities = [\"read\"] }\n" }
+                }
+                request "policy-external-secrets-21-keycloak" {
+                  operation = "update"
+                  path      = "sys/policies/acl/external-secrets-21-keycloak"
+                  data      = { policy = "path \"secret/data/hephaestus-21/oauth2\" { capabilities = [\"read\"] }\npath \"secret/data/hephaestus-21/users\" { capabilities = [\"read\"] }\n" }
+                }
+                request "policy-openbao-seeder-21" {
+                  operation = "update"
+                  path      = "sys/policies/acl/openbao-seeder-21"
+                  data      = { policy = "path \"secret/data/hephaestus-21/*\" { capabilities = [\"create\", \"update\", \"read\"] }\npath \"secret/metadata/hephaestus-21/*\" { capabilities = [\"create\", \"update\", \"read\"] }\n" }
+                }
+                request "policy-openbao-operator-21" {
+                  operation = "update"
+                  path      = "sys/policies/acl/openbao-operator-21"
+                  data      = { policy = "path \"secret/data/hephaestus-21/*\" { capabilities = [\"create\", \"update\", \"read\"] }\npath \"transit/keys/cosign-21\" { capabilities = [\"read\"] }\n" }
+                }
+                request "policy-cosign-21" {
+                  operation = "update"
+                  path      = "sys/policies/acl/cosign-21"
+                  data      = { policy = "path \"transit/keys/cosign-21\" { capabilities = [\"read\"] }\npath \"transit/sign/cosign-21\" { capabilities = [\"update\"] }\npath \"transit/sign/cosign-21/*\" { capabilities = [\"update\"] }\npath \"transit/verify/cosign-21\" { capabilities = [\"update\"] }\npath \"transit/verify/cosign-21/*\" { capabilities = [\"update\"] }\n" }
+                }
+                request "role-openbao-reader-21" {
+                  operation = "update"
+                  path      = "auth/kubernetes/role/openbao-reader-21"
+                  data      = { bound_service_account_names = ["openbao-reader"], bound_service_account_namespaces = ["hephaestus-21"], token_policies = ["external-secrets-21"], token_ttl = "1h" }
+                }
+                request "role-openbao-reader-21-keycloak" {
+                  operation = "update"
+                  path      = "auth/kubernetes/role/openbao-reader-21-keycloak"
+                  data      = { bound_service_account_names = ["openbao-reader"], bound_service_account_namespaces = ["keycloak"], token_policies = ["external-secrets-21-keycloak"], token_ttl = "1h" }
+                }
+                request "role-openbao-seeder-21" {
+                  operation = "update"
+                  path      = "auth/kubernetes/role/openbao-seeder-21"
+                  data      = { bound_service_account_names = ["openbao-seeder"], bound_service_account_namespaces = ["hephaestus-21"], token_policies = ["openbao-seeder-21"], token_ttl = "1h" }
+                }
+                request "role-openbao-operator-21" {
+                  operation = "update"
+                  path      = "auth/kubernetes/role/openbao-operator-21"
+                  data      = { bound_service_account_names = ["openbao-operator"], bound_service_account_namespaces = ["hephaestus-21"], token_policies = ["openbao-operator-21"], token_ttl = "30m" }
+                }
+                request "role-cosign-21" {
+                  operation = "update"
+                  path      = "auth/kubernetes/role/cosign-21"
+                  data      = { bound_service_account_names = ["cosign-signer"], bound_service_account_namespaces = ["hephaestus-21"], token_policies = ["cosign-21"], token_ttl = "30m" }
+                }
+              }
           dataStorage:
             size: 1Gi
-          # Ready while uninitialised or sealed (the default probe, "bao status", is not): Argo CD then reports the
-          # Application Healthy in every profile that has OpenBao, also before 21's openbao-init.sh ran. Whether
-          # OpenBao is unsealed is checked where it matters: by 21's scripts and by the ExternalSecrets' Ready.
+          # Ready while uninitialised or sealed (the default probe, "bao status", is not): a sealed OpenBao (lost seal
+          # key) shows in its own checks and in the ExternalSecrets' Ready, not as a never-ready pod.
+          volumes:
+            - name: openbao-seal
+              secret:
+                secretName: openbao-seal
+          volumeMounts:
+            - name: openbao-seal
+              mountPath: /openbao/seal
+              readOnly: true
           readinessProbe:
             path: "/v1/sys/health?standbyok=true&sealedcode=204&uninitcode=204"
           resources:
@@ -45,4 +152,6 @@ spec:
     server: https://kubernetes.default.svc
     namespace: openbao
   {{- include "platform.syncPolicy" . | nindent 2 }}
+---
+{{ include "platform.componentApp" (dict "root" . "name" "openbao-seal" "path" "openbao-seal" "namespace" "openbao" "wave" "-1") }}
 {{- end }}
