@@ -1,0 +1,1 @@
+{"projectStatus":{"status":"OK","conditions":[{"status":"OK","metricKey":"coverage","comparator":"LT","errorThreshold":"80","actualValue":"91.2"},{"status":"OK","metricKey":"reliability_rating","comparator":"GT","errorThreshold":"1","actualValue":"1"}],"ignoredConditions":false}}

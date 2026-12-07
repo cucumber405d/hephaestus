@@ -1,0 +1,13 @@
+# Local SonarQube Community Build for scripts/sonar.sh: embedded H2 (evaluation store, fine for an ephemeral
+# analysis), no volumes - "docker compose down" forgets everything, including the generated admin password.
+#   docker compose -f 22-quality-gates/compose.yaml up -d
+name: hephaestus-sonar
+services:
+  sonarqube:
+    image: sonarqube:26.11.0.134175-community
+    ports:
+      - "9000:9000"
+    environment:
+      # Elasticsearch bootstrap checks (vm.max_map_count) would stop it on hosts with Linux defaults
+      SONAR_ES_BOOTSTRAP_CHECKS_DISABLE: "true"
+    mem_limit: 3g

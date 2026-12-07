@@ -1,0 +1,21 @@
+{
+  "name": "hephaestus",
+  "comment": "Conditions on overall code. MQR mode metric keys (the Community Build default); ratings 1 = A ... 5 = E. Coverage: measured 90.4% on 02 (2026-12-07), rounded down to 5.",
+  "conditions": [
+    {
+      "metric": "coverage",
+      "op": "LT",
+      "error": "90"
+    },
+    {
+      "metric": "software_quality_reliability_rating",
+      "op": "GT",
+      "error": "1"
+    },
+    {
+      "metric": "software_quality_security_rating",
+      "op": "GT",
+      "error": "1"
+    }
+  ]
+}
