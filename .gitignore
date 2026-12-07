@@ -9,3 +9,5 @@ target/
 *.env
 !.env.example
 .superpowers/
+# SonarScanner cache (22-quality-gates/scripts/sonar.sh)
+.sonar/
