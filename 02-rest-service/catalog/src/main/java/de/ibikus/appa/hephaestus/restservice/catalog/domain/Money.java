@@ -2,6 +2,7 @@ package de.ibikus.appa.hephaestus.restservice.catalog.domain;
 
 import java.math.BigDecimal;
 import java.util.regex.Pattern;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A non-negative amount with at most ten integer and two fraction digits (the numeric(12,2) column) in an ISO 4217
@@ -29,16 +30,21 @@ public record Money(BigDecimal amount, String currency) {
         if (stripped.precision() - stripped.scale() > MAX_INTEGER_DIGITS) {
             throw new InvalidValueException("Amount must have at most " + MAX_INTEGER_DIGITS + " integer digits");
         }
-        if (currency == null || !currency.matches("[A-Z]{3}")) {
-            throw new InvalidValueException("Currency must be an ISO 4217 code: " + currency);
-        }
+        currency = requireCurrency(currency);
         amount = amount.setScale(2);
     }
 
-    public static Money of(String amount, String currency) {
+    public static Money of(@Nullable String amount, @Nullable String currency) {
         if (amount == null || !FORMAT.matcher(amount).matches()) {
             throw new InvalidValueException("Amount is not a plain decimal number");
         }
-        return new Money(new BigDecimal(amount), currency);
+        return new Money(new BigDecimal(amount), requireCurrency(currency));
+    }
+
+    private static String requireCurrency(@Nullable String currency) {
+        if (currency == null || !currency.matches("[A-Z]{3}")) {
+            throw new InvalidValueException("Currency must be an ISO 4217 code: " + currency);
+        }
+        return currency;
     }
 }

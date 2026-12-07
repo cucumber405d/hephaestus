@@ -54,6 +54,13 @@
         <jib-maven-plugin.version>3.5.2</jib-maven-plugin.version>
         <spotless-maven-plugin.version>3.11.0</spotless-maven-plugin.version>
         <jacoco-maven-plugin.version>0.8.16</jacoco-maven-plugin.version>
+        <!-- 22-quality-gates: profile "quality" (22-quality-gates/scripts/versions.sh lists the latest) -->
+        <error-prone.version>2.53.0</error-prone.version>
+        <nullaway.version>0.14.4</nullaway.version>
+        <jspecify.version>1.0.1</jspecify.version>
+        <pitest.version>1.30.2</pitest.version>
+        <pitest-junit5.version>1.2.3</pitest-junit5.version>
+        <sonar-maven-plugin.version>5.9.0.7382</sonar-maven-plugin.version>
     </properties>
 
     <!-- In every module: provides ${org.mockito:mockito-core:jar} for -javaagent, including modules without spring-boot-starter-test -->
@@ -204,4 +211,142 @@
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <!-- 22-quality-gates: static analysis and mutation testing, only on request (./mvnw -Pquality ...). Defaults:
+             findings are warnings, no PIT threshold; a subproject makes it strict with the quality.* properties
+             (02-rest-service). Generated sources (OpenAPI, MapStruct) are not analysed. -->
+        <profile>
+            <id>quality</id>
+            <properties>
+                <!-- Error Prone: every check as a warning; a strict subproject sets it empty (ERROR-level checks fail) -->
+                <quality.errorprone.args>-XepAllErrorsAsWarnings</quality.errorprone.args>
+                <!-- NullAway: WARN or ERROR; scope = all our packages, also without @NullMarked (the report counts them) -->
+                <quality.nullaway.level>WARN</quality.nullaway.level>
+                <quality.pit.threshold>0</quality.pit.threshold>
+                <!-- one glob each; a subproject narrows them (and excludes more) with these properties -->
+                <quality.pit.targetClasses>de.ibikus.appa.hephaestus.*</quality.pit.targetClasses>
+                <quality.pit.targetTests>de.ibikus.appa.hephaestus.*</quality.pit.targetTests>
+                <quality.pit.excludedClasses>*MapperImpl</quality.pit.excludedClasses>
+                <quality.pit.excludedTests>*IT</quality.pit.excludedTests>
+            </properties>
+            <dependencies>
+                <dependency>
+                    <groupId>org.jspecify</groupId>
+                    <artifactId>jspecify</artifactId>
+                    <version>${jspecify.version}</version>
+                    <scope>provided</scope>
+                </dependency>
+            </dependencies>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-compiler-plugin</artifactId>
+                        <configuration>
+                            <!-- Error Prone uses javac internals: a forked javac with the jdk.compiler exports (JDK 25) -->
+                            <fork>true</fork>
+                            <annotationProcessorPaths combine.children="append">
+                                <path>
+                                    <groupId>com.google.errorprone</groupId>
+                                    <artifactId>error_prone_core</artifactId>
+                                    <version>${error-prone.version}</version>
+                                </path>
+                                <path>
+                                    <groupId>com.uber.nullaway</groupId>
+                                    <artifactId>nullaway</artifactId>
+                                    <version>${nullaway.version}</version>
+                                </path>
+                            </annotationProcessorPaths>
+                            <compilerArgs combine.children="append">
+                                <arg>-XDcompilePolicy=simple</arg>
+                                <arg>--should-stop=ifError=FLOW</arg>
+                                <arg>-Xplugin:ErrorProne ${quality.errorprone.args} -XepExcludedPaths:.*/target/generated-sources/.* -Xep:NullAway:${quality.nullaway.level} -XepOpt:NullAway:AnnotatedPackages=de.ibikus.appa.hephaestus</arg>
+                                <arg>-J--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED</arg>
+                                <arg>-J--add-exports=jdk.compiler/com.sun.tools.javac.code=ALL-UNNAMED</arg>
+                                <arg>-J--add-exports=jdk.compiler/com.sun.tools.javac.file=ALL-UNNAMED</arg>
+                                <arg>-J--add-exports=jdk.compiler/com.sun.tools.javac.main=ALL-UNNAMED</arg>
+                                <arg>-J--add-exports=jdk.compiler/com.sun.tools.javac.model=ALL-UNNAMED</arg>
+                                <arg>-J--add-exports=jdk.compiler/com.sun.tools.javac.parser=ALL-UNNAMED</arg>
+                                <arg>-J--add-exports=jdk.compiler/com.sun.tools.javac.processing=ALL-UNNAMED</arg>
+                                <arg>-J--add-exports=jdk.compiler/com.sun.tools.javac.tree=ALL-UNNAMED</arg>
+                                <arg>-J--add-exports=jdk.compiler/com.sun.tools.javac.util=ALL-UNNAMED</arg>
+                                <arg>-J--add-opens=jdk.compiler/com.sun.tools.javac.code=ALL-UNNAMED</arg>
+                                <arg>-J--add-opens=jdk.compiler/com.sun.tools.javac.comp=ALL-UNNAMED</arg>
+                            </compilerArgs>
+                        </configuration>
+                        <executions>
+                            <execution>
+                                <!-- tests: Error Prone yes, NullAway no (fixtures and mocks pass nulls on purpose) -->
+                                <id>default-testCompile</id>
+                                <configuration>
+                                    <compilerArgs combine.self="override">
+                                        <arg>-XDcompilePolicy=simple</arg>
+                                        <arg>--should-stop=ifError=FLOW</arg>
+                                        <arg>-Xplugin:ErrorProne ${quality.errorprone.args} -XepExcludedPaths:.*/target/generated-sources/.* -Xep:NullAway:OFF -XepOpt:NullAway:AnnotatedPackages=de.ibikus.appa.hephaestus</arg>
+                                        <arg>-J--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED</arg>
+                                        <arg>-J--add-exports=jdk.compiler/com.sun.tools.javac.code=ALL-UNNAMED</arg>
+                                        <arg>-J--add-exports=jdk.compiler/com.sun.tools.javac.file=ALL-UNNAMED</arg>
+                                        <arg>-J--add-exports=jdk.compiler/com.sun.tools.javac.main=ALL-UNNAMED</arg>
+                                        <arg>-J--add-exports=jdk.compiler/com.sun.tools.javac.model=ALL-UNNAMED</arg>
+                                        <arg>-J--add-exports=jdk.compiler/com.sun.tools.javac.parser=ALL-UNNAMED</arg>
+                                        <arg>-J--add-exports=jdk.compiler/com.sun.tools.javac.processing=ALL-UNNAMED</arg>
+                                        <arg>-J--add-exports=jdk.compiler/com.sun.tools.javac.tree=ALL-UNNAMED</arg>
+                                        <arg>-J--add-exports=jdk.compiler/com.sun.tools.javac.util=ALL-UNNAMED</arg>
+                                        <arg>-J--add-opens=jdk.compiler/com.sun.tools.javac.code=ALL-UNNAMED</arg>
+                                        <arg>-J--add-opens=jdk.compiler/com.sun.tools.javac.comp=ALL-UNNAMED</arg>
+                                    </compilerArgs>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.pitest</groupId>
+                        <artifactId>pitest-maven</artifactId>
+                        <version>${pitest.version}</version>
+                        <dependencies>
+                            <dependency>
+                                <groupId>org.pitest</groupId>
+                                <artifactId>pitest-junit5-plugin</artifactId>
+                                <version>${pitest-junit5.version}</version>
+                            </dependency>
+                        </dependencies>
+                        <configuration>
+                            <targetClasses>
+                                <param>${quality.pit.targetClasses}</param>
+                            </targetClasses>
+                            <targetTests>
+                                <param>${quality.pit.targetTests}</param>
+                            </targetTests>
+                            <excludedClasses>
+                                <!-- generated (MapStruct) -->
+                                <param>*MapperImpl</param>
+                                <param>${quality.pit.excludedClasses}</param>
+                            </excludedClasses>
+                            <excludedTestClasses>
+                                <!-- Testcontainers: no Docker, no hour-long runs -->
+                                <param>*IT</param>
+                                <param>${quality.pit.excludedTests}</param>
+                            </excludedTestClasses>
+                            <mutationThreshold>${quality.pit.threshold}</mutationThreshold>
+                            <timestampedReports>false</timestampedReports>
+                            <outputFormats>
+                                <param>HTML</param>
+                                <param>XML</param>
+                            </outputFormats>
+                        </configuration>
+                        <executions>
+                            <execution>
+                                <id>pit</id>
+                                <phase>verify</phase>
+                                <goals>
+                                    <goal>mutationCoverage</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>

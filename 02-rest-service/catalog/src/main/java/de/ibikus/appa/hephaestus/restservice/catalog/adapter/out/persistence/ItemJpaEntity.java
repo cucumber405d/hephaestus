@@ -10,6 +10,7 @@ import java.time.Instant;
 import java.util.UUID;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
+import org.jspecify.annotations.Nullable;
 
 /** JPA mapping of the item table. The category is referenced by id only, there is no JPA association. */
 @Entity
@@ -23,7 +24,7 @@ public class ItemJpaEntity {
     private String name;
 
     @Column(length = 2000)
-    private String description;
+    private @Nullable String description;
 
     @Column(name = "price_amount", nullable = false, precision = 12, scale = 2)
     private BigDecimal priceAmount;
@@ -58,11 +59,11 @@ public class ItemJpaEntity {
         this.name = name;
     }
 
-    public String getDescription() {
+    public @Nullable String getDescription() {
         return description;
     }
 
-    public void setDescription(String description) {
+    public void setDescription(@Nullable String description) {
         this.description = description;
     }
 

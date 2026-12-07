@@ -5,26 +5,42 @@ targetRevision: main
 # Argo CD manages itself with this chart version; bootstrap.sh installs the same one
 argocdChartVersion: 10.7.0
 
+# Chart and image versions; the "# renovate:" comments let Renovate (renovate.json, regex manager) propose updates
 versions:
+  # renovate: datasource=docker depName=docker.io/envoyproxy/gateway-helm
   envoyGateway: v1.8.3
+  # renovate: datasource=helm registryUrl=https://cloudnative-pg.github.io/charts depName=cloudnative-pg
   cloudnativePg: 0.29.0
+  # renovate: datasource=docker depName=quay.io/strimzi-helm/strimzi-kafka-operator
   strimzi: 1.2.0
+  # renovate: datasource=github-tags depName=keycloak/keycloak-k8s-resources
   keycloak: 26.8.1
   # 12: KEDA 2.21 supports Kubernetes 1.34-1.36 (kind node images of kind 0.30+); 2.20.x for 1.33-1.35
+  # renovate: datasource=helm registryUrl=https://kedacore.github.io/charts depName=keda
   keda: 2.21.0
+  # renovate: datasource=helm registryUrl=https://kubernetes-sigs.github.io/metrics-server depName=metrics-server
   metricsServer: 3.13.0
   # 17: Temporal's Helm chart 1.8.0 = server 1.32.2 (no database sub-charts)
+  # renovate: datasource=helm registryUrl=https://go.temporal.io/helm-charts depName=temporal
   temporalChart: 1.8.0
   # 19: Istio ambient (base, istiod, cni, ztunnel charts); 1.30 expects Gateway API CRDs 1.5.x
+  # renovate: datasource=helm registryUrl=https://istio-release.storage.googleapis.com/charts depName=base
   istio: 1.30.4
   # 20: Prometheus Operator stack (operator v0.95), Argo Rollouts (chart 2.43 = v1.10.2), Gateway API plugin (image tag)
+  # renovate: datasource=helm registryUrl=https://prometheus-community.github.io/helm-charts depName=kube-prometheus-stack
   kubePrometheusStack: 94.4.1
+  # renovate: datasource=helm registryUrl=https://argoproj.github.io/argo-helm depName=argo-rollouts
   argoRollouts: 2.43.12
+  # renovate: datasource=docker depName=ghcr.io/argoproj-labs/rollouts-plugin-trafficrouter-gatewayapi
   rolloutsGatewayApiPlugin: v0.18.0
   # 21: cert-manager, External Secrets (2.15 = v2.15), OpenBao chart (0.30.8 = OpenBao 2.7.3), Kyverno chart (3.10 = v1.20)
+  # renovate: datasource=helm registryUrl=https://charts.jetstack.io depName=cert-manager
   certManager: v1.21.3
+  # renovate: datasource=helm registryUrl=https://charts.external-secrets.io depName=external-secrets
   externalSecrets: 2.15.0
+  # renovate: datasource=helm registryUrl=https://openbao.github.io/openbao-helm depName=openbao
   openbao: 0.30.8
+  # renovate: datasource=helm registryUrl=https://kyverno.github.io/kyverno/ depName=kyverno
   kyverno: 3.10.0
 
 # Profiles (values-minimal.yaml, values-full.yaml) switch these

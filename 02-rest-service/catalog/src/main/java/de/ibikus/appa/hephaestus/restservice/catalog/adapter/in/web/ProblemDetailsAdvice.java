@@ -12,6 +12,7 @@ import jakarta.validation.ConstraintViolationException;
 import java.net.URI;
 import java.util.Map;
 import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
@@ -123,7 +124,7 @@ class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
     }
 
     @Override
-    protected ResponseEntity<Object> handleMethodArgumentNotValid(
+    protected @Nullable ResponseEntity<Object> handleMethodArgumentNotValid(
             MethodArgumentNotValidException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         var body = problem(HttpStatus.BAD_REQUEST, "invalid-request", "Invalid request", "Request validation failed");
         body.setProperty(
@@ -135,7 +136,7 @@ class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
     }
 
     @Override
-    protected ResponseEntity<Object> handleHandlerMethodValidationException(
+    protected @Nullable ResponseEntity<Object> handleHandlerMethodValidationException(
             HandlerMethodValidationException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         var body = problem(HttpStatus.BAD_REQUEST, "invalid-request", "Invalid request", "Request validation failed");
         body.setProperty(
@@ -149,7 +150,7 @@ class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
     }
 
     @Override
-    protected ResponseEntity<Object> handleHttpMessageNotReadable(
+    protected @Nullable ResponseEntity<Object> handleHttpMessageNotReadable(
             HttpMessageNotReadableException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         var body = problem(HttpStatus.BAD_REQUEST, "invalid-request", "Invalid request", "Malformed request body");
         return handleExceptionInternal(ex, body, headers, status, request);
@@ -157,8 +158,8 @@ class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
 
     /** Gives Spring's own problems (415, 405, type mismatch, ...) a type URI instead of about:blank. */
     @Override
-    protected ResponseEntity<Object> handleExceptionInternal(
-            Exception ex, Object body, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+    protected @Nullable ResponseEntity<Object> handleExceptionInternal(
+            Exception ex, @Nullable Object body, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         // Spring passes body == null for its own exceptions and builds the ProblemDetail inside super, so the type is
         // set afterwards. Spring 7 leaves it null (= about:blank per RFC 9457); older versions set "about:blank".
         var response = super.handleExceptionInternal(ex, body, headers, status, request);
@@ -172,14 +173,14 @@ class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
         return response;
     }
 
-    static ProblemDetail problem(HttpStatusCode status, String slug, String title, String detail) {
+    static ProblemDetail problem(HttpStatusCode status, String slug, String title, @Nullable String detail) {
         var problem = ProblemDetail.forStatusAndDetail(status, detail);
         problem.setType(URI.create(TYPE_BASE + slug));
         problem.setTitle(title);
         return problem;
     }
 
-    private static Map<String, String> fieldError(String field, String message) {
+    private static Map<String, String> fieldError(@Nullable String field, @Nullable String message) {
         return Map.of("field", Objects.toString(field, "request"), "message", Objects.toString(message, "invalid"));
     }
 

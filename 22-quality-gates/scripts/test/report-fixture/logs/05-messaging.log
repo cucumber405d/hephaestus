@@ -1,0 +1,3 @@
+[INFO] Building messaging 1.0.0-SNAPSHOT
+[ERROR] /r/05-messaging/app/src/main/java/de/x/F.java:[1,1] cannot find symbol
+[INFO] BUILD FAILURE

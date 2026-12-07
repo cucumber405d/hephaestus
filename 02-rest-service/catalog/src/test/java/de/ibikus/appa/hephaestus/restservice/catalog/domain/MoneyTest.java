@@ -21,6 +21,11 @@ class MoneyTest {
     }
 
     @Test
+    void acceptsZeroAmount() {
+        assertThat(Money.of("0", "EUR").amount().toPlainString()).isEqualTo("0.00");
+    }
+
+    @Test
     void rejectsNegativeAmount() {
         assertThatThrownBy(() -> Money.of("-1", "EUR")).isInstanceOf(InvalidValueException.class);
     }

@@ -2,10 +2,15 @@ package de.ibikus.appa.hephaestus.restservice.catalog.domain;
 
 import java.math.BigDecimal;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 /** Filters and sort order of an item search; all filters are optional (null). Sorted by name when no order is given. */
 public record ItemSearchCriteria(
-        CategoryId category, BigDecimal minPrice, BigDecimal maxPrice, String nameContains, List<SortOrder> sort) {
+        @Nullable CategoryId category,
+        @Nullable BigDecimal minPrice,
+        @Nullable BigDecimal maxPrice,
+        @Nullable String nameContains,
+        List<SortOrder> sort) {
 
     public ItemSearchCriteria {
         if (minPrice != null && maxPrice != null && minPrice.compareTo(maxPrice) > 0) {

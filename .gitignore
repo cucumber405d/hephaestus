@@ -9,3 +9,7 @@ target/
 *.env
 !.env.example
 .superpowers/
+# SonarScanner cache (22-quality-gates/scripts/sonar.sh)
+.sonar/
+# fixture inputs of 22-quality-gates/scripts/test/report-fixture.sh are Maven logs
+!22-quality-gates/scripts/test/report-fixture/logs/*.log
