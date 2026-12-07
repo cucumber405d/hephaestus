@@ -13,8 +13,8 @@ target = sys.argv[1]
 text = sys.stdin.read()
 docs = [d for d in yaml.safe_load_all(text) if d]
 kinds = collections.Counter(d["kind"] for d in docs)
-want = {"Namespace": 1, "Deployment": 3, "Service": 3, "Cluster": 2, "Job": 2, "NetworkPolicy": 6, "ServiceAccount": 2,
-        "SecretStore": 2, "ExternalSecret": 2, "KeycloakRealmImport": 1, "ClusterIssuer": 2, "Certificate": 2,
+want = {"Namespace": 1, "Deployment": 3, "Service": 3, "Cluster": 2, "Job": 2, "NetworkPolicy": 6, "ServiceAccount": 5,
+        "SecretStore": 3, "PushSecret": 6, "Password": 1, "ExternalSecret": 2, "KeycloakRealmImport": 1, "ClusterIssuer": 2, "Certificate": 2,
         "EnvoyProxy": 1, "Gateway": 1, "HTTPRoute": 2, "ImageValidatingPolicy": 2, "ValidatingPolicy": 1, "Secret": 0}
 bad = {k: (kinds.get(k, 0), v) for k, v in want.items() if kinds.get(k, 0) != v}
 assert not bad, f"{target}: kind counts (got, want) {bad}"
@@ -71,9 +71,28 @@ assert subject == r"^https://github\.com/cucumber405d/hephaestus/\.github/workfl
     f"keyless: only 21's workflow on main may sign: {subject}"
 for d in docs:
     if d["kind"] == "SecretStore":
-        want = {"hephaestus-21": "openbao-reader-21", "keycloak": "openbao-reader-21-keycloak"}[d["metadata"]["namespace"]]
+        key = (d["metadata"]["namespace"], d["metadata"]["name"])
+        want = {("hephaestus-21", "openbao-21"): "openbao-reader-21", ("keycloak", "openbao-21"): "openbao-reader-21-keycloak",
+                ("hephaestus-21", "openbao-21-seeder"): "openbao-seeder-21"}[key]
         got = d["spec"]["provider"]["vault"]["auth"]["kubernetes"]["role"]
-        assert got == want, f"SecretStore in {d['metadata']['namespace']}: role {got}, want {want}"
+        assert got == want, f"SecretStore {key}: role {got}, want {want}"
+# Seeding: generated values pushed into OpenBao only if absent, never deleted from it; before anything reads them
+pushes = [d for d in docs if d["kind"] == "PushSecret"]
+pairs = set()
+for d in pushes:
+    sp = d["spec"]
+    assert sp["updatePolicy"] == "IfNotExists" and sp["deletionPolicy"] == "None", f"{d['metadata']['name']}: {sp}"
+    assert [r["name"] for r in sp["secretStoreRefs"]] == ["openbao-21-seeder"], d["metadata"]["name"]
+    assert sp["selector"]["generatorRef"]["kind"] == "Password", d["metadata"]["name"]
+    for m in sp["data"]:
+        pairs.add((m["match"]["remoteRef"]["remoteKey"], m["match"]["remoteRef"]["property"]))
+assert pairs == {("hephaestus-21/oauth2", p) for p in ("ordering", "shop-gateway", "inventory")} | \
+    {("hephaestus-21/users", u) for u in ("alice", "bob", "admin")}, f"seeded pairs {sorted(pairs)}"
+wave = lambda d: int(d["metadata"].get("annotations", {}).get("argocd.argoproj.io/sync-wave", "0"))
+first_read = min(wave(d) for d in docs if d["kind"] == "ExternalSecret")
+assert max(wave(d) for d in pushes) < first_read, "PushSecrets must come before the ExternalSecrets"
+assert max(wave(d) for d in docs if d["kind"] == "ExternalSecret") < wave(next(d for d in docs if d["kind"] == "KeycloakRealmImport")), \
+    "the realm import must come after the ExternalSecrets"
 leaf = next(d for d in docs if d["kind"] == "Certificate" and d["metadata"]["name"] == "secure-shop-21")["spec"]
 assert leaf["issuerRef"]["name"] == "hephaestus-21-ca" and leaf["dnsNames"] == ["secure-shop-21.localtest.me"], leaf
 print(f"{target}: OK {dict(sorted(kinds.items()))}")
