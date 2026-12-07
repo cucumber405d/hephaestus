@@ -30,6 +30,7 @@ cleanup_lib() {
     local t
     if [ -n "${BAO_PF_PID:-}" ]; then
         for t in "$PRIV"/token-*; do
+            case "$t" in *.at) continue ;; esac
             [ -s "$t" ] || continue
             printf 'X-Vault-Token: %s\n' "$(cat "$t")" > "$PRIV/revoke-hdr"
             curl -s -o /dev/null -X POST -H "@$PRIV/revoke-hdr" "http://127.0.0.1:$BAO_PORT/v1/auth/token/revoke-self" || true
@@ -106,7 +107,10 @@ bao_unsealed() {
 # revoked it. Call it in the script's own shell (not inside $(...)): it may start the port-forward.
 bao_login() {
     local role="$1" sa="$2"
-    [ ! -s "$PRIV/token-$role" ] || return 0
+    # reused while fresh: the token lives 30 min, a longer script (a cold e2e run) logs in again after 20
+    if [ -s "$PRIV/token-$role" ] && [ "$(( $(now) - $(cat "$PRIV/token-$role.at" 2>/dev/null || echo 0) ))" -lt 1200 ]; then
+        return 0
+    fi
     bao_unsealed
     k create token "$sa" --duration=30m > "$PRIV/jwt" 2>/dev/null \
         || fail "ServiceAccount $NS/$sa missing: apply 21's manifests first (scripts/deploy-local.sh)"
@@ -114,6 +118,7 @@ bao_login() {
         | bao_api POST auth/kubernetes/login none > "$PRIV/login.json" \
         || fail "login to OpenBao as $role refused: $(json 'd.get("errors")' < "$PRIV/login.json" 2>/dev/null)"
     json 'd["auth"]["client_token"]' < "$PRIV/login.json" | tr -d '\n' > "$PRIV/token-$role"
+    now > "$PRIV/token-$role.at"
     rm -f "$PRIV/jwt" "$PRIV/login.json"
 }
 bao_operator() { bao_login openbao-operator-21 openbao-operator; }   # the scripts' role: KV of 21, cosign public key

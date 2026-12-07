@@ -57,15 +57,25 @@ ExternalSecret'ы не Ready). Самовосстановления нет на�
 заново:
 
 ```bash
+# новый ключ: ExternalSecret и Secret ключа удаляются (Secret защищён от перезаписи — immutable), Argo CD
+# (selfHeal) создаёт ExternalSecret снова, генератор делает новый ключ
+kubectl -n openbao delete externalsecret openbao-seal; kubectl -n openbao delete secret openbao-seal --ignore-not-found
+# новое хранилище: OpenBao сам настроится с новым ключом
 kubectl -n openbao delete pvc data-openbao-0 --wait=false; kubectl -n openbao delete pod openbao-0
-# новый OpenBao сам настроится, PushSecret засеет новые секреты; Keycloak держит realm со старыми —
-# импортировать заново: удалить realm hephaestus-21 (консоль Keycloak) и
+# посев сразу, а не через час (refreshInterval PushSecret)
+kubectl -n hephaestus-21 annotate pushsecret --all force-sync="$(date +%s)" --overwrite
+# Keycloak держит realm со старыми секретами — импортировать заново: удалить realm hephaestus-21 (консоль
+# Keycloak) и
 kubectl -n keycloak delete keycloakrealmimport hephaestus-21      # Argo CD / deploy-local.sh создадут снова
 ```
 
 Проще и надёжнее на стенде — новый кластер (`kind delete cluster --name hephaestus`, затем bootstrap).
 
 ## Миграция кластера со старым OpenBao (до декларативного)
+
+Кластер профиля `full`, где OpenBao был, но **не инициализирован** (21 там не запускали): ничего делать не нужно —
+Argo CD обновит StatefulSet, под заменится (`updateStrategyType: RollingUpdate`) и сам настроится. Если под всё же
+остался старым: `kubectl -n openbao delete pod openbao-0`.
 
 Кластер, где OpenBao инициализировал `openbao-init.sh` (Shamir, Secret `openbao/openbao-init`), на новую
 конфигурацию не переводится: self-initialization выполняется только на пустом хранилище, а realm Keycloak

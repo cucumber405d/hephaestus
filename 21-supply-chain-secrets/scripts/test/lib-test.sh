@@ -131,7 +131,12 @@ grep -qx 'openbao-operator-21 jwt-of-openbao-operator' "$work/logins" || fail "l
 grep -q 'create token openbao-operator' "$KUBECTL_LOG" || fail "no kubectl create token"
 out=$(KUBECTL_MODE=no-sa lib_run 'bao_login openbao-operator-21 openbao-operator' 2>&1) && fail "login without ServiceAccount passed"
 grep -q 'deploy-local.sh' <<< "$out" && ! grep -q Traceback <<< "$out" || fail "missing ServiceAccount: no fix named, or a trace: $out"
-echo "ok    login by ServiceAccount token; a missing ServiceAccount names the fix"
+# an OpenBao token lives 30 min: a script running longer logs in again instead of failing with 403
+: > "$work/logins"
+lib_run 'bao_login openbao-operator-21 openbao-operator; bao_login openbao-operator-21 openbao-operator
+         echo $(( $(date +%s) - 1500 )) > "$PRIV/token-openbao-operator-21.at"; bao_login openbao-operator-21 openbao-operator' >/dev/null
+[ "$(grep -c openbao-operator-21 "$work/logins")" = 2 ] || fail "token reuse/renewal: $(grep -c . "$work/logins") logins, want 2 (reuse when fresh, renew after 20 min)"
+echo "ok    login by ServiceAccount token; reused while fresh, renewed after 20 min; a missing ServiceAccount names the fix"
 
 # 8. the values the leak check looks for, no root token among them; tokens revoked at exit
 values=$(lib_run secret_values)

@@ -132,6 +132,9 @@ spec:
                 }
           dataStorage:
             size: 1Gi
+          # replace the pod when its spec changes (the chart's OnDelete would keep an old pod, e.g. one without the
+          # seal key volume, until someone deletes it)
+          updateStrategyType: RollingUpdate
           # Ready while uninitialised or sealed (the default probe, "bao status", is not): a sealed OpenBao (lost seal
           # key) shows in its own checks and in the ExternalSecrets' Ready, not as a never-ready pod.
           volumes:

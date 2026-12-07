@@ -1,4 +1,4 @@
-# The key of OpenBao's static seal: 32 random bytes in Secret openbao-seal (key "key"), made once by External Secrets
+# The key of OpenBao's static seal: 32 random characters (bytes) in Secret openbao-seal (key "key"), made once by External Secrets
 # and never again - a new key could not decrypt the store, so a lost key means a lost store (OpenBao stays sealed;
 # 21-supply-chain-secrets/docs/start.md). Argo CD never prunes or deletes these objects, not even with the
 # Application, so recreating it keeps the key.
@@ -27,6 +27,8 @@ spec:
     name: openbao-seal
     # the Secret outlives this ExternalSecret (no owner reference), and Argo CD leaves it alone
     creationPolicy: Orphan
+    # a recreated ExternalSecret (new key) fails loudly instead of overwriting the key the store is sealed with
+    immutable: true
     template:
       metadata:
         annotations:
