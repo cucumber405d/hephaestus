@@ -16,8 +16,11 @@ platform/bootstrap.sh supply-chain <git-ревизия>        # Argo CD ста�
 ```
 
 `deploy-local.sh` сам вызывает `platform/registry.sh` (registry `localhost:5001` = `kind-registry:5000`) и
-`scripts/openbao-init.sh`. **После перезапуска ноутбука** OpenBao поднимается запечатанным: снова
-`scripts/openbao-init.sh` (он идемпотентен). `SKIP_BUILD=true` — без пересборки образов.
+`scripts/openbao-pubkey.sh` (открытый ключ `cosign-21` для Kyverno). OpenBao ничего не требует: он сам
+распечатывается ключом из Secret `openbao/openbao-seal` (static seal) и при первом старте сам настраивается
+(self-initialization: KV, Transit, Kubernetes auth, роли 21); начальные секреты 21 кладут в него `PushSecret`
+(генератор `Password`). **После перезапуска ноутбука** — ничего делать не нужно. `SKIP_BUILD=true` — без пересборки
+образов.
 
 HTTPS с хоста — только на кластере, созданном с текущим `platform/kind/cluster.yaml` (проброс 443):
 
@@ -40,9 +43,35 @@ kubectl get policyreports -A                   # Audit вне 21
 kubectl -n hephaestus-21 get externalsecret,secretstore,certificate
 ```
 
-Ключ и секреты: открытый ключ — `target/cosign-21.pub` и ConfigMap `kyverno/cosign-21-pub`; root token и ключ
-распечатки OpenBao — Secret `openbao/openbao-init` (учебное упрощение; скрипты их не печатают). Проверка, что
-секрет не попал в вывод: `scripts/test/no-secrets-in-output.sh <файлы>`.
+Ключ и секреты: открытый ключ — `target/cosign-21.pub` и ConfigMap `kyverno/cosign-21-pub`. Root token нет нигде:
+self-initialization отзывает его сразу после настройки. Скрипты входят в OpenBao токеном ServiceAccount
+(`kubectl create token` → роль Kubernetes auth: `openbao-operator-21` для учений и e2e, `cosign-21` для подписи) и
+отзывают токены при выходе. Проверка, что секрет не попал в вывод: `scripts/test/no-secrets-in-output.sh <файлы>`.
+
+## Ключ печати OpenBao
+
+Secret `openbao/openbao-seal` (32 байта) создаёт один раз External Secrets (компонент платформы `openbao-seal`,
+`refreshPolicy: CreatedOnce`); Argo CD его не удаляет и не пересоздаёт. **Потеря этого Secret — потеря хранилища:**
+новый ключ не расшифрует старые данные, OpenBao остаётся запечатанным (скрипты пишут «sealed … openbao-seal»,
+ExternalSecret'ы не Ready). Самовосстановления нет намеренно. На стенде данные случайные — хранилище создаётся
+заново:
+
+```bash
+kubectl -n openbao delete pvc data-openbao-0 --wait=false; kubectl -n openbao delete pod openbao-0
+# новый OpenBao сам настроится, PushSecret засеет новые секреты; Keycloak держит realm со старыми —
+# импортировать заново: удалить realm hephaestus-21 (консоль Keycloak) и
+kubectl -n keycloak delete keycloakrealmimport hephaestus-21      # Argo CD / deploy-local.sh создадут снова
+```
+
+Проще и надёжнее на стенде — новый кластер (`kind delete cluster --name hephaestus`, затем bootstrap).
+
+## Миграция кластера со старым OpenBao (до декларативного)
+
+Кластер, где OpenBao инициализировал `openbao-init.sh` (Shamir, Secret `openbao/openbao-init`), на новую
+конфигурацию не переводится: self-initialization выполняется только на пустом хранилище, а realm Keycloak
+импортирован со старыми секретами. Путь — новый кластер: `kind delete cluster --name hephaestus`, затем
+`platform/bootstrap.sh supply-chain` (или `full`) и `deploy-local.sh`. Так же — любое изменение ролей и политик в
+self-init (`platform/apps/templates/openbao.yaml`): они применяются только к новому хранилищу.
 
 ## Учения
 

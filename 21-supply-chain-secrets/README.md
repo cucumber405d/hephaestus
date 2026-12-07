@@ -31,7 +31,7 @@
 |---|---|
 | Сборка, SBOM, скан, подпись | `scripts/supply.sh`, `base-image.txt` |
 | Политики допуска | `k8s/policy/`, `platform/components/kyverno-audit/` |
-| Секреты | `scripts/openbao-init.sh`, `k8s/secrets/`, `k8s/keycloak/` |
+| Секреты | `platform/apps/templates/openbao.yaml` (static seal, self-init), `platform/components/openbao-seal/`, `k8s/secrets/` (посев PushSecret), `k8s/keycloak/`, `scripts/openbao-pubkey.sh` |
 | TLS | `k8s/tls/` |
 | Платформа | `platform/apps/templates/{cert-manager,external-secrets,openbao,kyverno}.yaml`, профиль `supply-chain`, `platform/registry.sh` |
 | Проверки и учения | `scripts/e2e.sh`, `scripts/drill.sh`, `scripts/test/` |

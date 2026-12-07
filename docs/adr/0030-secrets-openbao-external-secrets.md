@@ -30,10 +30,11 @@ secrets 07 — в двух местах: Secret приложения и импо
 ## Решение
 
 **OpenBao** (форк Vault под MPL; один сервер на Raft, не dev-режим) хранит `secret/hephaestus-21/oauth2` и
-`…/users` (случайные значения, создаёт `scripts/openbao-init.sh`) и ключ Transit `cosign-21`. **External Secrets**
+`…/users` (случайные значения) и ключ Transit `cosign-21`. **External Secrets**
 входит через Kubernetes auth (ServiceAccount → роль `openbao-reader-21`, только чтение своих путей) и раз в 15 с
 синхронизирует Secret `oauth2-clients` (env Gateway и Ordering) и `realm-21-secrets` (placeholders
-`KeycloakRealmImport`). Init/unseal — скрипт; ключ распечатки и root token в Secret — учебное упрощение.
+`KeycloakRealmImport`). Init/unseal — сначала скрипт с ключом распечатки и root token в Secret (учебное
+упрощение), с 2026-12-07 — декларативно (дополнение ниже).
 
 ### Последствия
 
@@ -46,6 +47,22 @@ secrets 07 — в двух местах: Secret приложения и импо
 - Плохо: поды читают env при старте — перезапуск после ротации отдельным шагом; Keycloak импортирует realm один
   раз — дальше Admin API.
 - Плохо (учебное упрощение): ключ распечатки рядом с хранилищем. В бою — auto-unseal через KMS/HSM.
+
+### Дополнение 2026-12-07: декларативный OpenBao
+
+Чтобы 21 работал в профиле `full` без ручных шагов и переживал перезапуск ноутбука, init и unseal ушли в Git:
+**static seal** (ключ 32 байта в Secret `openbao-seal`, его один раз делает генератор External Secrets,
+`CreatedOnce`; Argo CD его не удаляет), **self-initialization** (KV, Transit, Kubernetes auth, пять ролей 21 в
+конфиге чарта; root token отзывается после init), **генераторы и PushSecret** (начальные секреты рождаются в
+кластере и попадают в OpenBao только если их нет). Скрипты входят только через роли Kubernetes auth.
+
+- Хорошо: ни root token, ни ключа распечатки Shamir в кластере; рестарт OpenBao — распечатан сам (e2e шаг 7: 2 с);
+  повторная синхронизация не трогает ротированные секреты и ключ печати (e2e шаг 8).
+- Плохо: потеря Secret `openbao-seal` = потеря хранилища (решение Dmitry: громкая ошибка и рецепт, без
+  самовосстановления); ключ печати лежит в том же кластере — та же оговорка, что и раньше, вместо KMS/HSM.
+- Плохо: self-init выполняется один раз — изменение ролей в Git требует нового хранилища.
+- Сравнение: подход «скрипт» (было) и «Job Argo с логикой скрипта» — в дизайне
+  `21-supply-chain-secrets/docs/superpowers/specs/2026-12-04-21-declarative-openbao-design.md`.
 
 ### Подтверждение
 
