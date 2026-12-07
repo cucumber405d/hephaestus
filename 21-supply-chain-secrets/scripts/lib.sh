@@ -35,12 +35,16 @@ cleanup_lib() {
             curl -s -o /dev/null -X POST -H "@$PRIV/revoke-hdr" "http://127.0.0.1:$BAO_PORT/v1/auth/token/revoke-self" || true
         done
     fi
-    if [ -n "${BAO_PF_PID:-}" ]; then
-        # Git Bash: the native kubectl.exe behind the background job, by its Windows pid
-        [ ! -r "/proc/$BAO_PF_PID/winpid" ] || taskkill //F //PID "$(cat "/proc/$BAO_PF_PID/winpid")" >/dev/null 2>&1 || true
-        kill "$BAO_PF_PID" 2>/dev/null || true
-    fi
+    bao_forward_stop
     rm -rf "$PRIV"
+}
+# bao_forward_stop: ends the port-forward to OpenBao (Git Bash: also the native kubectl.exe behind the background
+# job, by its Windows pid); the next bao_api starts a new one - after the OpenBao pod was replaced, say
+bao_forward_stop() {
+    [ -n "${BAO_PF_PID:-}" ] || return 0
+    [ ! -r "/proc/$BAO_PF_PID/winpid" ] || taskkill //F //PID "$(cat "/proc/$BAO_PF_PID/winpid")" >/dev/null 2>&1 || true
+    kill "$BAO_PF_PID" 2>/dev/null || true
+    BAO_PF_PID=""
 }
 trap cleanup_lib EXIT   # scripts with their own EXIT trap call cleanup_lib in it
 

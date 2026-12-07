@@ -67,9 +67,7 @@ sleep 10
 [ "$(seal_hash)" = "$seal0" ] || fail "f: the seal key changed on re-sync (CreatedOnce not honoured)"
 ok "f: seal key unchanged after a re-sync (CreatedOnce)"
 
-# the forward ends with its pod; end kubectl here too (Git Bash: the native kubectl.exe)
-[ ! -r "/proc/$BAO_PF_PID/winpid" ] || taskkill //F //PID "$(cat "/proc/$BAO_PF_PID/winpid")" >/dev/null 2>&1 || true
-kill "$BAO_PF_PID" 2>/dev/null || true; BAO_PF_PID=""
+bao_forward_stop   # the forward ends with its pod
 G delete pod gate-bao-0 >/dev/null
 sleep 5
 G wait --for=condition=Ready pod/gate-bao-0 --timeout=300s >/dev/null
