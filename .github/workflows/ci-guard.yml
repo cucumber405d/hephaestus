@@ -1,6 +1,7 @@
 # Seconds-long static guards for changes that would otherwise not trigger the right subproject workflow:
 # a module POM (profile "quality" needs appended javac arguments and processors) and the workflows themselves
-# (cache-saving jobs must resolve the build plugins, or Jib comes from Maven Central on every run - HTTP 429).
+# (cache-saving jobs must resolve the build plugins, or Jib comes from Maven Central on every run - HTTP 429;
+# jobs that only restore while the saver runs in parallel - 22 sonar, 01 format, 19 without a saver - still fetch).
 name: ci-guard
 
 on:

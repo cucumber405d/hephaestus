@@ -57,13 +57,16 @@ pc = pit.find("m:configuration", N)
 assert text(pc.find("m:mutationThreshold", N)) == "${quality.pit.threshold}", "PIT threshold not a property"
 assert text(pc.find("m:skip", N)) == "${quality.pit.skip}", "PIT not switchable by quality.pit.skip"
 assert pprops.get("quality.pit.skip") == "true", "PIT must be off by default (on only where a module sets quality.pit.skip=false)"
-assert text(pc.find("m:failWhenNoMutations", N)) == "false", "a module without mutants must not fail the build"
+assert text(pc.find("m:failWhenNoMutations", N)) == "${quality.pit.failWhenNoMutations}", "failWhenNoMutations not a property"
+assert pprops.get("quality.pit.failWhenNoMutations") == "false", "a module without mutants must not fail the build by default"
 assert "*IT" in [text(x) for x in pc.findall("m:excludedTestClasses/m:param", N)], "PIT runs *IT"
 assert any(text(d.find("m:artifactId", N)) == "pitest-junit5-plugin" for d in pit.findall("m:dependencies/m:dependency", N)), "no pitest-junit5-plugin"
 deps = [text(d.find("m:artifactId", N)) for d in profile.findall("m:dependencies/m:dependency", N)]
 assert "jspecify" not in deps, "JSpecify in the profile changes its scope under -Pquality: modules declare it themselves"
 p02 = ET.parse("02-rest-service/pom.xml").getroot()
-assert {e.tag.split("}")[1]: text(e) for e in p02.find("m:properties", N)}.get("quality.pit.skip") == "false", "02 must run PIT"
+p02props = {e.tag.split("}")[1]: text(e) for e in p02.find("m:properties", N)}
+assert p02props.get("quality.pit.skip") == "false", "02 must run PIT"
+assert p02props.get("quality.pit.failWhenNoMutations") == "true", "02: zero mutants (a glob matching nothing) must fail, not pass"
 cat = ET.parse("02-rest-service/catalog/pom.xml").getroot()
 js = [d for d in cat.findall("m:dependencies/m:dependency", N) if text(d.find("m:artifactId", N)) == "jspecify"]
 assert js and text(js[0].find("m:scope", N)) in ("", "compile"), "02/catalog must declare JSpecify itself (compile scope)"

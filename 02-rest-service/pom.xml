@@ -30,6 +30,7 @@
         <!-- Measured baseline 99% (74/75), rounded down to a multiple of 5. -->
         <quality.pit.threshold>95</quality.pit.threshold>
         <quality.pit.skip>false</quality.pit.skip>
+        <quality.pit.failWhenNoMutations>true</quality.pit.failWhenNoMutations>
         <quality.pit.targetClasses>de.ibikus.appa.hephaestus.restservice.catalog.*</quality.pit.targetClasses>
         <quality.pit.targetTests>de.ibikus.appa.hephaestus.restservice.catalog.*</quality.pit.targetTests>
         <quality.pit.excludedClasses>de.ibikus.appa.hephaestus.restservice.catalog.adapter.*</quality.pit.excludedClasses>

@@ -225,6 +225,7 @@
                 <!-- PIT runs only where a subproject switches it on (quality.pit.skip=false): on a whole subproject with
                      Spring-context tests it takes very long; the report (report.sh) needs only the compiler -->
                 <quality.pit.skip>true</quality.pit.skip>
+                <quality.pit.failWhenNoMutations>false</quality.pit.failWhenNoMutations>
                 <quality.pit.threshold>0</quality.pit.threshold>
                 <!-- one glob each; a subproject narrows them (and excludes more) with these properties -->
                 <quality.pit.targetClasses>de.ibikus.appa.hephaestus.*</quality.pit.targetClasses>
@@ -324,8 +325,9 @@
                             </excludedTestClasses>
                             <skip>${quality.pit.skip}</skip>
                             <mutationThreshold>${quality.pit.threshold}</mutationThreshold>
-                            <!-- a module without classes or unit tests is no failure -->
-                            <failWhenNoMutations>false</failWhenNoMutations>
+                            <!-- default: a module without classes or unit tests is no failure; a strict module sets true,
+                                 so a target glob matching nothing fails instead of passing with zero mutants -->
+                            <failWhenNoMutations>${quality.pit.failWhenNoMutations}</failWhenNoMutations>
                             <timestampedReports>false</timestampedReports>
                             <outputFormats>
                                 <param>HTML</param>
