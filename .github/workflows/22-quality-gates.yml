@@ -73,7 +73,7 @@ jobs:
           save: "true"
 
       - name: 02 strict (Error Prone + NullAway as errors, PIT threshold)
-        run: ./mvnw -B -ntp -f 02-rest-service/pom.xml verify -Pquality
+        run: ./mvnw -B -ntp -f 02-rest-service/pom.xml verify -Pquality dependency:resolve-plugins
 
       - name: Upload PIT report
         if: always()

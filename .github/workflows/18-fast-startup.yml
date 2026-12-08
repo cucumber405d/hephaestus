@@ -52,7 +52,7 @@ jobs:
           save: "true"
 
       - name: Verify
-        run: ./mvnw -B -ntp -f 18-fast-startup/pom.xml verify
+        run: ./mvnw -B -ntp -f 18-fast-startup/pom.xml verify dependency:resolve-plugins
 
       - name: Upload test reports
         if: always()

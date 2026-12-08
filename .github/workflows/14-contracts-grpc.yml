@@ -58,7 +58,7 @@ jobs:
         run: 14-contracts-grpc/scripts/install-pact-plugin.sh
 
       - name: Verify
-        run: ./mvnw -B -ntp -f 14-contracts-grpc/pom.xml verify
+        run: ./mvnw -B -ntp -f 14-contracts-grpc/pom.xml verify dependency:resolve-plugins
 
       # The committed pact is what forge-service is verified against: a build that changes it needs a commit
       - name: Pact file is up to date
