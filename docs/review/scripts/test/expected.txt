@@ -1,0 +1,10 @@
+.github/workflows/demo.yml:4: timeouts: job build has no timeout-minutes
+.github/workflows/demo.yml:7: actions: actions/checkout without a version
+.github/workflows/demo.yml:8: actions: some/action@main on a moving branch
+01-demo/compose.yaml:3: images: example/app:latest uses latest
+01-demo/compose.yaml:5: images: postgres has no tag
+01-demo/compose.yaml:12: waits: wait loop goes on without a failure check
+01-demo/docs/start.md:2: docpaths: 01-demo/scripts/missing.sh does not exist
+01-demo/docs/start.md:5: docpaths: platform/does-not-exist.sh does not exist
+01-demo/scripts/no-set.sh:1: scripts: no set -e/-u (pipefail) near the top
+01-demo/scripts/wait-silent.sh:3: waits: wait loop goes on without a failure check

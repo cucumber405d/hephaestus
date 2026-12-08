@@ -1,0 +1,16 @@
+name: demo
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout
+      - uses: some/action@main
+      - uses: actions/setup-java@v5
+  timed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: ./.github/actions/local
+  reusable:
+    uses: ./.github/workflows/other.yml
