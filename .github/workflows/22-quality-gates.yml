@@ -53,8 +53,12 @@ jobs:
           22-quality-gates/scripts/test/pom-check.sh
 
       - name: Renovate config
+        env:
+          # pinned (Renovate itself proposes updates via renovate.json); a floating latest could turn CI red
+          # renovate: datasource=npm depName=renovate
+          RENOVATE_VERSION: "45.20.1"
         # no argument: validates ./renovate.json as a repository config (a file argument means global config)
-        run: npx --yes --package renovate -- renovate-config-validator --strict
+        run: npx --yes --package "renovate@${RENOVATE_VERSION}" -- renovate-config-validator --strict
 
   strict-02:
     runs-on: ubuntu-latest
