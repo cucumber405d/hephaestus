@@ -34,10 +34,12 @@ jobs:
           subproject: ${{ inputs.subproject }}
           save: "true"
 
+      # dependency:resolve-plugins: plugins used only by later jobs (Jib in images/e2e) go into the saved cache too;
+      # otherwise every run fetches them from Maven Central (HTTP 429 when many workflows start at once)
       - name: Verify
         env:
           SUBPROJECT: ${{ inputs.subproject }}
-        run: ./mvnw -B -ntp -f "$SUBPROJECT/pom.xml" verify
+        run: ./mvnw -B -ntp -f "$SUBPROJECT/pom.xml" verify dependency:resolve-plugins
 
       - name: Upload test reports
         if: always()

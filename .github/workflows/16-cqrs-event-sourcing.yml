@@ -60,7 +60,7 @@ jobs:
         run: 16-cqrs-event-sourcing/scripts/install-pact-plugin.sh
 
       - name: Verify
-        run: ./mvnw -B -ntp -f 16-cqrs-event-sourcing/pom.xml verify
+        run: ./mvnw -B -ntp -f 16-cqrs-event-sourcing/pom.xml verify dependency:resolve-plugins
 
       # untracked counts too: a build that changes or creates the pact needs a commit
       - name: Pact file is up to date

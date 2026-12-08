@@ -58,7 +58,7 @@ jobs:
           save: "true"
 
       - name: Verify
-        run: ./mvnw -B -ntp -f 17-workflow-orchestration/pom.xml verify
+        run: ./mvnw -B -ntp -f 17-workflow-orchestration/pom.xml verify dependency:resolve-plugins
 
       # the replay fixtures are recorded once, on purpose: a build must not change them
       - name: Replay fixtures unchanged

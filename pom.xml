@@ -57,7 +57,6 @@
         <!-- 22-quality-gates: profile "quality" (22-quality-gates/scripts/versions.sh lists the latest) -->
         <error-prone.version>2.53.0</error-prone.version>
         <nullaway.version>0.14.4</nullaway.version>
-        <jspecify.version>1.0.1</jspecify.version>
         <pitest.version>1.30.2</pitest.version>
         <pitest-junit5.version>1.2.3</pitest-junit5.version>
         <sonar-maven-plugin.version>5.9.0.7382</sonar-maven-plugin.version>
@@ -223,6 +222,10 @@
                 <quality.errorprone.args>-XepAllErrorsAsWarnings</quality.errorprone.args>
                 <!-- NullAway: WARN or ERROR; scope = all our packages, also without @NullMarked (the report counts them) -->
                 <quality.nullaway.level>WARN</quality.nullaway.level>
+                <!-- PIT runs only where a subproject switches it on (quality.pit.skip=false): on a whole subproject with
+                     Spring-context tests it takes very long; the report (report.sh) needs only the compiler -->
+                <quality.pit.skip>true</quality.pit.skip>
+                <quality.pit.failWhenNoMutations>false</quality.pit.failWhenNoMutations>
                 <quality.pit.threshold>0</quality.pit.threshold>
                 <!-- one glob each; a subproject narrows them (and excludes more) with these properties -->
                 <quality.pit.targetClasses>de.ibikus.appa.hephaestus.*</quality.pit.targetClasses>
@@ -230,14 +233,6 @@
                 <quality.pit.excludedClasses>*MapperImpl</quality.pit.excludedClasses>
                 <quality.pit.excludedTests>*IT</quality.pit.excludedTests>
             </properties>
-            <dependencies>
-                <dependency>
-                    <groupId>org.jspecify</groupId>
-                    <artifactId>jspecify</artifactId>
-                    <version>${jspecify.version}</version>
-                    <scope>provided</scope>
-                </dependency>
-            </dependencies>
             <build>
                 <plugins>
                     <plugin>
@@ -261,7 +256,7 @@
                             <compilerArgs combine.children="append">
                                 <arg>-XDcompilePolicy=simple</arg>
                                 <arg>--should-stop=ifError=FLOW</arg>
-                                <arg>-Xplugin:ErrorProne ${quality.errorprone.args} -XepExcludedPaths:.*/target/generated-sources/.* -Xep:NullAway:${quality.nullaway.level} -XepOpt:NullAway:AnnotatedPackages=de.ibikus.appa.hephaestus</arg>
+                                <arg>-Xplugin:ErrorProne ${quality.errorprone.args} -XepExcludedPaths:.*/target/generated-(test-)?sources/.* -Xep:NullAway:${quality.nullaway.level} -XepOpt:NullAway:AnnotatedPackages=de.ibikus.appa.hephaestus</arg>
                                 <arg>-J--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED</arg>
                                 <arg>-J--add-exports=jdk.compiler/com.sun.tools.javac.code=ALL-UNNAMED</arg>
                                 <arg>-J--add-exports=jdk.compiler/com.sun.tools.javac.file=ALL-UNNAMED</arg>
@@ -283,7 +278,7 @@
                                     <compilerArgs combine.self="override">
                                         <arg>-XDcompilePolicy=simple</arg>
                                         <arg>--should-stop=ifError=FLOW</arg>
-                                        <arg>-Xplugin:ErrorProne ${quality.errorprone.args} -XepExcludedPaths:.*/target/generated-sources/.* -Xep:NullAway:OFF -XepOpt:NullAway:AnnotatedPackages=de.ibikus.appa.hephaestus</arg>
+                                        <arg>-Xplugin:ErrorProne ${quality.errorprone.args} -XepExcludedPaths:.*/target/generated-(test-)?sources/.* -Xep:NullAway:OFF -XepOpt:NullAway:AnnotatedPackages=de.ibikus.appa.hephaestus</arg>
                                         <arg>-J--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED</arg>
                                         <arg>-J--add-exports=jdk.compiler/com.sun.tools.javac.code=ALL-UNNAMED</arg>
                                         <arg>-J--add-exports=jdk.compiler/com.sun.tools.javac.file=ALL-UNNAMED</arg>
@@ -328,7 +323,11 @@
                                 <param>*IT</param>
                                 <param>${quality.pit.excludedTests}</param>
                             </excludedTestClasses>
+                            <skip>${quality.pit.skip}</skip>
                             <mutationThreshold>${quality.pit.threshold}</mutationThreshold>
+                            <!-- default: a module without classes or unit tests is no failure; a strict module sets true,
+                                 so a target glob matching nothing fails instead of passing with zero mutants -->
+                            <failWhenNoMutations>${quality.pit.failWhenNoMutations}</failWhenNoMutations>
                             <timestampedReports>false</timestampedReports>
                             <outputFormats>
                                 <param>HTML</param>

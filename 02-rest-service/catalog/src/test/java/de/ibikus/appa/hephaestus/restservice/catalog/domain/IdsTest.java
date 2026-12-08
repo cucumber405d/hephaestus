@@ -2,6 +2,8 @@ package de.ibikus.appa.hephaestus.restservice.catalog.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.HashSet;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 class IdsTest {
@@ -12,6 +14,19 @@ class IdsTest {
 
         assertThat(id.version()).isEqualTo(7);
         assertThat(id.variant()).isEqualTo(2);
+    }
+
+    @Test
+    void randomPartVariesAndNeverBreaksTheVariant() {
+        // One id checks one random draw: a broken mask can keep variant 2 by chance (PIT saw it 1 run in 2)
+        var randomParts = new HashSet<Long>();
+        for (int i = 0; i < 100; i++) {
+            UUID id = Ids.uuidV7();
+            assertThat(id.variant()).isEqualTo(2);
+            randomParts.add(id.getLeastSignificantBits());
+        }
+
+        assertThat(randomParts).hasSize(100);
     }
 
     @Test

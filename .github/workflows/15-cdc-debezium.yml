@@ -60,7 +60,7 @@ jobs:
         run: 15-cdc-debezium/scripts/install-pact-plugin.sh
 
       - name: Verify
-        run: ./mvnw -B -ntp -f 15-cdc-debezium/pom.xml verify
+        run: ./mvnw -B -ntp -f 15-cdc-debezium/pom.xml verify dependency:resolve-plugins
 
       # untracked counts too: a build that changes or creates the pact needs a commit
       - name: Pact file is up to date

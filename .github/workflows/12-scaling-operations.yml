@@ -47,7 +47,7 @@ jobs:
           save: "true"
 
       - name: Load module tests
-        run: ./mvnw -B -ntp -f 12-scaling-operations/load/pom.xml test
+        run: ./mvnw -B -ntp -f 12-scaling-operations/load/pom.xml test dependency:resolve-plugins
 
       - name: Manifests render
         run: |
