@@ -1,0 +1,40 @@
+# Seconds-long static guards for changes that would otherwise not trigger the right subproject workflow:
+# a module POM (profile "quality" needs appended javac arguments and processors) and the workflows themselves
+# (cache-saving jobs must resolve the build plugins, or Jib comes from Maven Central on every run - HTTP 429).
+name: ci-guard
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "**/pom.xml"
+      - ".github/workflows/**"
+      - ".github/actions/**"
+      - "22-quality-gates/scripts/test/**"
+  pull_request:
+    paths:
+      - "**/pom.xml"
+      - ".github/workflows/**"
+      - ".github/actions/**"
+      - "22-quality-gates/scripts/test/**"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Profile quality and module POMs
+        run: 22-quality-gates/scripts/test/pom-check.sh
+
+      - name: Cache-saving jobs resolve the build plugins
+        run: python3 22-quality-gates/scripts/test/cache_plugins_check.py
