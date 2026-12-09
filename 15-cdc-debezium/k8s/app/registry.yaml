@@ -1,4 +1,5 @@
-# Apicurio Registry for 15 (the platform has none). Storage KafkaSQL: a journal topic on the platform Kafka kept forever
+# Apicurio Registry for 15 (the platform has none). Storage KafkaSQL: a journal topic on the platform Kafka kept forever (topics.yaml; the registry creates its
+# other internal topics itself)
 # (topics.yaml), so a restarted registry pod gets its schemas and IDs back - in-memory, a restart lost every schema
 # until the next Argo sync and new pods could not (de)serialize Avro.
 apiVersion: apps/v1
@@ -29,8 +30,6 @@ spec:
               value: platform-kafka-bootstrap.kafka:9092
             - name: APICURIO_KAFKASQL_TOPIC
               value: apicurio.journal.15
-            - name: APICURIO_KAFKASQL_TOPIC_AUTO_CREATE
-              value: "false"
           ports:
             - name: http
               containerPort: 8080
