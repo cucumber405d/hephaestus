@@ -1,0 +1,13 @@
+services:
+  app:
+    image: example/app:latest
+  db:
+    image: postgres
+  ok:
+    image: postgres:17
+  init:
+    image: curlimages/curl:8.11.1
+    command:
+      - >-
+        for i in $$(seq 1 60); do curl -sf http://app/ > /dev/null && break;
+        sleep 2; done; /bin/sh /register.sh

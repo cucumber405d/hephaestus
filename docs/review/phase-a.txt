@@ -1,0 +1,52 @@
+.github/workflows/13-modular-monolith.yml:46: timeouts: job checks has no timeout-minutes
+.github/workflows/15-cdc-debezium.yml:210: timeouts: job publish-connect has no timeout-minutes
+03-containers-ci/scripts/compare-images.sh:42: waits: wait loop goes on without a failure check
+09-events-kafka/compose.yaml:39: images: ghcr.io/kafbat/kafka-ui:latest uses latest
+09-events-kafka/scripts/e2e.sh:58: waits: wait loop goes on without a failure check
+10-outbox-saga/compose.yaml:38: images: ghcr.io/kafbat/kafka-ui:latest uses latest
+11-observability/compose.yaml:39: images: ghcr.io/kafbat/kafka-ui:latest uses latest
+14-contracts-grpc/compose.yaml:49: waits: wait loop goes on without a failure check
+15-cdc-debezium/compose.yaml:49: waits: wait loop goes on without a failure check
+15-cdc-debezium/k8s/app/registry.yaml:73: waits: wait loop goes on without a failure check
+16-cqrs-event-sourcing/compose.yaml:49: waits: wait loop goes on without a failure check
+16-cqrs-event-sourcing/k8s/app/registry.yaml:73: waits: wait loop goes on without a failure check
+17-workflow-orchestration/docs/start.md:65: docpaths: platform/apps/values does not exist
+17-workflow-orchestration/scripts/drills.sh:1: scripts: no set -e/-u (pipefail) near the top
+17-workflow-orchestration/scripts/drills.sh:282: waits: wait loop goes on without a failure check
+17-workflow-orchestration/scripts/e2e.sh:1: scripts: no set -e/-u (pipefail) near the top
+18-fast-startup/docs/start.md:48: docpaths: platform/apps/values does not exist
+18-fast-startup/scripts/bench.sh:1: scripts: no set -e/-u (pipefail) near the top
+18-fast-startup/scripts/bench.sh:62: waits: wait loop goes on without a failure check
+18-fast-startup/scripts/bench.sh:70: waits: wait loop goes on without a failure check
+18-fast-startup/scripts/build-images.sh:1: scripts: no set -e/-u (pipefail) near the top
+18-fast-startup/scripts/build-images.sh:53: waits: wait loop goes on without a failure check
+18-fast-startup/scripts/e2e.sh:1: scripts: no set -e/-u (pipefail) near the top
+18-fast-startup/scripts/gc.sh:1: scripts: no set -e/-u (pipefail) near the top
+18-fast-startup/scripts/jfr.sh:1: scripts: no set -e/-u (pipefail) near the top
+18-fast-startup/scripts/memory-probe.sh:1: scripts: no set -e/-u (pipefail) near the top
+18-fast-startup/scripts/memory-probe.sh:21: waits: wait loop goes on without a failure check
+18-fast-startup/scripts/recorded.sh:1: scripts: no set -e/-u (pipefail) near the top
+18-fast-startup/scripts/recorded.sh:4: waits: wait loop goes on without a failure check
+18-fast-startup/scripts/recorded.sh:24: waits: wait loop goes on without a failure check
+18-fast-startup/scripts/scale-drill.sh:1: scripts: no set -e/-u (pipefail) near the top
+19-service-mesh/scripts/deploy-local.sh:33: waits: wait loop goes on without a failure check
+19-service-mesh/scripts/deploy-local.sh:34: waits: wait loop goes on without a failure check
+19-service-mesh/scripts/drill.sh:1: scripts: no set -e/-u (pipefail) near the top
+19-service-mesh/scripts/e2e.sh:1: scripts: no set -e/-u (pipefail) near the top
+20-progressive-delivery/scripts/drill.sh:1: scripts: no set -e/-u (pipefail) near the top
+20-progressive-delivery/scripts/drill.sh:10: waits: wait loop goes on without a failure check
+20-progressive-delivery/scripts/drill.sh:11: waits: wait loop goes on without a failure check
+20-progressive-delivery/scripts/e2e.sh:1: scripts: no set -e/-u (pipefail) near the top
+20-progressive-delivery/skaffold.yaml:16: images: hephaestus/mesh-inventory has no tag
+20-progressive-delivery/skaffold.yaml:34: images: [ has no tag
+21-supply-chain-secrets/scripts/drill.sh:1: scripts: no set -e/-u (pipefail) near the top
+21-supply-chain-secrets/scripts/e2e.sh:1: scripts: no set -e/-u (pipefail) near the top
+21-supply-chain-secrets/scripts/gate-declarative.sh:1: scripts: no set -e/-u (pipefail) near the top
+_template/README.md:16: docpaths: .github/workflows/NN- does not exist
+_template/README.md:28: docpaths: .github/workflows/NN- does not exist
+docs/adr/0010-module-boundaries-and-events.md:54: docpaths: docs/legacy-to-modular.md does not exist
+docs/adr/0024-default-startup-path.md:12: docpaths: docs/learning-notes.md does not exist
+docs/adr/0026-resilience-mesh-or-code.md:13: docpaths: docs/learning-notes.md does not exist
+docs/textbook/questions.md:33: docpaths: 08-resilience/publish does not exist
+docs/textbook/questions.md:145: docpaths: platform/apps/values- does not exist
+scanned 548 files, 51 findings
