@@ -65,8 +65,9 @@ roleRef:
   name: cdc-connect-secrets
 ---
 # Same settings as connect/ordering-outbox.json (Compose). The table and publication come from Ordering's Flyway
-# migration, so the connector syncs one wave after Ordering is healthy: started earlier it fails before creating
-# the slot, and orders accepted until the slot exists would never be published (snapshot.mode no_data).
+# migration, so the connector syncs one wave after Ordering is healthy (started earlier it fails before creating
+# the slot). snapshot.mode initial: on its first start (no offsets) the connector reads the rows already in the
+# outbox, so orders accepted before the slot existed are published too (no_data lost them; Forge is idempotent).
 apiVersion: kafka.strimzi.io/v1
 kind: KafkaConnector
 metadata:
@@ -94,7 +95,7 @@ spec:
     publication.name: cdc_outbox
     publication.autocreate.mode: disabled
     slot.name: cdc_outbox
-    snapshot.mode: no_data
+    snapshot.mode: initial
     tombstones.on.delete: false
     binary.handling.mode: bytes
     # commits the last processed LSN even when no new outbox event arrives (WAL written only by other tables

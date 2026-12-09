@@ -1,4 +1,6 @@
-# Apicurio Registry for 16 (the platform has none; in-memory: the schemas come from the Job on every sync).
+# Apicurio Registry for 16 (the platform has none). Storage KafkaSQL: a compacted journal topic on the platform Kafka
+# (topics.yaml), so a restarted registry pod gets its schemas and IDs back - in-memory, a restart lost every schema
+# until the next Argo sync and new pods could not (de)serialize Avro.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -20,6 +22,15 @@ spec:
       containers:
         - name: apicurio
           image: apicurio/apicurio-registry:3.3.5
+          env:
+            - name: APICURIO_STORAGE_KIND
+              value: kafkasql
+            - name: APICURIO_KAFKASQL_BOOTSTRAP_SERVERS
+              value: platform-kafka-bootstrap.kafka:9092
+            - name: APICURIO_KAFKASQL_TOPIC
+              value: apicurio.journal.16
+            - name: APICURIO_KAFKASQL_TOPIC_AUTO_CREATE
+              value: "false"
           ports:
             - name: http
               containerPort: 8080
@@ -50,7 +61,7 @@ spec:
       targetPort: http
 ---
 # The pipeline's step: register the schemas with the BACKWARD rule before the services start (wave 1 < wave 2).
-# Argo replaces it on every sync (the registry is in-memory).
+# Argo replaces it on every sync; registering is idempotent (an existing version is skipped).
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -71,7 +82,8 @@ spec:
           args:
             - >-
               for i in $(seq 1 60); do curl -sf http://apicurio:8080/apis/registry/v3/system/info > /dev/null && break;
-              sleep 2; done; /bin/sh /scripts/register-schemas.sh http://apicurio:8080 /avro 1.1.0
+              sleep 2; done; curl -sf http://apicurio:8080/apis/registry/v3/system/info > /dev/null
+              || { echo "registry not up after 120 s" >&2; exit 1; }; /bin/sh /scripts/register-schemas.sh http://apicurio:8080 /avro 1.1.0
           volumeMounts:
             - name: scripts
               mountPath: /scripts

@@ -11,7 +11,7 @@
   "publication.name": "cdc_outbox",
   "publication.autocreate.mode": "disabled",
   "slot.name": "cdc_outbox",
-  "snapshot.mode": "no_data",
+  "snapshot.mode": "initial",
   "tombstones.on.delete": "false",
   "binary.handling.mode": "bytes",
   "heartbeat.interval.ms": "10000",
