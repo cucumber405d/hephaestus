@@ -45,6 +45,7 @@ PostgreSQL Ordering 15432. Коннектор: `curl localhost:18083/connectors/
 platform/bootstrap.sh scaling
 15-cdc-debezium/scripts/deploy-local.sh               # образы отсюда: jib + docker build connect/, kind load
 15-cdc-debezium/scripts/live.sh                       # заказ → Debezium → Forge → READY через cdc.localtest.me
+#   затем рестарт реестра и сервисов и второй заказ (схемы в журнале KafkaSQL); REGISTRY_RESTART=false — без него
 ```
 
 Через Argo CD — профили `scaling` и `full` (флаг `cdcDebezium`), образы `sha-2de88df` из GHCR:

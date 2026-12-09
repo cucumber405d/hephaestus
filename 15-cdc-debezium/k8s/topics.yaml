@@ -55,3 +55,24 @@ spec:
   topicName: cdc.forge.events.DLT
   partitions: 1
   replicas: 1
+---
+# The registry's storage (KafkaSQL journal): one partition, kept forever - Apicurio 3 refuses to start on a
+# compacted journal (compaction would not apply to it) and asks for delete with unlimited retention; before the
+# registry (wave -1 < 0)
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata:
+  name: apicurio-journal-15
+  namespace: kafka
+  labels:
+    strimzi.io/cluster: platform
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  topicName: apicurio.journal.15
+  partitions: 1
+  replicas: 1
+  config:
+    cleanup.policy: delete
+    retention.ms: -1
+    retention.bytes: -1

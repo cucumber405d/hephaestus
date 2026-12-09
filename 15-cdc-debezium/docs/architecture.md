@@ -46,7 +46,7 @@ At-least-once: Connect коммитит offset периодически; уби�
 | CNPG `ordering-db` | `wal_level: logical`, `max_slot_wal_keep_size: 512MB`, managed role `cdc` (REPLICATION) | логическое декодирование, предел для забытого слота |
 | `KafkaConnect cdc-connect` | образ `connect/Dockerfile` (Strimzi Kafka 4.3.1 + Debezium) | рабочий Connect, `use-connector-resources` |
 | `KafkaConnector ordering-outbox` | те же настройки, что `connect/ordering-outbox.json` | коннектор — ресурс в git |
-| Apicurio + Job `schema-init` | `hephaestus-15`, in-memory | реестра в платформе нет |
+| Apicurio + Job `schema-init` | `hephaestus-15`, хранилище KafkaSQL (топик `apicurio.journal.15`) | реестра в платформе нет; рестарт пода схемы не теряет |
 | `KafkaTopic cdc-forge-*` | namespace kafka | не пересекаться с JSON-топиками 13 |
 
 Пароль `cdc` — обычный Secret (учебный кластер); `KubernetesSecretConfigProvider` Strimzi подставляет его в
