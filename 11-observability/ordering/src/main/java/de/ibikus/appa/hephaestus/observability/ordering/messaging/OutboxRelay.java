@@ -20,8 +20,10 @@ import org.springframework.transaction.event.TransactionalEventListener;
  * fails, so the resubmitter calls this listener again. The difference: the send runs as a child of the trace stored
  * in the message, so a message resent minutes later is still in its saga's trace.
  *
- * <p>One sending thread, in publication order: an order's messages reach Kafka in the order they were written, also
- * when a burst is resubmitted after an outage; no database connection is held while Kafka is slow. The current
+ * <p>One sending thread, in publication order: an order's messages reach Kafka in the order they were written while sends
+ * succeed. After an outage the resubmitter resends failed ones every 10 s, so a newer message of the same order
+ * can overtake an older one; the participants' memory (an answered refund, a known step) keeps the outcome right,
+ * not this thread. No database connection is held while Kafka is slow. The current
  * context is handed to that thread too, so with carrying switched off the first send still joins the request's
  * trace (what the externalizer does out of the box) and only a resubmission starts a new one.
  */
