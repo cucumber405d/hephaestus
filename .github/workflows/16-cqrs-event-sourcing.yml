@@ -105,7 +105,7 @@ jobs:
       - name: Manifests render
         run: |
           kubectl kustomize 16-cqrs-event-sourcing/k8s > /tmp/16.yaml
-          for kind in Cluster:2 KafkaTopic:4 Deployment:4 Job:1 HTTPRoute:1 KafkaConnect:0 KafkaConnector:0; do
+          for kind in Cluster:2 KafkaTopic:5 Deployment:4 Job:1 HTTPRoute:1 KafkaConnect:0 KafkaConnector:0; do
             n=$(grep -c "^kind: ${kind%%:*}$" /tmp/16.yaml || true)
             echo "${kind%%:*}: $n"
             [ "$n" -eq "${kind##*:}" ]
