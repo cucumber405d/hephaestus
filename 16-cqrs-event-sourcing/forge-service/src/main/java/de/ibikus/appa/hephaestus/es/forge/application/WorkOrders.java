@@ -36,6 +36,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 public class WorkOrders {
 
     private static final Logger log = LoggerFactory.getLogger(WorkOrders.class);
+    private static final int RECEIPT_ATTEMPTS = 3;
 
     private final WorkOrderRepository workOrders;
     private final MaterialRepository materials;
@@ -63,58 +64,67 @@ public class WorkOrders {
      * Once per customer order: the stream id follows from the order, so a repeated request (Kafka redelivery) finds
      * the stream and appends nothing. {@code quote} is empty for a 1.0.0 request (accepted as in 13); a quote that is
      * unknown, expired or does not match fails the work order at once — checked only when the stream is created.
+     * The request commits first; supplying runs after it, outside the transaction (see supplyOutsideTransaction).
      */
-    @Transactional
     public void request(UUID orderId, String material, int quantity, Optional<QuoteRef> quote) {
         var id = WorkOrderDecider.idFor(orderId);
-        var loaded = workOrders.load(id);
-        var events = new ArrayList<>(WorkOrderDecider.decide(new Request(orderId, material, quantity), loaded.state()));
-        if (events.isEmpty()) {
-            return;
-        }
-        var verdict = quote.map(ref -> quotes.verify(ref, material, quantity)).orElse(Quotes.Verdict.OK);
-        if (verdict != Quotes.Verdict.OK) {
-            var requested = WorkOrderDecider.fold(events);
-            events.addAll(WorkOrderDecider.decide(new Fail(verdict.reason()), requested));
-        }
-        workOrders.save(id, loaded, events, metadata(orderId));
-        if (verdict == Quotes.Verdict.OK) {
-            supply(id);
+        Boolean accepted = transactions.execute(status -> {
+            var loaded = workOrders.load(id);
+            var events =
+                    new ArrayList<>(WorkOrderDecider.decide(new Request(orderId, material, quantity), loaded.state()));
+            if (events.isEmpty()) {
+                return false;
+            }
+            var verdict =
+                    quote.map(ref -> quotes.verify(ref, material, quantity)).orElse(Quotes.Verdict.OK);
+            if (verdict != Quotes.Verdict.OK) {
+                var requested = WorkOrderDecider.fold(events);
+                events.addAll(WorkOrderDecider.decide(new Fail(verdict.reason()), requested));
+            }
+            workOrders.save(id, loaded, events, metadata(orderId));
+            return verdict == Quotes.Verdict.OK;
+        });
+        if (Boolean.TRUE.equals(accepted)) {
+            try {
+                supplyOutsideTransaction(id);
+            } catch (RuntimeException e) {
+                // the request is committed; a failed supply is the retry round's job, not Kafka's redelivery
+                log.warn("supply of {} after its request failed; retried on the next round", id, e);
+            }
         }
     }
 
     /**
-     * Material from the stock, the shortfall from the supplier; both streams (material, work order) in the caller's
-     * transaction. An unreachable supplier leaves the work order waiting for the retry; so does a short delivery
-     * (what came is stock) or none at all — the request must not fail on the supplier's account.
+     * Material from the stock, the shortfall from the supplier. The supplier's HTTP call is not idempotent, so it
+     * runs outside any transaction: inside, a rollback (a concurrent writer, a lost connection) threw away the
+     * StockReceived of goods that had come and the retry ordered them again, and the open transaction held its xid
+     * and delayed every projection. The receipt commits on its own (retried on a conflict: receiving adds, so the
+     * order of concurrent receipts does not matter), then the allocation in a second transaction. An unreachable
+     * supplier, a short delivery (what came is stock) or none at all leave the work order waiting for the retry.
      */
-    void supply(String id) {
+    void supplyOutsideTransaction(String id) {
         var wo = workOrders.load(id);
         if (wo.state().status() != Status.WAITING_FOR_MATERIAL) {
             return;
         }
         var state = wo.state();
         var meta = metadata(state.orderId());
-        var material = materials.load(state.material());
-        if (material.state().onHand() < state.quantity()) {
-            switch (supplier.order(
-                    state.material(), state.quantity() - material.state().onHand())) {
+        var shortfall =
+                state.quantity() - materials.load(state.material()).state().onHand();
+        if (shortfall > 0) {
+            switch (supplier.order(state.material(), shortfall)) {
                 case Delivered delivered -> {
                     if (delivered.quantity() <= 0) {
                         log.warn("supplier delivered nothing for {}; {} waits for the retry", state.material(), id);
                         return;
                     }
-                    material = materials.save(
-                            material,
-                            MaterialDecider.decide(
-                                    new Receive(delivered.quantity(), Source.SUPPLIER), material.state()),
-                            meta);
+                    receive(state.material(), delivered.quantity(), meta);
                 }
                 case PermanentFailure failure -> {
                     var reason = PermanentFailure.NOT_DELIVERABLE.equals(failure.reason())
                             ? "material not deliverable: " + state.material()
                             : "unknown material: " + state.material();
-                    workOrders.save(id, wo, WorkOrderDecider.decide(new Fail(reason), state), meta);
+                    transactions.executeWithoutResult(status -> failIfWaiting(id, reason, meta));
                     return;
                 }
                 case TransientFailure ignored -> {
@@ -122,6 +132,38 @@ public class WorkOrders {
                 }
             }
         }
+        transactions.executeWithoutResult(status -> allocate(id, meta));
+    }
+
+    /** The delivered goods into the material's stream, each attempt in its own transaction. */
+    private void receive(String code, int quantity, Map<String, String> meta) {
+        for (int attempt = 1; ; attempt++) {
+            try {
+                transactions.executeWithoutResult(status -> {
+                    var material = materials.load(code);
+                    materials.save(
+                            material,
+                            MaterialDecider.decide(new Receive(quantity, Source.SUPPLIER), material.state()),
+                            meta);
+                });
+                return;
+            } catch (ConcurrencyConflict e) {
+                if (attempt == RECEIPT_ATTEMPTS) {
+                    log.error("{} pieces of {} delivered but not recorded after {} attempts", quantity, code, attempt);
+                    throw e;
+                }
+            }
+        }
+    }
+
+    /** Take the material and allocate it, if the work order still waits and the stock suffices. */
+    private void allocate(String id, Map<String, String> meta) {
+        var wo = workOrders.load(id);
+        if (wo.state().status() != Status.WAITING_FOR_MATERIAL) {
+            return;
+        }
+        var state = wo.state();
+        var material = materials.load(state.material());
         if (material.state().onHand() < state.quantity()) {
             log.warn(
                     "short delivery of {}: {} on hand, {} needed; {} waits for the retry",
@@ -135,11 +177,18 @@ public class WorkOrders {
         workOrders.save(id, wo, WorkOrderDecider.decide(new Allocate(), state), meta);
     }
 
-    /** One transaction per waiting work order (from the board): one slow supplier answer does not hold the others. */
+    private void failIfWaiting(String id, String reason, Map<String, String> meta) {
+        var wo = workOrders.load(id);
+        if (wo.state().status() == Status.WAITING_FOR_MATERIAL) {
+            workOrders.save(id, wo, WorkOrderDecider.decide(new Fail(reason), wo.state()), meta);
+        }
+    }
+
+    /** Each waiting work order on its own (from the board): one slow supplier answer does not hold the others. */
     public void retryWaitingForMaterial() {
         for (var id : board.waitingForMaterial()) {
             try {
-                transactions.executeWithoutResult(status -> supply(id));
+                supplyOutsideTransaction(id);
             } catch (ConcurrencyConflict e) {
                 log.info("supply of {} raced another writer; retried on the next round", id);
             } catch (RuntimeException e) {
