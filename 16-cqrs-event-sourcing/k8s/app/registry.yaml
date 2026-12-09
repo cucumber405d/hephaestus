@@ -1,4 +1,4 @@
-# Apicurio Registry for 16 (the platform has none). Storage KafkaSQL: a compacted journal topic on the platform Kafka
+# Apicurio Registry for 16 (the platform has none). Storage KafkaSQL: a journal topic on the platform Kafka kept forever
 # (topics.yaml), so a restarted registry pod gets its schemas and IDs back - in-memory, a restart lost every schema
 # until the next Argo sync and new pods could not (de)serialize Avro.
 apiVersion: apps/v1
