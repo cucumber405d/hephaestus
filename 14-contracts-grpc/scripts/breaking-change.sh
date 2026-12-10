@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Proves that every kind of contract break is caught, and by which step. Each scenario applies its patch
 # (scripts/scenarios/<n>-*.patch) to a throwaway copy of the repository root files and this subproject, gives the
-# changed contract its own version (1.2.0-scenario) and runs the one check that must catch it.
+# changed contract its own version (1.3.0-scenario) and runs the one check that must catch it.
 #
 #   breaking-change.sh baseline      all checks on the unchanged copy: must pass
 #   breaking-change.sh 1..5          one scenario: exit 0 only when its check failed for the expected reason
@@ -32,8 +32,8 @@ copy() {
 # The changed contract is a new version; the provider is rebuilt against it, the pact stays the consumer's.
 bump() {
     local dir="$1"
-    sed -i '0,/<version>1.1.0<\/version>/s//<version>1.2.0-scenario<\/version>/' "$dir/contracts/pom.xml"
-    sed -i 's|<contracts.version>1.1.0</contracts.version>|<contracts.version>1.2.0-scenario</contracts.version>|' \
+    sed -i '0,/<version>1.2.0<\/version>/s//<version>1.3.0-scenario<\/version>/' "$dir/contracts/pom.xml"
+    sed -i 's|<contracts.version>1.2.0</contracts.version>|<contracts.version>1.3.0-scenario</contracts.version>|' \
         "$dir/forge-service/pom.xml"
 }
 

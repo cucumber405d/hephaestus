@@ -7,7 +7,7 @@ import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
 
 /**
- * The outbox relay: after the order's transaction commits, sends the Avro {@code WorkOrderRequest} (1.1.0, with the
+ * The outbox relay: after the order's transaction commits, sends the Avro {@code WorkOrderRequest} (1.2.0, with the
  * quote) to forge.requests, key = customer order, and waits for the broker's ack; until then the publication stays
  * incomplete and is republished on restart.
  */
@@ -28,6 +28,7 @@ class RequestRelay {
                 .setQuantity(event.quantity())
                 .setQuoteId(event.quoteId())
                 .setPriceCents(event.priceCents())
+                .setAcceptedAt(event.acceptedAt())
                 .build();
         kafka.send("forge.requests", event.orderId().toString(), request).get(10, TimeUnit.SECONDS);
     }

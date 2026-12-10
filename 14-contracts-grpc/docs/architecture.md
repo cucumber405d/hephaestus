@@ -14,7 +14,7 @@ sequenceDiagram
     F-->>O: quote_id, 6000, 3 дня, expires_at
     Note over O: заказ ACCEPTED с ценой и сроком,<br/>событие в outbox — одна транзакция
     O->>R: схема forge.requests-value (поиск, не регистрация)
-    O->>K: WorkOrderRequest 1.1.0 (Avro, quoteId, priceCents)
+    O->>K: WorkOrderRequest 1.2.0 (Avro, quoteId, priceCents, acceptedAt)
     K->>F: WorkOrderRequest
     Note over F: котировка есть, не истекла, цена та же → наряд
     F->>K: ForgeEvent WORK_ORDER_COMPLETED / FAILED (Avro)
@@ -26,7 +26,7 @@ sequenceDiagram
 
 ## Где живут контракты
 
-`contracts/` — Maven-модуль со своей версией (1.1.0). Из `.proto` и `.avsc` генерируется Java; оба сервиса
+`contracts/` — Maven-модуль со своей версией (1.2.0). Из `.proto` и `.avsc` генерируется Java; оба сервиса
 зависят от **зафиксированной** версии (`contracts.version` в своём POM), а не от последней в сборке. Ручных копий
 типов сообщений в сервисах нет. Внутри подпроекта общий модуль допустим: правило «нет общих библиотек» действует
 между подпроектами.
@@ -42,7 +42,8 @@ sequenceDiagram
 ## Версии и порядок выкатки
 
 - **1.0.0** — запрос без котировки (Ordering ещё не знает про цену). **1.1.0** — `quoteId`, `priceCents`,
-  опциональные с `default: null`.
+  опциональные с `default: null`. **1.2.0** — `acceptedAt` (`timestamp-millis`, `default: null`): когда Ordering
+  принял заказ; Forge проверяет срок котировки по нему, а не по времени доставки (глобальное ревью, пункт 7).
 - Правило `BACKWARD`: новая схема читает данные старой. Значит, первым обновляется **потребитель** топика:
   forge-service на 1.1.0 читает и сообщения 1.0.0 (`WorkOrderIntakeIT.v1RequestWithoutQuoteIsAccepted`) — запрос
   без котировки принимается, как в 13. Затем Ordering начинает слать 1.1.0.

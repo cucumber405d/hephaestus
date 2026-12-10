@@ -12,7 +12,7 @@
 
     <artifactId>cdc-debezium-contracts</artifactId>
     <!-- A released contract has its own version; services pin it (contracts.version in their POMs) -->
-    <version>1.1.0</version>
+    <version>1.2.0</version>
     <name>Hephaestus :: 15-cdc-debezium :: contracts</name>
     <description>The single source of the contracts: quote.proto (gRPC), Avro event schemas, AsyncAPI</description>
 

@@ -7,6 +7,7 @@ import de.ibikus.appa.hephaestus.contracts.api.forge.v1.QuoteReply;
 import de.ibikus.appa.hephaestus.contracts.events.WorkOrderRequest;
 import java.io.ByteArrayOutputStream;
 import java.nio.file.Path;
+import java.time.Instant;
 import org.apache.avro.Schema;
 import org.apache.avro.generic.GenericData;
 import org.apache.avro.generic.GenericDatumWriter;
@@ -42,6 +43,7 @@ class ContractsRoundTripTest {
         assertThat(read.getQuantity()).isEqualTo(5);
         assertThat(read.getQuoteId()).isNull();
         assertThat(read.getPriceCents()).isNull();
+        assertThat(read.getAcceptedAt()).isNull();
     }
 
     @Test
@@ -58,5 +60,22 @@ class ContractsRoundTripTest {
         assertThat(read.getPriceCents()).isEqualTo(6000);
         assertThat(read.getLeadTimeDays()).isEqualTo(3);
         assertThat(read).isEqualTo(reply);
+    }
+
+    @Test
+    void requestCarriesTheAcceptanceTimeInMilliseconds() throws Exception {
+        var acceptedAt = Instant.parse("2026-12-10T06:00:00.123Z");
+        var request = WorkOrderRequest.newBuilder()
+                .setOrderId(ORDER)
+                .setMaterial("IRON-01")
+                .setQuantity(5)
+                .setQuoteId("q-1")
+                .setPriceCents(6000L)
+                .setAcceptedAt(acceptedAt)
+                .build();
+
+        var read = WorkOrderRequest.fromByteBuffer(request.toByteBuffer());
+
+        assertThat(read.getAcceptedAt()).isEqualTo(acceptedAt);
     }
 }

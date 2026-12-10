@@ -60,7 +60,11 @@ public class Quotes {
         return quote;
     }
 
-    /** The quote must exist, be for this material, quantity and price, and not be expired. */
+    /**
+     * The quote must exist, be for this material, quantity and price, and not have expired when Ordering accepted
+     * the order (contract 1.2.0; without the time: now). A late delivery (relay restarted, Connect down) does not fail
+     * an order accepted in time; a time ahead of Forge's clock counts as now, so it never extends a quote.
+     */
     public Verdict verify(QuoteRef ref, String material, int quantity) {
         var quote = store.find(ref.quoteId()).orElse(null);
         if (quote == null) {
@@ -71,7 +75,10 @@ public class Quotes {
                 || quote.priceCents() != ref.priceCents()) {
             return Verdict.MISMATCH;
         }
-        if (clock.instant().isAfter(quote.expiresAt())) {
+        var now = clock.instant();
+        var acceptedAt = ref.acceptedAt();
+        var at = acceptedAt == null || acceptedAt.isAfter(now) ? now : acceptedAt;
+        if (at.isAfter(quote.expiresAt())) {
             return Verdict.EXPIRED;
         }
         return Verdict.OK;

@@ -12,6 +12,7 @@ import org.springframework.stereotype.Component;
  * New work orders from Ordering ({@code WorkOrderRequest} on forge.requests, Avro through Apicurio). Kafka delivers
  * at least once; the store creates one work order per customer order, so a redelivery changes nothing. A request
  * without a quote was written by a 1.0.0 producer: accepted as before (BACKWARD, the consumer is upgraded first).
+ * Since 1.2.0 the request carries when Ordering accepted the order; the quote is checked against that moment.
  */
 @Component
 class WorkOrderIntake {
@@ -27,7 +28,9 @@ class WorkOrderIntake {
         var quote = request.getQuoteId() == null
                 ? Optional.<QuoteRef>empty()
                 : Optional.of(new QuoteRef(
-                        request.getQuoteId(), request.getPriceCents() == null ? -1 : request.getPriceCents()));
+                        request.getQuoteId(),
+                        request.getPriceCents() == null ? -1 : request.getPriceCents(),
+                        request.getAcceptedAt()));
         // a malformed id is an IllegalArgumentException: not retried, parked on the DLT (KafkaErrorHandling)
         workOrders.request(UUID.fromString(request.getOrderId()), request.getMaterial(), request.getQuantity(), quote);
     }
