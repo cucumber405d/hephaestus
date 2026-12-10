@@ -26,6 +26,12 @@ Ordering может принять заказ, только если Inventory �
 вызывающего больше таймаута вызываемого, сумма по цепочке меньше таймаута клиента/Gateway. e2e проверяет: при
 остановленном Inventory Ordering отвечает 503 быстрее 5 s.
 
+Gateway — тоже клиент. Глобальное ревью (пункт 11) нашло: у прокси-клиента Spring Cloud Gateway Server Web MVC
+таймаутов не было вовсе — тест с зависшим бэкендом ждал все 15 s и получил 200. Теперь `spring.http.clients`:
+connect 1 s, read 5 s (`GATEWAY_CONNECT_TIMEOUT`, `GATEWAY_READ_TIMEOUT`) — больше худшего случая Ordering (2 s
+на Inventory плюс своя работа), по правилу выше. Общие настройки Spring Boot подхватывает и клиент Gateway;
+тест `GatewayRoutingIT.aHangingBackendIsCutOffByTheReadTimeout` это фиксирует, а не документация.
+
 ## Перевод ошибок соседа
 
 Чужие коды наружу не пробрасываются: `409` Inventory → наш `409 insufficient-stock` (SKU из Problem Details

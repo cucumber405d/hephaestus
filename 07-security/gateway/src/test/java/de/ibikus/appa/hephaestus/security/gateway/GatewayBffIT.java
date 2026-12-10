@@ -8,6 +8,7 @@ import java.net.URLEncoder;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.time.Duration;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.Map;
@@ -36,6 +37,8 @@ class GatewayBffIT {
     static void backendsAndKeycloak(DynamicPropertyRegistry registry) {
         registry.add("ORDERING_URL", ORDERING::url);
         registry.add("INVENTORY_URL", INVENTORY::url);
+        // Short in the test so a hang is cut off quickly; the default in application.yaml is 5 s
+        registry.add("GATEWAY_READ_TIMEOUT", () -> "1s");
         registry.add("OAUTH2_ISSUER", KEYCLOAK::issuer);
         registry.add("OAUTH2_AUTHORIZATION_URI", () -> KEYCLOAK.url() + "/auth");
         registry.add("OAUTH2_TOKEN_URI", () -> KEYCLOAK.url() + "/token");
@@ -265,5 +268,17 @@ class GatewayBffIT {
 
     private URI uri(String path) {
         return URI.create("http://localhost:" + port + path);
+    }
+
+    /** Without a read timeout the gateway's thread waits as long as the backend hangs (global review, item 11). */
+    @Test
+    void aHangingBackendIsCutOffByTheReadTimeout() {
+        var browser = login("alice-sub", "alice");
+        var started = System.nanoTime();
+
+        var response = browser.get(uri("/api/orders/slow/1"));
+
+        assertThat(response.statusCode()).isGreaterThanOrEqualTo(500);
+        assertThat(Duration.ofNanos(System.nanoTime() - started)).isLessThan(StubBackend.HANG.dividedBy(3));
     }
 }
