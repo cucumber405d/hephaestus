@@ -6,6 +6,8 @@ import de.ibikus.appa.hephaestus.cdc.ordering.ordering.OrderRequest;
 import de.ibikus.appa.hephaestus.cdc.ordering.ordering.Orders;
 import de.ibikus.appa.hephaestus.cdc.ordering.ordering.internal.QuoteClient.Quoted;
 import de.ibikus.appa.hephaestus.cdc.ordering.ordering.internal.QuoteClient.Refused;
+import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.util.UUID;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
@@ -60,9 +62,14 @@ class OrderService implements Orders {
                 transactions.executeWithoutResult(status -> insert(id, request, "REJECTED", refused.reason(), null));
             case Quoted quoted ->
                 transactions.executeWithoutResult(status -> {
-                    insert(id, request, "ACCEPTED", null, quoted);
+                    var acceptedAt = insert(id, request, "ACCEPTED", null, quoted);
                     events.publishEvent(new WorkOrderRequestedEvent(
-                            id, request.material(), request.quantityOrOne(), quoted.quoteId(), quoted.priceCents()));
+                            id,
+                            request.material(),
+                            request.quantityOrOne(),
+                            quoted.quoteId(),
+                            quoted.priceCents(),
+                            acceptedAt));
                 });
         }
         return id;
@@ -92,12 +99,14 @@ class OrderService implements Orders {
                         where id = ? and status = 'ACCEPTED'""").params(reason, id).update();
     }
 
-    private void insert(UUID id, OrderRequest request, String status, String reason, Quoted quote) {
-        jdbc.sql("""
+    /** Returns created_at: the moment the order was accepted, which the work order request carries to Forge. */
+    private Instant insert(UUID id, OrderRequest request, String status, String reason, Quoted quote) {
+        return jdbc.sql("""
                         insert into ordering.customer_order
                             (id, customer_id, sku, custom, material, quantity, status, reason,
                              quote_id, price_cents, lead_time_days, created_at)
-                        values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, clock_timestamp())""")
+                        values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, clock_timestamp())
+                        returning created_at""")
                 .params(
                         id,
                         request.customerId(),
@@ -110,6 +119,8 @@ class OrderService implements Orders {
                         quote == null ? null : quote.quoteId(),
                         quote == null ? null : quote.priceCents(),
                         quote == null ? null : quote.leadTimeDays())
-                .update();
+                .query(OffsetDateTime.class)
+                .single()
+                .toInstant();
     }
 }

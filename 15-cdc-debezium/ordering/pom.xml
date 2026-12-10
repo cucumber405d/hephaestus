@@ -18,7 +18,7 @@
         <service.name>ordering</service.name>
         <main.class>de.ibikus.appa.hephaestus.cdc.ordering.OrderingApplication</main.class>
         <!-- The released contract this service is built against (consumer of the quote and of cdc.forge.events) -->
-        <contracts.version>1.1.0</contracts.version>
+        <contracts.version>1.2.0</contracts.version>
     </properties>
 
     <dependencies>

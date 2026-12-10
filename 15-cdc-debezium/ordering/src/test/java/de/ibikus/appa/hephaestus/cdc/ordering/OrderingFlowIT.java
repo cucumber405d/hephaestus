@@ -72,6 +72,7 @@ class OrderingFlowIT {
             assertThat(request.getQuantity()).isEqualTo(5);
             assertThat(request.getQuoteId()).isNotBlank();
             assertThat(request.getPriceCents()).isEqualTo(6000L);
+            assertThat(request.getAcceptedAt()).isNotNull();
         });
     }
 

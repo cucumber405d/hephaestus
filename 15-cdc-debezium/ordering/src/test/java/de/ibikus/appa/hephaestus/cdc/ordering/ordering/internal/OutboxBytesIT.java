@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import de.ibikus.appa.hephaestus.cdc.ordering.Containers;
 import de.ibikus.appa.hephaestus.cdc.ordering.KafkaProbe;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
@@ -34,7 +35,8 @@ class OutboxBytesIT {
 
     @Test
     void outboxBytesEqualRelayBytes() throws Exception {
-        var event = new WorkOrderRequestedEvent(UUID.randomUUID(), "IRON-01", 5, "q-1", 6000);
+        var event = new WorkOrderRequestedEvent(
+                UUID.randomUUID(), "IRON-01", 5, "q-1", 6000, Instant.parse("2026-12-10T06:00:00.123Z"));
         var key = event.orderId().toString();
 
         kafka.send(WorkOrderRequests.TOPIC, key, WorkOrderRequests.toAvro(event))

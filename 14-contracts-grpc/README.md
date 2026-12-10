@@ -10,7 +10,7 @@
 | `forge.requests`, `forge.events` | Avro, [`*.avsc`](contracts/src/main/avro) в Apicurio Registry | правило `BACKWARD` в реестре |
 | Описание топиков | [AsyncAPI 3](contracts/asyncapi.yaml), ссылки на те же `.avsc` | AsyncAPI CLI |
 
-Модули: `contracts/` (единственный источник контрактов, своя версия 1.1.0, рядом замороженная
+Модули: `contracts/` (единственный источник контрактов, своя версия 1.2.0, рядом замороженная
 [`released/1.0.0`](contracts/released/README.md)), `ordering/`, `forge-service/`, `supplier-stub/`.
 
 Новое в домене: перед приёмом заказа на изделие на заказ Ordering спрашивает у Forge **обязывающую** котировку —

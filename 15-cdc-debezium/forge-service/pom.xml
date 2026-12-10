@@ -18,7 +18,7 @@
         <service.name>forge-service</service.name>
         <main.class>de.ibikus.appa.hephaestus.cdc.forge.ForgeServiceApplication</main.class>
         <!-- The released contract this service is built against (consumer of cdc.forge.requests, provider of the quote) -->
-        <contracts.version>1.1.0</contracts.version>
+        <contracts.version>1.2.0</contracts.version>
     </properties>
 
     <dependencies>

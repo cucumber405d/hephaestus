@@ -25,7 +25,7 @@ public final class SchemaRegistry {
     /** The released version, then this build's (contracts.version from Maven); producers write with the latter. */
     public static final String RELEASED = "1.0.0";
 
-    public static final String CURRENT = System.getProperty("contracts.version", "1.1.0");
+    public static final String CURRENT = System.getProperty("contracts.version", "1.2.0");
 
     public static void registerContracts(String baseUrl) {
         var versions = new String[][] {{"released/1.0.0/avro", RELEASED}, {"src/main/avro", CURRENT}};

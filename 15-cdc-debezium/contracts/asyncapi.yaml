@@ -3,7 +3,7 @@
 asyncapi: 3.0.0
 info:
   title: Hephaestus Workshop — Ordering and Forge
-  version: 1.1.0
+  version: 1.2.0
   description: Custom work orders from Ordering to Forge and their outcomes back. Key = customer order id.
 servers:
   local:
@@ -14,7 +14,7 @@ defaultContentType: application/vnd.apache.avro+binary
 channels:
   forgeRequests:
     address: cdc.forge.requests
-    description: Ordering asks Forge for a custom piece, with the binding quote (since 1.1.0).
+    description: Ordering asks Forge for a custom piece, with the binding quote (since 1.1.0) and the acceptance time (since 1.2.0).
     messages:
       workOrderRequest:
         $ref: '#/components/messages/WorkOrderRequest'

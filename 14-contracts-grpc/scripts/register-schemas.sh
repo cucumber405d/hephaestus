@@ -1,7 +1,7 @@
 #!/bin/sh
 # Registers the Avro schemas in Apicurio Registry (v3 REST API) with the BACKWARD compatibility rule.
 # Services never auto-register: the pipeline (here, compose's schema-init) owns the schemas.
-# Usage: register-schemas.sh <registry-url> <avro-dir> <version>   e.g. http://apicurio:8080 /avro 1.1.0
+# Usage: register-schemas.sh <registry-url> <avro-dir> <version>   e.g. http://apicurio:8080 /avro 1.2.0
 # <version> is the contract version (contracts/pom.xml): producers write with exactly that registered version.
 # POSIX sh on purpose: it runs in the curl image, which has no bash and no jq.
 set -eu

@@ -7,5 +7,5 @@
      {"name": "quantity", "type": "int"},
 +    {"name": "priority", "type": "int", "doc": "New and required: no default"},
      {"name": "quoteId", "type": ["null", "string"], "default": null, "doc": "Since 1.1.0; absent from 1.0.0 producers"},
-     {"name": "priceCents", "type": ["null", "long"], "default": null, "doc": "Since 1.1.0; the quoted price Forge checks"}
-   ]
+     {"name": "priceCents", "type": ["null", "long"], "default": null, "doc": "Since 1.1.0; the quoted price Forge checks"},
+     {"name": "acceptedAt", "type": ["null", {"type": "long", "logicalType": "timestamp-millis"}], "default": null, "doc": "Since 1.2.0; when Ordering accepted the order: Forge checks the quote's expiry against it, not against the delivery time"}

@@ -13,9 +13,13 @@ import de.ibikus.appa.hephaestus.contracts.ordering.ordering.OrderRequest;
 import de.ibikus.appa.hephaestus.contracts.ordering.ordering.Orders;
 import de.ibikus.appa.hephaestus.contracts.ordering.ordering.internal.QuoteClient.Quoted;
 import de.ibikus.appa.hephaestus.contracts.ordering.ordering.internal.QuoteClient.Refused;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.modulith.test.ApplicationModuleTest;
 import org.springframework.modulith.test.PublishedEvents;
 import org.springframework.modulith.test.Scenario;
@@ -28,6 +32,9 @@ class OrderServiceTest {
 
     @Autowired
     Orders orders;
+
+    @Autowired
+    JdbcClient jdbc;
 
     @MockitoBean
     QuoteClient quotes;
@@ -48,6 +55,8 @@ class OrderServiceTest {
                     assertThat(order.status()).isEqualTo("ACCEPTED");
                     assertThat(order.priceCents()).isEqualTo(6000);
                     assertThat(order.leadTimeDays()).isEqualTo(3);
+                    // Forge checks the quote against this moment, not the delivery's (global review, item 7)
+                    assertThat(event.acceptedAt()).isEqualTo(createdAt(event.orderId()));
                 });
     }
 
@@ -89,5 +98,13 @@ class OrderServiceTest {
 
         assertThat(orders.get(id).status()).isEqualTo("READY");
         verify(quotes, never()).quote(anyString(), anyInt());
+    }
+
+    private Instant createdAt(UUID id) {
+        return jdbc.sql("select created_at from ordering.customer_order where id = ?")
+                .param(id)
+                .query(OffsetDateTime.class)
+                .single()
+                .toInstant();
     }
 }

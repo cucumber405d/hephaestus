@@ -31,7 +31,7 @@
                  .isCloseTo(Instant.now().plus(15, ChronoUnit.MINUTES), within(1, ChronoUnit.MINUTES));
 --- a/contracts/src/test/java/de/ibikus/appa/hephaestus/contracts/ContractsRoundTripTest.java
 +++ b/contracts/src/test/java/de/ibikus/appa/hephaestus/contracts/ContractsRoundTripTest.java
-@@ -49,14 +49,12 @@
+@@ -51,14 +51,12 @@
          var reply = QuoteReply.newBuilder()
                  .setQuoteId("q-1")
                  .setPriceCents(6000)
@@ -45,4 +45,4 @@
 -        assertThat(read.getLeadTimeDays()).isEqualTo(3);
          assertThat(read).isEqualTo(reply);
      }
- }
+ 

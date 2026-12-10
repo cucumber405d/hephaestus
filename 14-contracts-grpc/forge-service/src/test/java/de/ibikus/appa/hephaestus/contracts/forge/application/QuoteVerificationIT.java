@@ -141,4 +141,45 @@ class QuoteVerificationIT {
                 .query(Integer.class)
                 .single();
     }
+
+    // Delivery may be late (relay restarted, Connect down): the quote counts at acceptance (global review, item 7)
+
+    @Test
+    void lateDeliveryOfAnOrderAcceptedInTimeCreatesWorkOrder() {
+        var quote = quotes.quote("IRON-01", 1);
+        var acceptedAt = clock.instant().plus(Duration.ofMinutes(1));
+        clock.advance(Duration.ofMinutes(16));
+        var orderId = UUID.randomUUID();
+
+        workOrders.request(
+                orderId, "IRON-01", 1, Optional.of(new QuoteRef(quote.id(), quote.priceCents(), acceptedAt)));
+
+        assertThat(status(orderId)).isEqualTo("PLANNED");
+    }
+
+    @Test
+    void orderAcceptedAfterExpiryFailsWorkOrder() {
+        var quote = quotes.quote("IRON-01", 1);
+        var acceptedAt = clock.instant().plus(Duration.ofMinutes(16));
+        clock.advance(Duration.ofMinutes(17));
+        var orderId = UUID.randomUUID();
+
+        workOrders.request(
+                orderId, "IRON-01", 1, Optional.of(new QuoteRef(quote.id(), quote.priceCents(), acceptedAt)));
+
+        assertThat(reason(orderId)).isEqualTo("quote expired");
+    }
+
+    @Test
+    void anAcceptanceTimeInTheFutureDoesNotExtendTheQuote() {
+        var quote = quotes.quote("IRON-01", 1);
+        clock.advance(Duration.ofMinutes(16));
+        var orderId = UUID.randomUUID();
+        var aheadOfForge = clock.instant().plus(Duration.ofHours(1));
+
+        workOrders.request(
+                orderId, "IRON-01", 1, Optional.of(new QuoteRef(quote.id(), quote.priceCents(), aheadOfForge)));
+
+        assertThat(reason(orderId)).isEqualTo("quote expired");
+    }
 }
