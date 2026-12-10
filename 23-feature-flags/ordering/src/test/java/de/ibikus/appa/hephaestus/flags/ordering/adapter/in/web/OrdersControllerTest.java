@@ -39,7 +39,8 @@ class OrdersControllerTest {
 
         @Bean
         OrderService orderService(FakeInventory inventory) {
-            return new OrderService(inventory, new InMemoryOrderRepository(), new FakeFeatureFlags(), Clock.systemUTC());
+            return new OrderService(
+                    inventory, new InMemoryOrderRepository(), new FakeFeatureFlags(), Clock.systemUTC());
         }
     }
 

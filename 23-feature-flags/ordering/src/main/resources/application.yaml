@@ -39,3 +39,8 @@ logging:
   structured:
     format:
       console: ecs
+
+# Feature flags from flagd (23): in-process syncs the flag set and evaluates locally, rpc asks flagd per evaluation
+flags:
+  provider: ${FLAGS_PROVIDER:in-process}
+  host: ${FLAGS_HOST:localhost}

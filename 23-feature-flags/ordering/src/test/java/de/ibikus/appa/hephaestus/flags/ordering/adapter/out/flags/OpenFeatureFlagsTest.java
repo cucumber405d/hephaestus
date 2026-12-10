@@ -85,7 +85,10 @@ class OpenFeatureFlagsTest {
     void typeMismatchFallsBackToDefault() {
         var flags = flags(new InMemoryProvider(Map.of(
                 "max-order-lines",
-                Flag.<String>builder().variant("fifty", "fifty").defaultVariant("fifty").build())));
+                Flag.<String>builder()
+                        .variant("fifty", "fifty")
+                        .defaultVariant("fifty")
+                        .build())));
 
         assertThat(flags.maxOrderLines(WHOLESALE)).isEqualTo(20);
     }
@@ -128,7 +131,10 @@ class OpenFeatureFlagsTest {
     }
 
     private static Flag<Integer> number(int lines) {
-        return Flag.<Integer>builder().variant("lines", lines).defaultVariant("lines").build();
+        return Flag.<Integer>builder()
+                .variant("lines", lines)
+                .defaultVariant("lines")
+                .build();
     }
 
     /** A provider whose start fails, like flagd that cannot be reached: it never becomes ready. */

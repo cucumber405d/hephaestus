@@ -131,7 +131,10 @@ class OrdersControllerFlagsTest {
     }
 
     private MvcTestResult post(String body, String customer, String segment) {
-        var request = mvc.post().uri("/api/orders").contentType(MediaType.APPLICATION_JSON).content(body);
+        var request = mvc.post()
+                .uri("/api/orders")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body);
         if (customer != null) {
             request = request.header("X-Customer-Id", customer);
         }

@@ -8,7 +8,8 @@ import java.util.UUID;
 /** A placed order with the Inventory reservation that holds its stock. */
 public record Order(UUID id, OrderStatus status, List<OrderLine> lines, UUID reservationId, Instant createdAt) {
 
-    public static final int MAX_LINES = 20;
+    /** Hard cap; the flag max-order-lines decides the limit per customer within it. */
+    public static final int MAX_LINES = 50;
 
     public Order {
         Objects.requireNonNull(id, "id");

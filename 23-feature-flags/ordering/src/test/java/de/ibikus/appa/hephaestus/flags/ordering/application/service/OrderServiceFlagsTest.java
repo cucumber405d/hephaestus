@@ -48,10 +48,15 @@ class OrderServiceFlagsTest {
         inventory.stock("HAMMER-01", 5);
         inventory.stock("ANVIL-01", 0);
 
-        assertThatThrownBy(() -> place(alice, List.of(
-                        new OrderLine("TONGS-01", 1), new OrderLine("HAMMER-01", 2), new OrderLine("ANVIL-01", 1))))
-                .isInstanceOfSatisfying(StockShortageException.class, e -> assertThat(e.skus())
-                        .containsExactly("ANVIL-01", "TONGS-01"));
+        assertThatThrownBy(() -> place(
+                        alice,
+                        List.of(
+                                new OrderLine("TONGS-01", 1),
+                                new OrderLine("HAMMER-01", 2),
+                                new OrderLine("ANVIL-01", 1))))
+                .isInstanceOfSatisfying(
+                        StockShortageException.class,
+                        e -> assertThat(e.skus()).containsExactly("ANVIL-01", "TONGS-01"));
         assertThat(inventory.reservations()).isEmpty();
     }
 

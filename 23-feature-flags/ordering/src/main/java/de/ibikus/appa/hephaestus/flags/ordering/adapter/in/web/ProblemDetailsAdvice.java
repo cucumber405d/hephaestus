@@ -1,9 +1,11 @@
 package de.ibikus.appa.hephaestus.flags.ordering.adapter.in.web;
 
 import de.ibikus.appa.hephaestus.flags.ordering.domain.InsufficientStockException;
+import de.ibikus.appa.hephaestus.flags.ordering.domain.IntakePausedException;
 import de.ibikus.appa.hephaestus.flags.ordering.domain.InvalidValueException;
 import de.ibikus.appa.hephaestus.flags.ordering.domain.InventoryUnavailableException;
 import de.ibikus.appa.hephaestus.flags.ordering.domain.OrderNotFoundException;
+import de.ibikus.appa.hephaestus.flags.ordering.domain.StockShortageException;
 import de.ibikus.appa.hephaestus.flags.ordering.domain.UnknownItemException;
 import java.net.URI;
 import org.slf4j.Logger;
@@ -32,6 +34,21 @@ class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
         var problem = problem(HttpStatus.CONFLICT, "insufficient-stock", "Insufficient stock", ex.getMessage());
         problem.setProperty("sku", ex.sku());
         return problem;
+    }
+
+    @ExceptionHandler(StockShortageException.class)
+    ProblemDetail stockShortage(StockShortageException ex) {
+        var problem = problem(HttpStatus.CONFLICT, "insufficient-stock", "Insufficient stock", ex.getMessage());
+        problem.setProperty("skus", ex.skus());
+        return problem;
+    }
+
+    /** The ops switch closed intake: the service is fine, it just takes no orders now; reads keep working. */
+    @ExceptionHandler(IntakePausedException.class)
+    ResponseEntity<ProblemDetail> intakePaused(IntakePausedException ex) {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .header(HttpHeaders.RETRY_AFTER, RETRY_AFTER_SECONDS)
+                .body(problem(HttpStatus.SERVICE_UNAVAILABLE, "intake-paused", "Order intake paused", ex.getMessage()));
     }
 
     @ExceptionHandler(UnknownItemException.class)

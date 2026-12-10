@@ -24,8 +24,11 @@ class OrderServiceTest {
 
     private final FakeInventory inventory = new FakeInventory();
     private final InMemoryOrderRepository orders = new InMemoryOrderRepository();
-    private final OrderService service =
-            new OrderService(inventory, orders, new FakeFeatureFlags(), Clock.fixed(Instant.parse("2026-11-17T10:00:00Z"), ZoneOffset.UTC));
+    private final OrderService service = new OrderService(
+            inventory,
+            orders,
+            new FakeFeatureFlags(),
+            Clock.fixed(Instant.parse("2026-11-17T10:00:00Z"), ZoneOffset.UTC));
 
     @Test
     void placedOrderIsConfirmedWithItsReservation() {

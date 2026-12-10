@@ -35,6 +35,12 @@
 
     <dependencyManagement>
         <dependencies>
+            <!-- The flagd provider brings 2.41.0 (through gson) and 2.50.0 (through gRPC 1.84.1): one version, as in 14-16 -->
+            <dependency>
+                <groupId>com.google.errorprone</groupId>
+                <artifactId>error_prone_annotations</artifactId>
+                <version>2.50.0</version>
+            </dependency>
             <dependency>
                 <groupId>org.springframework.cloud</groupId>
                 <artifactId>spring-cloud-dependencies</artifactId>
