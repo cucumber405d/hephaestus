@@ -51,10 +51,14 @@ k() { kubectl -n "$NAMESPACE" "$@"; }
 kafka() { MSYS_NO_PATHCONV=1 kubectl -n kafka exec "$BROKER" -c kafka -- "$@"; }
 min_replicas() { [ "$1" = "ordering" ] && echo 2 || echo 1; }
 replicas() { k get deploy "$1" -o jsonpath='{.status.replicas}' 2>/dev/null || echo 0; }
-# Total lag of the saga's consumer groups
+# Total lag of the saga's consumer groups, or "unknown" when it cannot be read (global review, item 17): a failed
+# read used to sum to 0, and the lag check passed while the lag was unknown
 total_lag() {
-    kafka /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --all-groups 2>/dev/null \
-        | awk '$1 ~ /^(ordering|payment|inventory|delivery)$/ && $6 ~ /^[0-9]+$/ { sum += $6 } END { print sum + 0 }'
+    local described
+    described=$(kafka /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe \
+        --all-groups 2>/dev/null) || { echo unknown; return; }
+    awk '$1 ~ /^(ordering|payment|inventory|delivery)$/ && $6 ~ /^[0-9]+$/ { sum += $6; rows++ }
+        END { if (rows == 0) print "unknown"; else print sum }' <<< "$described"
 }
 cleanup() {
     if [ -n "$drained" ]; then
@@ -204,8 +208,9 @@ fi
 
 echo "==> recovery"
 deadline=$(($(date +%s) + 180))
-until [ "$(total_lag)" -eq 0 ] || [ "$(date +%s)" -ge "$deadline" ]; do sleep 5; done
-[ "$(total_lag)" -eq 0 ] && ok "lag back to 0" || bad "lag still $(total_lag) after 3 minutes"
+until [ "$(total_lag)" = 0 ] || [ "$(date +%s)" -ge "$deadline" ]; do sleep 5; done
+lag=$(total_lag)
+[ "$lag" = 0 ] && ok "lag back to 0" || bad "lag $lag after 3 minutes"
 deadline=$(($(date +%s) + 600))
 while true; do
     at_min=true

@@ -59,6 +59,8 @@ wait_ready() {
             [ "$(code "http://localhost:$port/actuator/health/readiness")" = "200" ] && break
             sleep 2
         done
+        # A wait that runs out must fail, not go on as if ready (global review, item 19)
+        [ "$(code "http://localhost:$port/actuator/health/readiness")" = "200" ] || fail "port $port not ready after 180 s"
     done
 }
 

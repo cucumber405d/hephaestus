@@ -37,6 +37,10 @@ kubectl -n argocd get applications -w              # ждать modular-monolith
 13-modular-monolith/scripts/live.sh                # то же, что e2e, но через http://workshop.localtest.me
 ```
 
+`live.sh` — один раз на развёртывание: прогон заканчивается выводом старой кузницы из эксплуатации, и это хранится
+в базе монолита. Повторный запуск откажет с подсказкой; начать заново — `kubectl delete namespace hephaestus-13`,
+Argo CD создаст namespace с пустыми базами (дождаться `modular-monolith Synced Healthy`).
+
 С изменениями, которые ещё не опубликованы, — локальные образы поверх (Argo с self-heal вернёт свои при следующей
 синхронизации; для экспериментов — кластер с профилем без 13 или `minimal`):
 `13-modular-monolith/scripts/deploy-local.sh` (jib:dockerBuild → kind load → kubectl apply -k overlays/local).
