@@ -55,6 +55,9 @@ train() {
                 > /dev/null 2>&1 && break
             sleep 1
         done
+        # A wait that runs out must fail, not go on as if ready (global review, item 19)
+        dock run --rm --network "$NETWORK" curlimages/curl -sf "http://$name:8080/actuator/health/readiness" \
+            > /dev/null 2>&1 || { echo "FAIL $name not ready after 120 s: no training run" >&2; exit 1; }
         load "$name" -e DURATION=30s > "$3/training-load.log" 2>&1
         # a normal stop: the JVM writes the cache on exit
         dock stop -t 60 "$name" > /dev/null

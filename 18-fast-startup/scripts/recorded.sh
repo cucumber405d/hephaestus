@@ -27,6 +27,9 @@ recorded() {
         dock inspect -f '{{.State.Running}}' "$name" | grep -q true || break
         sleep 0.5
     done
+    # A wait that runs out must fail, not go on as if ready (global review, item 19)
+    dock run --rm --network "$NETWORK" curlimages/curl -sf "http://$name:8080/actuator/health/readiness" \
+        > /dev/null 2>&1 || { echo "FAIL $label: $name not ready (stopped or 120 s)" >&2; exit 1; }
     dock run --rm --network "$NETWORK" -v "$(host_path scripts):/scripts:ro" -e BASE="http://$name:8080" \
         -e DURATION=30s "$LOAD_IMAGE" run --quiet /scripts/load.js > "$out/$label.warmup.log" 2>&1 || true
     dock run --rm --network "$NETWORK" -v "$(host_path scripts):/scripts:ro" -v "$(host_path "$out"):/out" \

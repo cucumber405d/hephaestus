@@ -30,6 +30,13 @@ trap '[ -n "$BOT" ] && kill "$BOT" 2>/dev/null; [ -n "$GEN" ] && kill "$GEN" 2>/
 [ "$(code "http://$GATEWAY/admin/forge")" = "200" ] || fail "monolith not reachable through the Gateway"
 [ "$(code "http://$GATEWAY/api/work-orders")" = "200" ] || fail "forge-service not reachable through the Gateway"
 ok "both reachable through http://$HOST"
+# The run ends with the local forge decommissioned, stored in the monolith's database: on the same deployment a
+# second run cannot start "before" (global review, item 15). The state in a variable, then the check (no pipe)
+forge_state=$(scripts/cutover.sh state)
+if [[ $forge_state == *'"decommissioned":true'* ]]; then
+    fail "the local forge is already decommissioned: live.sh runs once per deployment. Start over with
+      kubectl delete namespace $NAMESPACE   (Argo CD recreates it with empty databases; wait for Synced Healthy)"
+fi
 
 scripts/cutover.sh before > /dev/null
 GATEWAY_URL="http://$GATEWAY" INTERVAL_MS=500 java -jar traffic/target/traffic.jar bot > "$RUN/bot.log" 2>&1 &

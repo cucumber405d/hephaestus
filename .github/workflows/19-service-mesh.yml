@@ -51,12 +51,15 @@ jobs:
           distribution: temurin
           java-version: "25"
 
+      # The first job downloads the dependencies: it saves the cache that checks, e2e and 20 restore (global review,
+      # item 12). resolve-plugins: plugins only later jobs use (Jib) go into the saved cache too
       - uses: ./.github/actions/maven-cache
         with:
           subproject: 19-service-mesh
+          save: "true"
 
       - name: Verify
-        run: ./mvnw -B -ntp -f 19-service-mesh/pom.xml verify
+        run: ./mvnw -B -ntp -f 19-service-mesh/pom.xml verify dependency:resolve-plugins
 
       - name: The stack without the mesh (Compose)
         run: 19-service-mesh/scripts/compose-e2e.sh

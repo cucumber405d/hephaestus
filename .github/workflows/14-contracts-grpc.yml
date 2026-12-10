@@ -102,6 +102,9 @@ jobs:
       - name: AsyncAPI validation
         run: 14-contracts-grpc/scripts/check-asyncapi.sh
 
+      - name: Schema registration is idempotent
+        run: 14-contracts-grpc/scripts/test/register-schemas-fixture.sh
+
       - name: Breaking-change script self-test
         run: 14-contracts-grpc/scripts/test/breaking-change-selftest.sh
 

@@ -45,6 +45,9 @@ measure_run() {
         fi
         sleep 0.2
     done
+    # A wait that runs out must fail, not go on as if ready (global review, item 19)
+    curl -fs "http://localhost:$port/actuator/health/readiness" >/dev/null 2>&1 \
+        || { echo "FAIL $image not ready after 120 s" >&2; exit 1; }
     ready_s=$(elapsed "$start" "$(now)")
     started_s=$(docker logs "$RUN_NAME" 2>&1 \
         | sed -n 's/.*Started CatalogApplication in \([0-9.]*\) seconds.*/\1/p' | head -1)

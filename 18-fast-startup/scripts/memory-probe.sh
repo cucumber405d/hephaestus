@@ -23,6 +23,9 @@ for _ in $(seq 1 120); do
         && break
     sleep 1
 done
+# A wait that runs out must fail, not go on as if ready (global review, item 19)
+dock run --rm --network "$NETWORK" curlimages/curl -sf "http://$NAME:8080/actuator/health/readiness" > /dev/null 2>&1 \
+    || { echo "FAIL $NAME not ready after 120 s" >&2; exit 1; }
 echo "ready: $(rss_mib "$NAME") MiB" | tee "$OUT/samples.txt"
 dock run --rm --network "$NETWORK" -v "$(host_path scripts):/scripts:ro" -e BASE="http://$NAME:8080" -e DURATION=40s \
     "$LOAD_IMAGE" run --quiet /scripts/load.js > "$OUT/load.log" 2>&1 &

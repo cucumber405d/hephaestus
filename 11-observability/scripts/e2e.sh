@@ -55,10 +55,14 @@ wait_status() {
     done
     return 1
 }
+# A response body, then grep: "curl | grep -q" fails under pipefail when grep -q closes the pipe before curl has
+# written everything (SIGPIPE) — a passing check turned into a flake (global review, item 18)
 # Waits until the history of order $1 contains $2 (compensations finish after the status is set)
 wait_history() {
+    local body
     for _ in $(seq 1 60); do
-        history "$1" | grep -q "$2" && return 0
+        body=$(history "$1" || true)
+        grep -q "$2" <<< "$body" && return 0
         sleep 0.5
     done
     return 1
@@ -96,8 +100,10 @@ wait_trace() {
 }
 # Waits until the PromQL query $1 has a result
 wait_metric() {
+    local body
     for _ in $(seq 1 45); do
-        curl -fsG "$PROMETHEUS/api/v1/query" --data-urlencode "query=$1" | grep -q '"result":\[{' && return 0
+        body=$(curl -fsG "$PROMETHEUS/api/v1/query" --data-urlencode "query=$1" || true)
+        grep -q '"result":\[{' <<< "$body" && return 0
         sleep 2
     done
     return 1
@@ -219,7 +225,8 @@ ok "orchestration: timeout at delivery -> REJECTED, compensations sent"
 t=""
 for _ in $(seq 1 30); do
     t=$(trace_ids "$orch" || true)
-    if [ -n "$t" ] && [ "$(echo "$t" | wc -l)" -eq 1 ] && curl -fs "$TEMPO/api/traces/$t" | grep -q '"name":"saga timeout"'; then
+    if [ -n "$t" ] && [ "$(echo "$t" | wc -l)" -eq 1 ] \
+        && grep -q '"name":"saga timeout"' <<< "$(curl -fs "$TEMPO/api/traces/$t" || true)"; then
         break
     fi
     t=""
@@ -247,14 +254,15 @@ for _ in $(seq 1 30); do
     logs=$(curl -fsG "$LOKI/loki/api/v1/query_range" \
         --data-urlencode "query={service_name=\"ordering\"} | trace_id=\"$t\"" \
         --data-urlencode "start=$(($(date +%s) - 3600))000000000" --data-urlencode "limit=5" || true)
-    echo "$logs" | grep -q '"values":\[\[' && break
+    grep -q '"values":\[\[' <<< "$logs" && break
     logs=""
     sleep 2
 done
 [ -n "$logs" ] || fail "no ordering logs in Loki for trace $t"
 ok "Loki finds ordering's logs by trace id"
-curl -fs -u admin:admin "$GRAFANA/api/search?query=Saga" | grep -q '"uid":"hephaestus-saga"' || fail "dashboard not provisioned"
-curl -fs -u admin:admin "$GRAFANA/api/v1/provisioning/alert-rules" | grep -q '"title":"Outbox backlog"' \
+grep -q '"uid":"hephaestus-saga"' <<< "$(curl -fs -u admin:admin "$GRAFANA/api/search?query=Saga" || true)" \
+    || fail "dashboard not provisioned"
+grep -q '"title":"Outbox backlog"' <<< "$(curl -fs -u admin:admin "$GRAFANA/api/v1/provisioning/alert-rules" || true)" \
     || fail "alert rule not provisioned"
 ok "Grafana: dashboard Saga and alert rule Outbox backlog provisioned"
 
