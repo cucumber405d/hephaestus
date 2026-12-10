@@ -1,6 +1,7 @@
 # Public entry of the shop (Spring Cloud Gateway Server Web MVC: servlet stack, virtual threads, no WebFlux).
 # Only the public API is routed; Inventory's internal /api/reservations is unreachable from outside.
 # Configuration from environment variables: PORT, ORDERING_URL, INVENTORY_URL (Kubernetes Service DNS names),
+# GATEWAY_CONNECT_TIMEOUT, GATEWAY_READ_TIMEOUT (defaults 1 s and 5 s),
 # OAUTH2_ISSUER (public "iss"), OAUTH2_AUTHORIZATION_URI (public: the browser goes there),
 # OAUTH2_TOKEN_URI and OAUTH2_JWK_SET_URI (internal: only the gateway talks to them), SHOP_GATEWAY_CLIENT_SECRET.
 spring:
@@ -16,6 +17,13 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  http:
+    clients:
+      # Spring Boot's settings for the HTTP clients it builds, the gateway's proxy client among them (global review,
+      # item 11): without a read timeout a hanging backend holds the request and its thread — 06's own rule.
+      # Read: above Ordering's worst case (its Inventory read timeout of 2 s plus its own work).
+      connect-timeout: ${GATEWAY_CONNECT_TIMEOUT:1s}
+      read-timeout: ${GATEWAY_READ_TIMEOUT:5s}
   security:
     oauth2:
       client:

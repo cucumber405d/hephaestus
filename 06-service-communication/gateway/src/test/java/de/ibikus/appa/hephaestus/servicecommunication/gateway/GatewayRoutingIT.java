@@ -6,6 +6,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.time.Duration;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Value;
@@ -25,6 +26,8 @@ class GatewayRoutingIT {
     static void backends(DynamicPropertyRegistry registry) {
         registry.add("ORDERING_URL", ORDERING::url);
         registry.add("INVENTORY_URL", INVENTORY::url);
+        // Short in the test so a hang is cut off quickly; the default in application.yaml is 5 s
+        registry.add("GATEWAY_READ_TIMEOUT", () -> "1s");
     }
 
     @AfterAll
@@ -87,5 +90,16 @@ class GatewayRoutingIT {
 
     private static HttpResponse<String> send(HttpRequest.Builder request) throws Exception {
         return HTTP.send(request.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    /** Without a read timeout the gateway's thread waits as long as the backend hangs (global review, item 11). */
+    @Test
+    void aHangingBackendIsCutOffByTheReadTimeout() throws Exception {
+        var started = System.nanoTime();
+
+        var response = send(HttpRequest.newBuilder(uri("/api/orders/slow/1")).GET());
+
+        assertThat(response.statusCode()).isGreaterThanOrEqualTo(500);
+        assertThat(Duration.ofNanos(System.nanoTime() - started)).isLessThan(StubBackend.HANG.dividedBy(3));
     }
 }

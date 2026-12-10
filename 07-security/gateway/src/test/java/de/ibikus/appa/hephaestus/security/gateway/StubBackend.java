@@ -5,10 +5,14 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.concurrent.Executors;
 
 /** A backend service stand-in that answers 200 with its name and remembers the last request it got. */
 final class StubBackend implements AutoCloseable {
+
+    /** How long a request to a path with /slow/ hangs before the stub answers. */
+    static final Duration HANG = Duration.ofSeconds(15);
 
     record Received(String method, String path, String apiVersion, String authorization, String cookie, String body) {}
 
@@ -31,6 +35,14 @@ final class StubBackend implements AutoCloseable {
                     exchange.getRequestHeaders().getFirst("Authorization"),
                     exchange.getRequestHeaders().getFirst("Cookie"),
                     body);
+            if (exchange.getRequestURI().getPath().contains("/slow/")) {
+                // A backend that hangs: only the gateway's read timeout ends the wait
+                try {
+                    Thread.sleep(HANG.toMillis());
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }
             var bytes = name.getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().add("Content-Type", "text/plain");
             exchange.sendResponseHeaders(200, bytes.length);
