@@ -18,6 +18,8 @@ curl -i localhost:8080/api/stock/ANVIL-01                       # v1: available 
 curl -s -H 'API-Version: 2' localhost:8080/api/stock/ANVIL-01   # v2
 curl -i -H 'Content-Type: application/json' -d '{"lines":[{"sku":"ANVIL-01","quantity":2}]}' localhost:8080/api/orders
 curl -i -H 'Content-Type: application/json' -d '{"lines":[{"sku":"TONGS-01","quantity":1}]}' localhost:8080/api/orders  # 409
+# the same Idempotency-Key twice: the second answer is the first order (same Location)
+curl -i -H 'Content-Type: application/json' -H 'Idempotency-Key: demo-1' -d '{"lines":[{"sku":"ANVIL-01","quantity":1}]}' localhost:8080/api/orders
 docker compose -p hephaestus-06 -f 06-service-communication/compose.yaml stop inventory   # then POST an order: 503 + Retry-After
 ```
 

@@ -6,6 +6,7 @@ import de.ibikus.appa.hephaestus.security.ordering.domain.OrderLine;
 import de.ibikus.appa.hephaestus.security.ordering.domain.OrderStatus;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -17,18 +18,27 @@ class JpaOrderRepository implements OrderRepository {
         this.repository = repository;
     }
 
-    /** saveAndFlush runs in its own short transaction (Spring Data's default): only the insert holds a connection. */
+    /**
+     * saveAndFlush runs in its own short transaction (Spring Data's default): only the insert holds a connection.
+     * The entity is always new (Persistable), so this is an INSERT, never a merge over a stored order.
+     */
     @Override
-    public void insert(Order order) {
-        repository.saveAndFlush(new OrderJpaEntity(
-                order.id(),
-                order.customerId(),
-                order.status().name(),
-                order.reservationId(),
-                order.createdAt(),
-                order.lines().stream()
-                        .map(line -> new OrderLineEmbeddable(line.sku(), line.quantity()))
-                        .toList()));
+    public Order insertOrGet(Order order) {
+        try {
+            repository.saveAndFlush(new OrderJpaEntity(
+                    order.id(),
+                    order.customerId(),
+                    order.status().name(),
+                    order.reservationId(),
+                    order.createdAt(),
+                    order.lines().stream()
+                            .map(line -> new OrderLineEmbeddable(line.sku(), line.quantity()))
+                            .toList()));
+            return order;
+        } catch (DataIntegrityViolationException e) {
+            // The id is taken: a concurrent repeat of the same request stored its order first
+            return findById(order.id()).orElseThrow(() -> e);
+        }
     }
 
     @Override

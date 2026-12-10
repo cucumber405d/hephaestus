@@ -3,14 +3,21 @@ package de.ibikus.appa.hephaestus.security.ordering.application.fakes;
 import de.ibikus.appa.hephaestus.security.ordering.application.port.out.InventoryPort;
 import de.ibikus.appa.hephaestus.security.ordering.domain.OrderLine;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
-/** Inventory port double: reserves everything unless told to fail with a given exception. */
+/**
+ * Inventory port double: reserves everything unless told to fail with a given exception. Idempotent per order id,
+ * like the real Inventory: a repeat returns the first reservation.
+ */
 public class FakeInventory implements InventoryPort {
 
     private RuntimeException failure;
     private final List<List<OrderLine>> reservations = new ArrayList<>();
+    private final List<UUID> reservedOrderIds = new ArrayList<>();
+    private final Map<UUID, UUID> reservationByOrder = new HashMap<>();
 
     public void failWith(RuntimeException failure) {
         this.failure = failure;
@@ -24,13 +31,19 @@ public class FakeInventory implements InventoryPort {
         return reservations;
     }
 
+    /** The order id of every reserve call, repeats included. */
+    public List<UUID> reservedOrderIds() {
+        return reservedOrderIds;
+    }
+
     @Override
     public UUID reserve(UUID orderId, List<OrderLine> lines) {
         if (failure != null) {
             throw failure;
         }
         reservations.add(lines);
-        return UUID.randomUUID();
+        reservedOrderIds.add(orderId);
+        return reservationByOrder.computeIfAbsent(orderId, id -> UUID.randomUUID());
     }
 
     @Override

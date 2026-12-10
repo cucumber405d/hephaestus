@@ -78,6 +78,12 @@ Logout сейчас локальный; RP-initiated logout (`end_session_endpoi
 Без изменений с 06: v1 отдаёт только `available` и помечен `Deprecation`/`Sunset` (30.06.2027); переходите на
 `API-Version: 2` (`onHand`, `reserved`, `available`, `name`).
 
+## Idempotency-Key и владелец
+
+Как в 06 (`Idempotency-Key` на `POST /api/orders`, глобальное ревью, пункт 6), но в `orderId` входит ещё и
+`customerId` из токена: одинаковый ключ у двух клиентов даёт два разных заказа, а не чужой заказ в ответе. Чтение
+по-прежнему фильтрует по владельцу (`Requester.mayRead`), так что угаданный `orderId` ничего не открывает.
+
 ## Вопросы для собеседования
 
 1. **Чем OIDC отличается от OAuth2?** Аутентификация (ID token, userinfo) поверх делегирования доступа.
