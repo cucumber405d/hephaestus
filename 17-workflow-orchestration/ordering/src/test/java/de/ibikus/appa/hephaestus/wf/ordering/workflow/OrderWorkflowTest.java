@@ -337,6 +337,34 @@ class OrderWorkflowTest {
         verify(payment, times(1)).refund(any());
     }
 
+    /**
+     * A refusal starts the compensations; a cancel during them used to be accepted (202) and then ignored, the order
+     * ending REJECTED against the update's own contract (global review, item 9). The workflow says REJECTING.
+     */
+    @Test
+    void cancelUpdateDuringTheCompensationsOfARefusalIsRefused() throws Exception {
+        doThrow(ApplicationFailure.newNonRetryableFailure("out of stock: TONGS-01", InventoryActivities.UNAVAILABLE))
+                .when(inventory)
+                .reserve(any());
+        var refundStarted = new CountDownLatch(1);
+        doAnswer(invocation -> {
+                    refundStarted.countDown();
+                    gate.await(30, TimeUnit.SECONDS);
+                    return null;
+                })
+                .when(payment)
+                .refund(any());
+        var order = place();
+        assertThat(refundStarted.await(10, TimeUnit.SECONDS)).isTrue();
+
+        assertThat(order.live().status()).isEqualTo("REJECTING");
+        assertThatThrownBy(() -> order.cancelOrder("too late"))
+                .isInstanceOf(WorkflowUpdateException.class)
+                .hasStackTraceContaining("cancel only while PENDING");
+        gate.countDown();
+        assertThat(result(order)).isEqualTo(new OrderOutcome("REJECTED", "out of stock: TONGS-01"));
+    }
+
     private OrderWorkflow place() {
         var order = client.newWorkflowStub(
                 OrderWorkflow.class,
