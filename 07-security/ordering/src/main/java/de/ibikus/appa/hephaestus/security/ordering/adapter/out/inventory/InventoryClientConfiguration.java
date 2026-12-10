@@ -16,6 +16,7 @@ import org.springframework.security.oauth2.client.AuthorizedClientServiceOAuth2A
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClientManager;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClientProviderBuilder;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClientService;
+import org.springframework.security.oauth2.client.endpoint.RestClientClientCredentialsTokenResponseClient;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.security.oauth2.client.web.client.OAuth2ClientHttpRequestInterceptor;
 import org.springframework.web.client.ApiVersionInserter;
@@ -67,8 +68,11 @@ class InventoryClientConfiguration {
     static OAuth2AuthorizedClientManager clientCredentialsManager(
             ClientRegistrationRepository registrations, OAuth2AuthorizedClientService authorizedClients) {
         var manager = new AuthorizedClientServiceOAuth2AuthorizedClientManager(registrations, authorizedClients);
+        // The token request gets timeouts too: Spring Security's default client has none (KeycloakHttp)
+        var tokens = new RestClientClientCredentialsTokenResponseClient();
+        tokens.setRestClient(KeycloakHttp.tokenClient());
         manager.setAuthorizedClientProvider(OAuth2AuthorizedClientProviderBuilder.builder()
-                .clientCredentials()
+                .clientCredentials(clientCredentials -> clientCredentials.accessTokenResponseClient(tokens))
                 .build());
         return manager;
     }

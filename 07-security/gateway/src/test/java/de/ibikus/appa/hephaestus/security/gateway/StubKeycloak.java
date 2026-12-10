@@ -16,6 +16,7 @@ import java.io.UncheckedIOException;
 import java.net.InetSocketAddress;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.Date;
@@ -31,6 +32,9 @@ import java.util.stream.Collectors;
  */
 final class StubKeycloak implements AutoCloseable {
 
+    /** How long the token endpoint hangs after {@link #hangTokenEndpoint(boolean)}. */
+    static final Duration HANG = Duration.ofSeconds(15);
+
     record TokenRequest(Map<String, String> form, String authorization) {}
 
     private record Login(String subject, String username, String nonce) {}
@@ -39,6 +43,7 @@ final class StubKeycloak implements AutoCloseable {
     private final RSAKey key;
     private final AtomicInteger issued = new AtomicInteger();
     private volatile Login nextLogin;
+    private volatile boolean tokenEndpointHangs;
     private volatile String issuerOverride;
     private volatile TokenRequest lastTokenRequest;
 
@@ -65,6 +70,11 @@ final class StubKeycloak implements AutoCloseable {
         return url() + "/realms/hephaestus";
     }
 
+    /** A Keycloak that accepts the connection and never answers on its token endpoint (or works again). */
+    void hangTokenEndpoint(boolean hangs) {
+        tokenEndpointHangs = hangs;
+    }
+
     /** The user who "logs in" next, and the nonce from the authorization request the ID token must echo. */
     void nextLogin(String subject, String username, String nonce) {
         nextLogin = new Login(subject, username, nonce);
@@ -84,6 +94,13 @@ final class StubKeycloak implements AutoCloseable {
     }
 
     private void token(HttpExchange exchange) throws IOException {
+        if (tokenEndpointHangs) {
+            try {
+                Thread.sleep(HANG.toMillis());
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
         var form = Arrays.stream(
                         new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8).split("&"))
                 .map(pair -> pair.split("=", 2))

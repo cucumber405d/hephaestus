@@ -8,6 +8,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClientManager;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClientProviderBuilder;
+import org.springframework.security.oauth2.client.endpoint.RestClientAuthorizationCodeTokenResponseClient;
+import org.springframework.security.oauth2.client.endpoint.RestClientRefreshTokenTokenResponseClient;
 import org.springframework.security.oauth2.client.oidc.authentication.OidcIdTokenDecoderFactory;
 import org.springframework.security.oauth2.client.oidc.authentication.OidcIdTokenValidator;
 import org.springframework.security.oauth2.client.registration.ClientRegistration;
@@ -54,7 +56,9 @@ class SecurityConfiguration {
                         .anyRequest()
                         .authenticated())
                 .oauth2Login(login -> login.authorizationEndpoint(
-                        endpoint -> endpoint.authorizationRequestResolver(authorizationRequests)))
+                                endpoint -> endpoint.authorizationRequestResolver(authorizationRequests))
+                        // The code exchange with timeouts: Spring Security's default client has none (KeycloakHttp)
+                        .tokenEndpoint(token -> token.accessTokenResponseClient(codeExchange())))
                 // Registered before oauth2Login's own entry point (which only takes requests accepting HTML), so the
                 // API gets 401 and so does any other non-page request; a browser navigation is sent to the login
                 .exceptionHandling(exceptions -> exceptions.defaultAuthenticationEntryPointFor(
@@ -66,6 +70,12 @@ class SecurityConfiguration {
                 // session stays, the next login goes through without a password form.
                 .logout(logout -> logout.logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler()));
         return http.build();
+    }
+
+    private static RestClientAuthorizationCodeTokenResponseClient codeExchange() {
+        var client = new RestClientAuthorizationCodeTokenResponseClient();
+        client.setRestClient(KeycloakHttp.tokenClient());
+        return client;
     }
 
     /** The tokens of a logged-in user live in their HTTP session, nowhere in the browser. */
@@ -82,9 +92,11 @@ class SecurityConfiguration {
     OAuth2AuthorizedClientManager authorizedClientManager(
             ClientRegistrationRepository registrations, OAuth2AuthorizedClientRepository authorizedClients) {
         var manager = new DefaultOAuth2AuthorizedClientManager(registrations, authorizedClients);
+        var refresh = new RestClientRefreshTokenTokenResponseClient();
+        refresh.setRestClient(KeycloakHttp.tokenClient());
         manager.setAuthorizedClientProvider(OAuth2AuthorizedClientProviderBuilder.builder()
                 .authorizationCode()
-                .refreshToken()
+                .refreshToken(refreshToken -> refreshToken.accessTokenResponseClient(refresh))
                 .build());
         return manager;
     }
