@@ -285,7 +285,7 @@ Key Derivation Function API; compact object headers (product), AOT-эргоно�
 рефлексию (JEP 500, «final значит final»). Удалён Applet API.
 
 **Подводные камни.** UDP/443 часто режут корпоративные файрволы — поэтому откат обязателен; тест помечен
-`@Tag("network")` и запускается вручную (`-Dgroups=network`).
+`@Tag("network")` и запускается вручную (`-Dgroups=network -DtestExcludedGroups=none`: исключение группы в POM иначе сильнее `-Dgroups`, и не запускается ни один тест).
 
 ## Java 27 (модуль `next`, превью)
 

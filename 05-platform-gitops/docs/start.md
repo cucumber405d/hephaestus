@@ -1,6 +1,6 @@
 # Start — 05-platform-gitops
 
-Требования: Docker Desktop (для `full` — 10+ ГБ памяти Docker), `kind`, `kubectl`, **`helm`**
+Требования: Docker Desktop (для `minimal` — около 4 ГБ памяти Docker), `kind`, `kubectl`, **`helm`**
 (`winget install Helm.Helm` или `helm-*-windows-amd64.zip` с https://github.com/helm/helm/releases → `~/bin`).
 Свободный порт 80 на хосте. Скрипты — bash (Git Bash / WSL).
 
@@ -10,7 +10,7 @@
 
 # Платформа из main (или из своей ветки — она должна быть запушена: Argo CD читает GitHub)
 platform/bootstrap.sh minimal
-platform/bootstrap.sh full feat/05-platform-gitops
+platform/bootstrap.sh full feat/05-platform-gitops   # всё, 05–21: на 10–12 ГБ не встаёт — для одного подпроекта его профиль
 
 # Наблюдать, как Argo CD доводит всё до Synced/Healthy
 kubectl -n argocd get applications -w
