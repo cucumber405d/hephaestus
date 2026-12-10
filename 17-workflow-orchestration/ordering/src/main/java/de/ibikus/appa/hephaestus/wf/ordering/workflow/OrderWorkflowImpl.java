@@ -80,6 +80,7 @@ public class OrderWorkflowImpl implements OrderWorkflow {
     private int reminders;
     private boolean receiptConfirmed;
     private boolean cancelRequested;
+    private boolean rejecting;
     private String cancelReason;
     private CancellationScope saga;
 
@@ -115,7 +116,7 @@ public class OrderWorkflowImpl implements OrderWorkflow {
 
     @Override
     public void cancel(String reason) {
-        if (!"PENDING".equals(status) || cancelRequested) {
+        if (!"PENDING".equals(currentStatus()) || cancelRequested) {
             return;
         }
         cancelRequested = true;
@@ -144,8 +145,8 @@ public class OrderWorkflowImpl implements OrderWorkflow {
 
     @Override
     public void validateCancelOrder(String reason) {
-        if (!"PENDING".equals(status)) {
-            throw new IllegalStateException("order is " + status + ", cancel only while PENDING");
+        if (!"PENDING".equals(currentStatus())) {
+            throw new IllegalStateException("order is " + currentStatus() + ", cancel only while PENDING");
         }
         if (cancelRequested) {
             throw new IllegalStateException("cancel already requested");
@@ -154,7 +155,7 @@ public class OrderWorkflowImpl implements OrderWorkflow {
 
     @Override
     public OrderSnapshot live() {
-        return new OrderSnapshot(status, step, waitingUntil, reminders);
+        return new OrderSnapshot(currentStatus(), step, waitingUntil, reminders);
     }
 
     private void steps() {
@@ -195,7 +196,17 @@ public class OrderWorkflowImpl implements OrderWorkflow {
         }
     }
 
+    /**
+     * REJECTING while a refusal's compensations run: the order is decided, so a cancel now is refused instead of
+     * accepted and ignored (global review, item 9). A query-only state: the database and {@code Status} keep PENDING
+     * until REJECTED, and no workflow command changes, so running workflows replay as before.
+     */
+    private String currentStatus() {
+        return rejecting && "PENDING".equals(status) ? "REJECTING" : status;
+    }
+
     private OrderOutcome rejected(ActivityFailure failure) {
+        rejecting = true;
         // The deadline passed: either during an attempt (TimeoutFailure) or because the next retry would miss
         // scheduleToClose — then Temporal reports the last attempt's error with retry state TIMEOUT
         var timeout = failure.getCause() instanceof TimeoutFailure
