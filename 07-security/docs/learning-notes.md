@@ -61,6 +61,16 @@ Ordering резервирует **своим** токеном (client credential
 Inventory» — нужно, когда ресурсу важно, *кто* пользователь. `AuthorizedClientServiceOAuth2AuthorizedClientManager`
 кэширует токен и обновляет перед истечением; Keycloak недоступен → для вызывающего это та же 503.
 
+## Таймауты к Keycloak
+
+Глобальное ревью (пункт 10): Spring Security ходит в Keycloak своими HTTP-клиентами, а не нашими. У клиентов
+endpoint'а токена (client credentials в Ordering, обмен кода и refresh в Gateway) таймаутов нет — тесты со
+«спящим» Keycloak ждали 15 s: `POST /api/orders` висел вместо 503, callback входа висел вместо ошибки. Теперь все
+три клиента собраны из `KeycloakHttp.tokenClient()`: connect 1 s, read 2 s, те же конвертеры и обработка ошибок,
+что у клиента Spring Security по умолчанию. JWK Set тянет `NimbusJwtDecoder` со своими таймаутами: в Spring
+Security 7.1 — 500 ms; в 7.2 их подняли до 30 s — при обновлении задать явно (`RestOperations` декодера).
+Урок: «у всех наших клиентов есть таймауты» — проверять и для клиентов, которые создаёт фреймворк.
+
 ## Сети
 
 NetworkPolicy — L3/L4: «кто к кому может подключиться». Default deny + явные разрешения = zero trust внутри

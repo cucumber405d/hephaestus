@@ -281,4 +281,26 @@ class GatewayBffIT {
         assertThat(response.statusCode()).isGreaterThanOrEqualTo(500);
         assertThat(Duration.ofNanos(System.nanoTime() - started)).isLessThan(StubBackend.HANG.dividedBy(3));
     }
+
+    /**
+     * Spring Security calls Keycloak's token endpoint with a client of its own, not the gateway's: without timeouts a
+     * hanging Keycloak held the login callback (global review, item 10). The login fails fast instead.
+     */
+    @Test
+    void aHangingTokenEndpointEndsTheLoginQuickly() {
+        var browser = new Browser();
+        var authorization = startLogin(browser);
+        KEYCLOAK.hangTokenEndpoint(true);
+        try {
+            var started = System.nanoTime();
+
+            var callback = finishLogin(browser, authorization, "alice-sub", "alice");
+
+            assertThat(Duration.ofNanos(System.nanoTime() - started)).isLessThan(StubKeycloak.HANG.dividedBy(3));
+            assertThat(callback.headers().firstValue("Location"))
+                    .hasValueSatisfying(location -> assertThat(location).contains("error"));
+        } finally {
+            KEYCLOAK.hangTokenEndpoint(false);
+        }
+    }
 }

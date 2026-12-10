@@ -83,4 +83,19 @@ class InventoryClientCredentialsTest {
                 .isInstanceOf(InventoryUnavailableException.class);
         assertThat(server.calls("/api/reservations")).isZero();
     }
+
+    /**
+     * The token request is Spring Security's own HTTP call, outside the Inventory client and its timeouts: a hanging
+     * Keycloak held POST /api/orders instead of a 503 (global review, item 10).
+     */
+    @Test
+    void aHangingTokenEndpointMeansInventoryIsUnavailableQuickly() {
+        server.answer("/token", Answer.token("service-token-1").delayedBy(Duration.ofSeconds(15)));
+        var started = System.nanoTime();
+
+        assertThatThrownBy(() -> adapter.reserve(UUID.randomUUID(), ONE_ANVIL))
+                .isInstanceOf(InventoryUnavailableException.class);
+        assertThat(Duration.ofNanos(System.nanoTime() - started)).isLessThan(Duration.ofSeconds(5));
+        assertThat(server.calls("/api/reservations")).isZero();
+    }
 }
