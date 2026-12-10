@@ -22,7 +22,9 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://istio-release.storage.googleapis.com/charts
+    # Istio retired its GCP hosting (scream tests since autumn 2026, off for good on 2026-12-16): the classic
+    # Helm repository now lives at blob.istio.io (redirects to R2); OCI charts at ghcr.io/istio/release/charts
+    repoURL: https://blob.istio.io/istio-release/charts
     chart: {{ $app.chart }}
     targetRevision: {{ $.Values.versions.istio | quote }}
     helm:
