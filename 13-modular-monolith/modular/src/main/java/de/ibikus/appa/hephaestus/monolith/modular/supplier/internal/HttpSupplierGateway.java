@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
@@ -45,9 +46,13 @@ public class HttpSupplierGateway implements SupplierGateway {
             xml = http.post()
                     .uri("/lieferant/bestellung")
                     .contentType(MediaType.APPLICATION_XML)
-                    .body("<Bestellung><ArtNr>" + material + "</ArtNr><Menge>" + quantity + "</Menge></Bestellung>")
+                    .body("<Bestellung><ArtNr>" + xml(material) + "</ArtNr><Menge>" + quantity
+                            + "</Menge></Bestellung>")
                     .retrieve()
                     .body(String.class);
+        } catch (HttpClientErrorException e) {
+            // A 4xx is about this order, not the supplier's state: retrying it forever helps nobody
+            return new PermanentFailure(PermanentFailure.REJECTED);
         } catch (RestClientException e) {
             return new TransientFailure("supplier unreachable: " + e.getMessage());
         }
@@ -58,6 +63,11 @@ public class HttpSupplierGateway implements SupplierGateway {
             case UNBEKANNT -> new PermanentFailure(PermanentFailure.UNKNOWN_ARTICLE);
             default -> new TransientFailure("unexpected supplier answer: " + xml);
         };
+    }
+
+    /** XML text content: the material is data, never markup. */
+    static String xml(String text) {
+        return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
     }
 
     private static int number(Pattern pattern, String xml) {

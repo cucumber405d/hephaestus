@@ -91,4 +91,14 @@ class ForgeModuleTest {
                 .query(String.class)
                 .single();
     }
+
+    @Test
+    void aRejectedSupplyFailsTheWorkOrderWithItsOwnReason(Scenario scenario) {
+        when(supplier.order(eq("STEEL-01"), anyInt())).thenReturn(new PermanentFailure("rejected"));
+        var orderId = UUID.randomUUID();
+        scenario.publish(new WorkOrderRequested(orderId, "STEEL-01", 50))
+                .andWaitForEventOfType(WorkOrderFailed.class)
+                .matching(e -> e.orderId().equals(orderId))
+                .toArriveAndVerify(e -> assertThat(e.reason()).isEqualTo("supplier rejected the order: STEEL-01"));
+    }
 }

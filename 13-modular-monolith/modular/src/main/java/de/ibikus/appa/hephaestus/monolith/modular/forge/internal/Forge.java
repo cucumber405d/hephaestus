@@ -103,6 +103,7 @@ class Forge implements WorkOrders {
     private void fail(WorkOrder wo, PermanentFailure failure) {
         var reason = switch (failure.reason()) {
             case PermanentFailure.NOT_DELIVERABLE -> "material not deliverable: " + wo.material();
+            case PermanentFailure.REJECTED -> "supplier rejected the order: " + wo.material();
             default -> "unknown material: " + wo.material();
         };
         jdbc.sql("update forge.work_order set status = 'FAILED', failure_reason = ? where id = ?")
