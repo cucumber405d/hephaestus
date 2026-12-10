@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 class SupplierAclTest {
 
     HttpServer server;
+    volatile String lastRequest;
 
     @AfterEach
     void stop() {
@@ -62,20 +63,24 @@ class SupplierAclTest {
     }
 
     private SupplierGateway gateway(String body, long delayMs, Duration timeout) {
+        return gateway(200, body, delayMs, timeout);
+    }
+
+    private SupplierGateway gateway(int httpStatus, String body, long delayMs, Duration timeout) {
         try {
             server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         } catch (java.io.IOException e) {
             throw new IllegalStateException(e);
         }
         server.createContext("/lieferant/bestellung", exchange -> {
-            exchange.getRequestBody().readAllBytes();
+            lastRequest = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
             try {
                 Thread.sleep(delayMs);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             }
             var bytes = body.getBytes(StandardCharsets.UTF_8);
-            exchange.sendResponseHeaders(200, bytes.length);
+            exchange.sendResponseHeaders(httpStatus, bytes.length);
             exchange.getResponseBody().write(bytes);
             exchange.close();
         });
@@ -85,5 +90,27 @@ class SupplierAclTest {
 
     private static String answer(int status, int menge) {
         return "<Antwort><Status>" + status + "</Status><Liefermenge>" + menge + "</Liefermenge></Antwort>";
+    }
+
+    // global review, item 8: a material with XML characters broke the request, a 4xx was retried forever
+
+    @Test
+    void theMaterialIsEscapedInTheXml() {
+        gateway(answer(17, 0), 0, Duration.ofSeconds(1)).order("A&B<1>", 1);
+
+        assertThat(lastRequest).contains("<ArtNr>A&amp;B&lt;1&gt;</ArtNr>");
+    }
+
+    @Test
+    void aClientErrorIsPermanent() {
+        assertThat(gateway(400, "<Fehler>Bestellung ungueltig</Fehler>", 0, Duration.ofSeconds(1))
+                        .order("IRON-01", 5))
+                .isInstanceOf(PermanentFailure.class);
+    }
+
+    @Test
+    void aServerErrorStaysTransient() {
+        assertThat(gateway(503, "<html>busy</html>", 0, Duration.ofSeconds(1)).order("IRON-01", 5))
+                .isInstanceOf(TransientFailure.class);
     }
 }

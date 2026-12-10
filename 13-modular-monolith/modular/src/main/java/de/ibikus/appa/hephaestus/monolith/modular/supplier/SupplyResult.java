@@ -11,6 +11,9 @@ public sealed interface SupplyResult {
 
         public static final String NOT_DELIVERABLE = "not deliverable";
         public static final String UNKNOWN_ARTICLE = "unknown article";
+
+        /** The supplier refused the order itself (a 4xx): sending it again changes nothing. */
+        public static final String REJECTED = "rejected";
     }
 
     /** The supplier could not be reached or answered nonsense: try again later. */
