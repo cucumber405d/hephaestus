@@ -6,7 +6,8 @@ import java.util.UUID;
 
 public interface OrderRepository {
 
-    void insert(Order order);
+    /** Inserts the order, or returns the one already stored under its id (a concurrent repeat of the request). */
+    Order insertOrGet(Order order);
 
     Optional<Order> findById(UUID id);
 }

@@ -191,4 +191,32 @@ class OrdersControllerTest {
         return """
                 {"lines":[{"sku":"%s","quantity":%d}]}""".formatted(sku, quantity);
     }
+
+    @Test
+    void aRepeatWithTheSameIdempotencyKeyIsTheSameOrder() {
+        var first = place("ANVIL-01", 2, "retry-me-1");
+        var second = place("ANVIL-01", 2, "retry-me-1");
+
+        assertThat(first).hasStatus(HttpStatus.CREATED);
+        assertThat(second).hasStatus(HttpStatus.CREATED);
+        assertThat(second.getResponse().getHeader("Location"))
+                .isEqualTo(first.getResponse().getHeader("Location"));
+    }
+
+    @Test
+    void anIdempotencyKeyWithASpaceOrOver255CharactersIs400() {
+        assertThat(place("ANVIL-01", 1, "has space")).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(place("ANVIL-01", 1, "k".repeat(256))).hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    private MvcTestResult place(String sku, int quantity, String idempotencyKey) {
+        return mvc.post()
+                .uri("/api/orders")
+                .with(TestTokens.alice())
+                .header("Idempotency-Key", idempotencyKey)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"lines":[{"sku":"%s","quantity":%d}]}""".formatted(sku, quantity))
+                .exchange();
+    }
 }

@@ -8,12 +8,15 @@ import de.ibikus.appa.hephaestus.servicecommunication.ordering.application.fakes
 import de.ibikus.appa.hephaestus.servicecommunication.ordering.domain.InsufficientStockException;
 import de.ibikus.appa.hephaestus.servicecommunication.ordering.domain.InvalidValueException;
 import de.ibikus.appa.hephaestus.servicecommunication.ordering.domain.InventoryUnavailableException;
+import de.ibikus.appa.hephaestus.servicecommunication.ordering.domain.Order;
 import de.ibikus.appa.hephaestus.servicecommunication.ordering.domain.OrderLine;
 import de.ibikus.appa.hephaestus.servicecommunication.ordering.domain.OrderStatus;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 class OrderServiceTest {
@@ -61,5 +64,68 @@ class OrderServiceTest {
     @Test
     void emptyOrderIsInvalid() {
         assertThatThrownBy(() -> service.place(List.of())).isInstanceOf(InvalidValueException.class);
+    }
+
+    // Idempotency-Key: a client retries after a timeout or a 503 (global review, item 6)
+
+    @Test
+    void aRepeatWithTheSameKeyReturnsTheSameOrder() {
+        var lines = List.of(new OrderLine("ANVIL-01", 2));
+
+        var first = service.place(lines, Optional.of("key-1"));
+        var second = service.place(lines, Optional.of("key-1"));
+
+        assertThat(second).isEqualTo(first);
+        assertThat(orders.size()).isEqualTo(1);
+    }
+
+    @Test
+    void aStoredRepeatDoesNotAskInventoryAgain() {
+        var lines = List.of(new OrderLine("ANVIL-01", 2));
+        var first = service.place(lines, Optional.of("key-1"));
+        inventory.failWith(new InventoryUnavailableException("down", null));
+
+        assertThat(service.place(lines, Optional.of("key-1"))).isEqualTo(first);
+    }
+
+    @Test
+    void aRepeatAfterAFailedSaveReservesUnderTheSameOrderId() {
+        var lines = List.of(new OrderLine("ANVIL-01", 2));
+        orders.failNextInsert();
+        assertThatThrownBy(() -> service.place(lines, Optional.of("key-1"))).isInstanceOf(IllegalStateException.class);
+
+        var order = service.place(lines, Optional.of("key-1"));
+
+        // Inventory is idempotent per order id: the second reserve returns the first reservation, none is orphaned
+        assertThat(inventory.reservedOrderIds()).containsExactly(order.id(), order.id());
+    }
+
+    @Test
+    void aConcurrentRepeatGetsTheOrderStoredFirst() {
+        var stored = UUID.randomUUID();
+        orders.raceNextInsert(order -> new Order(order.id(), order.status(), order.lines(), stored, order.createdAt()));
+
+        var order = service.place(List.of(new OrderLine("ANVIL-01", 2)), Optional.of("key-1"));
+
+        assertThat(order.reservationId()).isEqualTo(stored);
+    }
+
+    @Test
+    void theSameKeyWithOtherLinesIsAnotherOrder() {
+        var first = service.place(List.of(new OrderLine("ANVIL-01", 2)), Optional.of("key-1"));
+        var second = service.place(List.of(new OrderLine("ANVIL-01", 3)), Optional.of("key-1"));
+
+        assertThat(second.id()).isNotEqualTo(first.id());
+    }
+
+    @Test
+    void withoutAKeyEveryRequestIsANewOrder() {
+        var lines = List.of(new OrderLine("ANVIL-01", 2));
+
+        var first = service.place(lines);
+        var second = service.place(lines);
+
+        assertThat(second.id()).isNotEqualTo(first.id());
+        assertThat(orders.size()).isEqualTo(2);
     }
 }

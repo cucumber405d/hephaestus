@@ -14,12 +14,15 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
@@ -27,6 +30,12 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 @RestController
 @RequestMapping("/api/orders")
 class OrdersController {
+
+    /** Optional; a repeat with the same key and body returns the first order (see OrderService.orderIdFor). */
+    static final String IDEMPOTENCY_KEY = "Idempotency-Key";
+
+    /** Printable ASCII without spaces. */
+    static final String IDEMPOTENCY_KEY_PATTERN = "[\\x21-\\x7E]+";
 
     private final PlaceOrderUseCase placeOrder;
     private final OrderQuery orders;
@@ -39,10 +48,18 @@ class OrdersController {
     }
 
     @PostMapping
-    ResponseEntity<OrderResponse> place(@Valid @RequestBody PlaceOrderRequest request) {
-        var order = placeOrder.place(request.lines().stream()
-                .map(line -> new OrderLine(line.sku(), line.quantity()))
-                .toList());
+    ResponseEntity<OrderResponse> place(
+            @Valid @RequestBody PlaceOrderRequest request,
+            @RequestHeader(name = IDEMPOTENCY_KEY, required = false)
+                    @Nullable
+                    @Size(max = 255)
+                    @Pattern(regexp = IDEMPOTENCY_KEY_PATTERN)
+                    String idempotencyKey) {
+        var order = placeOrder.place(
+                request.lines().stream()
+                        .map(line -> new OrderLine(line.sku(), line.quantity()))
+                        .toList(),
+                Optional.ofNullable(idempotencyKey));
         var location = ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{id}")
                 .buildAndExpand(order.id())
