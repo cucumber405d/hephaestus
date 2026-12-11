@@ -159,6 +159,7 @@
 | **Argo CD** (GitOps, App-of-Apps / ApplicationSet) | ★ | Декларативный деплой |
 | Flux | ○ | Альтернатива Argo CD |
 | **Argo Rollouts** / Flagger: canary, blue-green | ◆ | Progressive delivery |
+| **OpenFeature** + flagd: feature flags (release toggle, kill switch, таргетинг) | ◆ | Включение поведения без выкатки (23) |
 | Skaffold / Tilt | ◆ | Inner loop разработки в кластере |
 | Telepresence / mirrord | ○ | Отладка локально против кластера |
 
