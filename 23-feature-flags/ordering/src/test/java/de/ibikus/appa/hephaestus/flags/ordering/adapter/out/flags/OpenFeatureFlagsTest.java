@@ -74,7 +74,10 @@ class OpenFeatureFlagsTest {
 
     @Test
     void defaultsWhenProviderNotReady() {
-        var flags = flags(new UnreachableProvider());
+        // Set without waiting, as FeatureFlagsConfiguration does: the provider never becomes ready
+        var domain = domain();
+        OpenFeatureAPI.getInstance().setProvider(domain, new UnreachableProvider());
+        var flags = new OpenFeatureFlags(OpenFeatureAPI.getInstance().getClient(domain));
 
         assertThat(flags.orderIntakeOpen(WHOLESALE)).isTrue();
         assertThat(flags.stockPrecheck(WHOLESALE)).isFalse();
@@ -112,9 +115,11 @@ class OpenFeatureFlagsTest {
                 .isEqualTo(1.0);
     }
 
+    // Waits for the provider: setProvider initialises on another thread, and an evaluation before that returns the
+    // defaults (the tests passed on a fast laptop and failed in CI)
     private static OpenFeatureFlags flags(FeatureProvider provider) {
         var domain = domain();
-        OpenFeatureAPI.getInstance().setProvider(domain, provider);
+        OpenFeatureAPI.getInstance().setProviderAndWait(domain, provider);
         return new OpenFeatureFlags(OpenFeatureAPI.getInstance().getClient(domain));
     }
 
