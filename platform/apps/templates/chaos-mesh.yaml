@@ -24,6 +24,11 @@ spec:
         chaosDaemon:
           runtime: containerd
           socketPath: /run/containerd/containerd.sock
+          # The chart makes its certificates at render time, and Argo CD renders on every refresh: the controller and
+          # the daemons ended up with certificates of different CAs ("certificate signed by unknown authority",
+          # HTTPChaos never injected). Local cluster: plain gRPC between controller and daemons.
+          mtls:
+            enabled: false
         # DNSChaos needs Chaos Mesh's own DNS server
         dnsServer:
           create: true
@@ -33,5 +38,20 @@ spec:
   destination:
     server: https://kubernetes.default.svc
     namespace: chaos-mesh
-  {{- include "platform.syncPolicy" . | nindent 2 }}
+  # The webhook certificate and its caBundle are generated again on every render: keep the ones in the cluster, or
+  # every refresh would swap them and the webhook would reject the experiments for a while
+  ignoreDifferences:
+    - kind: Secret
+      namespace: chaos-mesh
+      jsonPointers:
+        - /data
+    - group: admissionregistration.k8s.io
+      kind: MutatingWebhookConfiguration
+      jqPathExpressions:
+        - .webhooks[]?.clientConfig.caBundle
+    - group: admissionregistration.k8s.io
+      kind: ValidatingWebhookConfiguration
+      jqPathExpressions:
+        - .webhooks[]?.clientConfig.caBundle
+  {{- include "platform.syncPolicyWith" (list "RespectIgnoreDifferences=true") | nindent 2 }}
 {{- end }}
