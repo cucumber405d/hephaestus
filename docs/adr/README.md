@@ -39,3 +39,4 @@
 | [0030](0030-secrets-openbao-external-secrets.md) | Секреты — OpenBao как хранилище, External Secrets как доставка, ни одного секрета в Git | accepted | платформа, 21 |
 | [0031](0031-quality-gates.md) | Quality gates — профиль `quality` (Error Prone, NullAway, PIT), строгий на 02, свой SonarQube Community | accepted | весь репозиторий, 02, 22 |
 | [0032](0032-renovate.md) | Обновление зависимостей — Renovate как GitHub App, без автомержа | accepted | весь репозиторий |
+| [0033](0033-feature-flags-openfeature-flagd.md) | Флаги — OpenFeature, flagd in-process, флаги из git с переключением в кластере | accepted | 23, платформа |

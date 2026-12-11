@@ -1,0 +1,20 @@
+# 23 on a laptop and in CI: the minimal profile plus 23 from the local overlay (images built and loaded into kind by
+# 23-feature-flags/scripts/deploy-local.sh). Istio, KEDA and Kafka are not needed.
+components:
+  argocd: true
+  gateway: true
+  cnpg: true
+  observability: true
+  catalog: true
+  strimzi: false
+  kafka: false
+  keycloak: false
+  redis: false
+  # Subproject services (their images must be in GHCR: enabled after the first publish on main)
+  serviceCommunication: true
+  # 07: needs keycloak (full profile only); off until its images are published
+  security: false
+  # 23: OpenFeature flags served by flagd
+  featureFlags: true
+
+featureFlagsPath: 23-feature-flags/k8s/overlays/local

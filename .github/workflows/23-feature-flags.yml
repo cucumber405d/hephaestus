@@ -1,0 +1,191 @@
+# 23-feature-flags: verify (unit tests, ITs against a real flagd) -> checks (scripts, flag rules, fixtures, manifests
+# and the platform render) -> e2e in Docker Compose (flags switched on the fly, Ordering without flagd) and live on
+# kind with the platform profile "flags" (rollout by ConfigMap under load, kill switch, Argo CD keeps the edit)
+# -> publish on main. The drill (scripts/drill.sh) is not run here: its numbers come from a laptop.
+name: 23-feature-flags
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "23-feature-flags/**"
+      - "platform/**"
+      - "pom.xml"
+      - ".mvn/**"
+      - ".github/actions/maven-cache/**"
+      - "mvnw"
+      - "mvnw.cmd"
+      - ".gitattributes"
+      - ".github/workflows/23-feature-flags.yml"
+  pull_request:
+    paths:
+      - "23-feature-flags/**"
+      - "platform/**"
+      - "pom.xml"
+      - ".mvn/**"
+      - ".github/actions/maven-cache/**"
+      - "mvnw"
+      - "mvnw.cmd"
+      - ".gitattributes"
+      - ".github/workflows/23-feature-flags.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    uses: ./.github/workflows/build-subproject.yml
+    with:
+      subproject: 23-feature-flags
+
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Scripts are executable in git
+        run: |
+          for f in $(git ls-files '23-feature-flags/scripts/*.sh' '23-feature-flags/scripts/test/*.sh'); do
+            [ "$f" = 23-feature-flags/scripts/lib.sh ] && continue
+            mode=$(git ls-files -s "$f" | cut -d' ' -f1)
+            echo "$mode $f"
+            [ "$mode" = 100755 ]
+          done
+
+      - name: The flag file keeps the rules; the rule checker and the drill report pass their fixtures
+        run: |
+          python3 23-feature-flags/scripts/check-flags.py 23-feature-flags/flags/flags.json
+          23-feature-flags/scripts/test/check-flags-fixture.sh
+          23-feature-flags/scripts/test/drill-fixture.sh
+
+      - name: Manifests render (local overlay and GHCR base)
+        run: |
+          for dir in 23-feature-flags/k8s/overlays/local 23-feature-flags/k8s; do
+            kubectl kustomize "$dir" > /tmp/23.yaml
+            kinds=$(grep '^kind:' /tmp/23.yaml | sort | uniq -c | tr -s ' ')
+            echo "$dir:"; echo "$kinds"
+            echo "$kinds" | grep -q '^ 4 kind: Deployment$'
+            echo "$kinds" | grep -q '^ 4 kind: Service$'
+            echo "$kinds" | grep -q '^ 1 kind: ConfigMap$'
+            echo "$kinds" | grep -q '^ 2 kind: Cluster$'
+            # The Service "flagd" must not inject FLAGD_PORT into flagd or Ordering
+            [ "$(grep -c 'enableServiceLinks: false' /tmp/23.yaml)" = 2 ]
+          done
+
+      - name: The platform renders the Application of 23 with the flag data ignored
+        run: |
+          helm template platform platform/apps -f platform/apps/values-flags.yaml > /tmp/apps-flags.yaml
+          grep -q '^  name: feature-flags$' /tmp/apps-flags.yaml
+          grep -q 'path: 23-feature-flags/k8s/overlays/local' /tmp/apps-flags.yaml
+          grep -q -- '- /data' /tmp/apps-flags.yaml
+          grep -q -- '- RespectIgnoreDifferences=true' /tmp/apps-flags.yaml
+          helm template platform platform/apps -f platform/apps/values-full.yaml | grep -q 'path: 23-feature-flags/k8s$'
+          [ "$(helm template platform platform/apps | grep -c '^  name: feature-flags$' || true)" = 0 ]
+
+  e2e:
+    needs: [verify, checks]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - uses: ./.github/actions/maven-cache
+        with:
+          subproject: 23-feature-flags
+
+      - name: End-to-end test in Compose
+        run: 23-feature-flags/scripts/compose-e2e.sh
+
+  e2e-kind:
+    needs: [verify, checks]
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - uses: ./.github/actions/maven-cache
+        with:
+          subproject: 23-feature-flags
+
+      # Three kind nodes exceed the runner's default inotify limits ("too many open files")
+      - name: Raise inotify limits
+        run: sudo sysctl fs.inotify.max_user_instances=1024 fs.inotify.max_user_watches=524288
+
+      - uses: helm/kind-action@v1
+        with:
+          config: platform/kind/cluster.yaml
+          cluster_name: hephaestus
+
+      - name: Bootstrap platform (profile flags)
+        env:
+          REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: platform/bootstrap.sh flags "$REVISION"
+
+      # feature-flags is not waited for here: its pods need the images deploy-local.sh loads
+      - name: Wait for the platform Applications
+        run: |
+          deadline=$(( $(date +%s) + 1200 ))
+          while true; do
+            states=$(kubectl -n argocd get applications -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.status.sync.status}{" "}{.status.health.status}{"\n"}{end}' | grep -vE '^(feature-flags|platform) ' || true)
+            echo "$states"
+            [ -n "$states" ] && ! echo "$states" | grep -v ' Synced Healthy$' >/dev/null && break
+            [ "$(date +%s)" -ge "$deadline" ] && exit 1
+            sleep 20
+          done
+
+      - name: Deploy 23
+        run: 23-feature-flags/scripts/deploy-local.sh
+
+      - name: Live on kind (rollout by ConfigMap under load, kill switch, Argo CD keeps the edit)
+        env:
+          STEP: 30s
+        run: 23-feature-flags/scripts/live.sh
+
+      - name: Diagnostics
+        if: failure()
+        run: |
+          kubectl -n argocd get applications -o wide || true
+          kubectl -n argocd get application feature-flags -o jsonpath='{.status.conditions}{"\n"}{.status.operationState.message}{"\n"}' || true
+          kubectl get pods -A -o wide || true
+          kubectl get events -A --sort-by=.metadata.creationTimestamp | tail -80 || true
+          for d in flagd ordering gateway inventory; do kubectl -n hephaestus-23 logs deploy/$d --tail=60 || true; done
+          kubectl -n hephaestus-23 get configmap feature-flags -o yaml || true
+
+      - name: Upload live output
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: 23-feature-flags-live
+          path: 23-feature-flags/target/
+          if-no-files-found: ignore
+
+  publish:
+    needs: [e2e, e2e-kind]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    strategy:
+      matrix:
+        module: [inventory, ordering, gateway]
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/publish-image.yml
+    with:
+      subproject: 23-feature-flags
+      module: ${{ matrix.module }}
+      image-name: hephaestus/feature-flags-${{ matrix.module }}

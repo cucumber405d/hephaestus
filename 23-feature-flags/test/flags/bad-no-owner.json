@@ -1,0 +1,2 @@
+{ "flags": { "order-intake": { "state": "ENABLED", "variants": { "on": true, "off": false },
+  "defaultVariant": "on", "metadata": { "kind": "ops", "review-by": "permanent" } } } }

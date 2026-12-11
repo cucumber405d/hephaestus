@@ -1,0 +1,3 @@
+{ "flags": { "order-stock-precheck": { "state": "ENABLED", "variants": { "on": true, "off": false },
+  "defaultVariant": "off", "targeting": { "fractional": [["on", 10], ["off", 80]] },
+  "metadata": { "owner": "ordering", "kind": "release", "review-by": "2027-03-31" } } } }

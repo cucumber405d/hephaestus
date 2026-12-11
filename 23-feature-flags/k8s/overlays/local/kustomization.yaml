@@ -1,0 +1,37 @@
+# 23 with the images built here (jib:dockerBuild) and loaded into kind: platform profile "flags" points Argo CD here,
+# scripts/deploy-local.sh builds and loads the images.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: hephaestus-23
+
+resources:
+  - ../../app
+  - ../../../flags
+
+images:
+  - name: inventory
+    newName: hephaestus/flags-inventory
+    newTag: jib
+  - name: ordering
+    newName: hephaestus/flags-ordering
+    newTag: jib
+  - name: gateway
+    newName: hephaestus/flags-gateway
+    newTag: jib
+
+# The local images exist only in kind; flagd's image is pulled as usual
+patches:
+  - target:
+      kind: Deployment
+      name: (gateway|ordering|inventory)
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/imagePullPolicy
+        value: Never
+  - target:
+      kind: Job
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/imagePullPolicy
+        value: Never

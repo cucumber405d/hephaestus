@@ -1,0 +1,9 @@
+# The 23 services and flagd, without images: k8s/ (GHCR) and k8s/overlays/local (kind) set them.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - inventory.yaml
+  - ordering.yaml
+  - flagd.yaml
+  - gateway.yaml

@@ -1,0 +1,25 @@
+{
+  "$schema": "https://flagd.dev/schema/v0/flags.json",
+  "flags": {
+    "order-intake": {
+      "state": "ENABLED",
+      "variants": { "on": true, "off": false },
+      "defaultVariant": "on",
+      "metadata": { "owner": "ops", "kind": "ops", "review-by": "permanent" }
+    },
+    "order-stock-precheck": {
+      "state": "ENABLED",
+      "variants": { "on": true, "off": false },
+      "defaultVariant": "off",
+      "targeting": { "fractional": [["on", 10], ["off", 90]] },
+      "metadata": { "owner": "ordering", "kind": "release", "review-by": "2027-03-31" }
+    },
+    "max-order-lines": {
+      "state": "ENABLED",
+      "variants": { "retail": 20, "wholesale": 50 },
+      "defaultVariant": "retail",
+      "targeting": { "if": [{ "==": [{ "var": "segment" }, "wholesale"] }, "wholesale", "retail"] },
+      "metadata": { "owner": "sales", "kind": "permission", "review-by": "permanent" }
+    }
+  }
+}
