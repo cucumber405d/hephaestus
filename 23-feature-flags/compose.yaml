@@ -1,6 +1,9 @@
 # The whole 23 stack from the Jib images (build: ../mvnw -f pom.xml package jib:dockerBuild -DskipTests).
 #   docker compose up -d        -> http://localhost:23080/api/stock/ANVIL-01, POST http://localhost:23080/api/orders
 # Only the Gateway is published on the host; the services talk to each other by Compose DNS names.
+# Flags: flags-init seeds the named volume "flags" from ./flags/flags.json once (a bind mount from the Windows
+# filesystem would not deliver file-change events to flagd). From then on the volume is the live flag state:
+# scripts/flags.sh edits it, restarts keep it, "down -v" or "flags.sh reset" bring back the repo file.
 services:
   inventory-db:
     image: postgres:17
@@ -38,6 +41,24 @@ services:
       inventory-db:
         condition: service_healthy
 
+  flags-init:
+    image: busybox:1.37
+    # Seed only: compose re-runs this on every start of flagd, and a copy would wipe the switched flags
+    command: ["sh", "-c", "[ -f /flags/flags.json ] || { cp /src/flags.json /flags/flags.json && chmod 644 /flags/flags.json; }"]
+    volumes:
+      - ./flags:/src:ro
+      - flags:/flags
+
+  # Distroless image: no shell and no wget for a healthcheck; scripts wait for it through Ordering instead.
+  flagd:
+    image: ghcr.io/open-feature/flagd:v0.19.0
+    command: ["start", "--uri", "file:/flags/flags.json"]
+    volumes:
+      - flags:/flags
+    depends_on:
+      flags-init:
+        condition: service_completed_successfully
+
   ordering:
     image: hephaestus/flags-ordering:${IMAGE_TAG:-jib}
     environment:
@@ -46,7 +67,9 @@ services:
       SPRING_DATASOURCE_USERNAME: ordering
       SPRING_DATASOURCE_PASSWORD: ordering
       INVENTORY_URL: http://inventory:8080
+      FLAGS_HOST: flagd
     mem_limit: 768m
+    # No depends_on flagd on purpose: Ordering starts and serves with the flag defaults while flagd is down.
     depends_on:
       ordering-db:
         condition: service_healthy
@@ -60,3 +83,6 @@ services:
     mem_limit: 512m
     ports:
       - "${GATEWAY_PORT:-23080}:8080"
+
+volumes:
+  flags:
