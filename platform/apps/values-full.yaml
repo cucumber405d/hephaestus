@@ -1,4 +1,6 @@
-# Everything subprojects 06-12 need: adds Kafka (Strimzi), Keycloak and Redis (about 8-10 GB RAM)
+# Everything, subprojects 05-21: Kafka, Keycloak, Redis, KEDA, Istio, monitoring, Argo Rollouts, OpenBao, Kyverno and
+# all subproject Applications. Not measured, but far beyond 8-10 GB: a VM with 10-12 GB does not bring it up. For work
+# on one subproject use its profile (scaling, mesh, delivery, supply-chain).
 components:
   argocd: true
   gateway: true

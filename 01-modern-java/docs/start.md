@@ -9,11 +9,12 @@ $env:JAVA_HOME = (Get-ChildItem "C:\Program Files\Eclipse Adoptium" -Directory |
 # Сборка и тесты
 .\mvnw.cmd -f 01-modern-java/pom.xml verify
 
-# Форматирование — только на JDK 25 (palantir-java-format не работает на JDK 27)
+# Форматирование — только на JDK 25 (palantir-java-format не работает на JDK 27); любой установленный JDK 25
 $jdk27 = $env:JAVA_HOME
-$env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-25.0.5.8-hotspot"; .\mvnw.cmd -f 01-modern-java/pom.xml -q spotless:apply
+$env:JAVA_HOME = (Get-ChildItem "C:\Program Files\Eclipse Adoptium" -Directory | Where-Object Name -like "jdk-25*" | Select-Object -First 1).FullName
+.\mvnw.cmd -f 01-modern-java/pom.xml -q spotless:apply
 $env:JAVA_HOME = $jdk27
 
-# Тесты с выходом в интернет (HTTP/3)
-.\mvnw.cmd -f 01-modern-java/next/pom.xml test -Dgroups=network
+# Тесты с выходом в интернет (HTTP/3): включить группу network и снять её исключение из POM
+.\mvnw.cmd -f 01-modern-java/next/pom.xml test -Dgroups=network -DtestExcludedGroups=none
 ```

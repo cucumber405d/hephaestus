@@ -37,7 +37,8 @@ Delivery) и сам Ordering как слушатель ответов работ
 - **Payment, Inventory, Delivery**: `ScaledObject` с триггером `kafka` на свою консьюмер-группу и топики,
   `lagThreshold` — стартово 20 сообщений на реплику, `activationLagThreshold` 0, `minReplicaCount` 1 (не ноль:
   ноль даёт холодный старт посреди саги и проблему с автообнаружением топиков), `maxReplicaCount` = число партиций.
-- **Ordering**: `minReplicaCount` 2 (вход HTTP не должен исчезать при drain узла); два триггера — `cpu` (утилизация 60 %) для приёма заказов и `kafka` на группу `ordering`
+- **Ordering**: `minReplicaCount` 2 (вход HTTP не должен исчезать при drain узла); два триггера — `cpu` для приёма заказов (`AverageValue` 300m на под, а не процент от маленького request: 60 % от 100m
+  держали бы 6 реплик) и `kafka` на группу `ordering`
   (ответы и события участников); KEDA берёт максимум.
 - **Партиции**: в 12 топики саги — 6 партиций (было 3), объявлены как Strimzi `KafkaTopic`; `maxReplicaCount` 6 (у Delivery 3, см. ADR-0008).
   Ключ — id заказа, поэтому порядок сообщений одного заказа сохраняется при любом числе партиций.

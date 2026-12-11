@@ -18,6 +18,8 @@
         <java.version>27</java.version>
         <!-- palantir-java-format parses neither Java 27 preview syntax nor runs on JDK 27: no formatting here -->
         <spotless.apply.skip>true</spotless.apply.skip>
+        <!-- Tag excluded by surefire below; "none" to run the network tests (docs/start.md) -->
+        <testExcludedGroups>network</testExcludedGroups>
     </properties>
 
     <dependencies>
@@ -49,8 +51,10 @@
                 <artifactId>maven-surefire-plugin</artifactId>
                 <configuration>
                     <argLine>@{argLine} -javaagent:${org.mockito:mockito-core:jar} -Xshare:off --enable-preview</argLine>
-                    <!-- tests that need the public internet run manually: -Dgroups=network -->
-                    <excludedGroups>network</excludedGroups>
+                    <!-- Tests that need the public internet are excluded by default. Manually:
+                         -Dgroups=network -DtestExcludedGroups=none (an explicit excludedGroups here would win over
+                         -Dgroups and run nothing; no dot in the property name: PowerShell splits -Da.b=c) -->
+                    <excludedGroups>${testExcludedGroups}</excludedGroups>
                 </configuration>
             </plugin>
         </plugins>
