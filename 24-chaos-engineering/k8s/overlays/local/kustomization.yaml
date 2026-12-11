@@ -1,0 +1,27 @@
+# 24 with the images built here (jib:dockerBuild) and loaded into kind: platform profile "chaos" points Argo CD here,
+# scripts/deploy-local.sh builds and loads the images.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: hephaestus-24
+
+resources:
+  - ../../app
+
+images:
+  - name: inventory
+    newName: hephaestus/chaos-inventory
+    newTag: jib
+  - name: supplier
+    newName: hephaestus/chaos-supplier
+    newTag: jib
+
+# The local images exist only in kind
+patches:
+  - target:
+      kind: Deployment
+      name: (inventory|supplier)
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/imagePullPolicy
+        value: Never

@@ -1,0 +1,24 @@
+{{- if .Values.components.chaosEngineering }}
+# 24-chaos-engineering: the 08 services that Chaos Mesh breaks (http://chaos.localtest.me). Needs gateway, cnpg and,
+# for the experiments, chaosMesh. Profile "chaos" deploys the local overlay (images loaded into kind by deploy-local.sh).
+# The experiments are not here: scripts apply and remove them, so Argo CD never re-creates a finished one.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: chaos-engineering
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: {{ .Values.repoURL }}
+    targetRevision: {{ .Values.targetRevision | quote }}
+    path: {{ .Values.chaosEngineeringPath }}
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: hephaestus-24
+  {{- include "platform.syncPolicy" . | nindent 2 }}
+{{- end }}
