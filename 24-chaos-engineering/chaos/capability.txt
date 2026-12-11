@@ -1,0 +1,8 @@
+# Chaos Mesh fault kinds on this cluster (2026-12-11, v1.36.1, written by scripts/capability.sh)
+NetworkChaos  supported   delay seen: 3.001788s
+PodChaos      supported   pod replaced
+HTTPChaos     supported   503 seen
+StressChaos   supported   injected (load not measured here)
+DNSChaos      supported   name not resolved
+TimeChaos     supported   running process 3601s behind
+Workflow      supported   accomplished

@@ -3,12 +3,12 @@ kind: TimeChaos
 metadata:
   name: cap-time
 spec:
-  # The wall clock of probe-client runs one hour behind; monotonic clocks are left alone
+  # The wall clock of probe-clock (a running process) runs one hour behind; monotonic clocks are left alone
   mode: all
   selector:
     namespaces: [hephaestus-24]
     labelSelectors:
-      app.kubernetes.io/name: probe-client
+      app.kubernetes.io/name: probe-clock
   timeOffset: -1h
   clockIds: [CLOCK_REALTIME]
   duration: 40s

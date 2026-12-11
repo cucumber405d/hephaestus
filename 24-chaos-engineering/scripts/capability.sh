@@ -21,7 +21,7 @@ kubectl -n chaos-mesh rollout status ds/chaos-daemon --timeout=300s >/dev/null
 kubectl create namespace "$NS" --dry-run=client -o yaml | kubectl apply -f - >/dev/null
 k apply -f "$DIR/targets.yaml" >/dev/null
 k rollout status deploy/probe-target --timeout=180s >/dev/null
-k wait --for=condition=Ready pod/probe-client --timeout=180s >/dev/null
+k wait --for=condition=Ready pod/probe-client pod/probe-clock --timeout=180s >/dev/null
 cleanup() {
     k delete -f "$DIR" --ignore-not-found --wait=false >/dev/null 2>&1 || true
 }
@@ -86,11 +86,12 @@ if why=$(inject dns-error.yaml cap-dns dnschaos); then
 else record DNSChaos unsupported "not injected: $why"; fi
 remove dns-error.yaml
 
-# TimeChaos: the client's wall clock an hour behind the target's
+# TimeChaos: the running clock process an hour behind the true time (a new process would not be affected)
 if why=$(inject time-offset.yaml cap-time timechaos); then
-    c=$(client date +%s); t=$(k exec deploy/probe-target -- date +%s | tr -d '\r')
+    sleep 3
+    c=$(k logs probe-clock --tail=1 | tr -d '\r'); t=$(k exec deploy/probe-target -- date +%s | tr -d '\r')
     d=$(( t - c ))
-    if [ "$d" -ge 3500 ] && [ "$d" -le 3700 ]; then record TimeChaos supported "client ${d}s behind"
+    if [ "$d" -ge 3500 ] && [ "$d" -le 3700 ]; then record TimeChaos supported "running process ${d}s behind"
     else record TimeChaos unsupported "injected, but the difference is ${d}s"; fi
 else record TimeChaos unsupported "not injected: $why"; fi
 remove time-offset.yaml

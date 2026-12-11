@@ -43,3 +43,17 @@ spec:
     - name: curl
       image: curlimages/curl:8.17.0
       command: ["sleep", "86400"]
+---
+# TimeChaos patches the clock of processes that are running when it is injected (vDSO via ptrace); a "date" started
+# afterwards by kubectl exec is a new process and keeps the true time. This one prints its own wall clock every second.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: probe-clock
+  labels:
+    app.kubernetes.io/name: probe-clock
+spec:
+  containers:
+    - name: clock
+      image: python:3.13-alpine
+      command: ["python", "-u", "-c", "import time\nwhile True:\n    print(int(time.time()))\n    time.sleep(1)"]
