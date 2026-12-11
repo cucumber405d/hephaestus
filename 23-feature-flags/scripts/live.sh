@@ -2,13 +2,15 @@
 # 23 live on kind: the stock precheck rolled out 10 -> 50 -> 100 % under load by editing the flag ConfigMap only,
 # the order intake kill switch timed, and Argo CD leaving the edited flags alone.
 # For each step: switch, wait until Ordering answers by the new flags (a sweep over c-0..c-99 changes and holds), then
-# 60 s of k6 load: every customer seen, none both on and off, the share within 5 p.p. of the step.
-#   23-feature-flags/scripts/live.sh        (after scripts/deploy-local.sh; RESULTS=dir for the k6 output)
+# $STEP (60 s) of k6 load: every customer seen, none both on and off, the share within 5 p.p. of the step.
+#   23-feature-flags/scripts/live.sh        (after scripts/deploy-local.sh; RESULTS=dir for the k6 output,
+#                                            STEP=30s for shorter load steps, as in CI)
 # Needs kubectl, curl, python3.
 set -euo pipefail
 cd "$(dirname "$0")/.."   # 23-feature-flags
 source scripts/lib.sh
 OUT="${RESULTS:-target/live}"
+STEP="${STEP:-60s}"
 mkdir -p "$OUT"
 flags() { scripts/flags.sh --kube "$@" >/dev/null; }
 
@@ -29,12 +31,12 @@ await_sweep() {
     done
 }
 
-# load_step <percent>: 60 s of k6 in the cluster; checks the step and prints the share
+# load_step <percent>: $STEP of k6 in the cluster; checks the step and prints the share
 load_step() {
     local log="$OUT/k6-$1.log"
     k delete pod k6-flags --ignore-not-found >/dev/null
     k run k6-flags -i --rm --restart=Never --image="$LOAD_IMAGE" --env=BASE=http://gateway --env=RATE=20 \
-        --env=DURATION=60s -- run --quiet - < scripts/load.js > "$log" 2>&1 || true
+        --env="DURATION=$STEP" -- run --quiet - < scripts/load.js > "$log" 2>&1 || true
     python3 scripts/live_check.py "$1" "$log" | tr -d '\r'
 }
 
