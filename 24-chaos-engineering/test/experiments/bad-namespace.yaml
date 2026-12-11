@@ -1,0 +1,12 @@
+apiVersion: chaos-mesh.org/v1alpha1
+kind: PodChaos
+metadata:
+  name: bad-namespace
+spec:
+  action: pod-kill
+  mode: one
+  selector:
+    namespaces: [argocd]
+    labelSelectors:
+      app.kubernetes.io/name: argocd-server
+  duration: 30s

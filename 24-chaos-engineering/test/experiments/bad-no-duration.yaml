@@ -1,0 +1,13 @@
+apiVersion: chaos-mesh.org/v1alpha1
+kind: NetworkChaos
+metadata:
+  name: bad-no-duration
+spec:
+  action: delay
+  mode: all
+  selector:
+    namespaces: [hephaestus-24]
+    labelSelectors:
+      app.kubernetes.io/name: supplier
+  delay:
+    latency: 100ms
