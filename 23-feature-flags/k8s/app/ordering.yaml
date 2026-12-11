@@ -102,6 +102,8 @@ spec:
       labels:
         app.kubernetes.io/name: ordering
     spec:
+      # The flagd provider reads FLAGD_* variables as defaults; the Service "flagd" would inject FLAGD_PORT etc.
+      enableServiceLinks: false
       terminationGracePeriodSeconds: 45
       securityContext:
         runAsNonRoot: true

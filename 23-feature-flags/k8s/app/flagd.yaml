@@ -19,6 +19,9 @@ spec:
       labels:
         app.kubernetes.io/name: flagd
     spec:
+      # The Service "flagd" would inject FLAGD_PORT=tcp://<ip>:8013, which flagd reads as its own port setting and
+      # refuses ("invalid port value"): no service link variables in this pod
+      enableServiceLinks: false
       securityContext:
         runAsNonRoot: true
         runAsUser: 65532
