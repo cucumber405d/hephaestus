@@ -41,3 +41,5 @@ components:
   # 21: 07's services with keyless-signed GHCR images, secrets seeded into the declarative OpenBao, TLS
   # (drills: profile supply-chain + deploy-local.sh)
   supplyChainSecrets: true
+  # 23: the 06 services with OpenFeature flags served by flagd (images from GHCR after the first publish on main)
+  featureFlags: true

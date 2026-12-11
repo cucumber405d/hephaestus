@@ -1,0 +1,31 @@
+{{- if .Values.components.featureFlags }}
+# 23-feature-flags: the 06 services with OpenFeature flags in Ordering, served by flagd (http://flags.localtest.me).
+# Needs gateway and cnpg. Profile "flags" deploys the local overlay (images loaded into kind by deploy-local.sh).
+# The flag ConfigMap is created from git, then switched in the cluster: Argo CD must not revert its data.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: feature-flags
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: {{ .Values.repoURL }}
+    targetRevision: {{ .Values.targetRevision | quote }}
+    path: {{ .Values.featureFlagsPath }}
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: hephaestus-23
+  ignoreDifferences:
+    - kind: ConfigMap
+      name: feature-flags
+      namespace: hephaestus-23
+      jsonPointers:
+        - /data
+  # A sync (selfHeal) keeps the switched flags only with RespectIgnoreDifferences
+  {{- include "platform.syncPolicyWith" (list "RespectIgnoreDifferences=true") | nindent 2 }}
+{{- end }}

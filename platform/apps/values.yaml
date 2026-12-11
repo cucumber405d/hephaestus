@@ -88,3 +88,8 @@ components:
   kyverno: false
   # 21: 07's services with signed images and OpenBao secrets (needs keycloak and the four above)
   supplyChainSecrets: false
+  # 23: the 06 services with OpenFeature flags served by flagd (needs gateway, cnpg); on in profiles full and flags
+  featureFlags: false
+
+# 23: which kustomization Argo CD deploys; profile "flags" uses the local overlay (images loaded into kind)
+featureFlagsPath: 23-feature-flags/k8s

@@ -1,0 +1,16 @@
+# The ConfigMap "feature-flags" from flags.json, for k8s/ and k8s/overlays/local. It lives here, next to the file,
+# because kustomize loads files only from within a kustomization's own directory.
+# No name suffix hash: Argo CD's ignoreDifferences (platform/apps/templates/feature-flags.yaml) matches it by name,
+# and an edit by flags.sh --kube must not create a new ConfigMap.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+generatorOptions:
+  disableNameSuffixHash: true
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+
+configMapGenerator:
+  - name: feature-flags
+    files:
+      - flags.json
