@@ -39,7 +39,7 @@ FlagdProvider: in-process (sync с flagd:8015, вычисление локаль
 Argo CD: Application `feature-flags` с `ignoreDifferences` на `/data` этого ConfigMap и
 `RespectIgnoreDifferences=true` — первую версию флагов даёт git, дальше selfHeal правку не откатывает. Профиль
 `flags` направляет Application на `k8s/overlays/local` (образы `:jib` из kind), профиль `full` — на `k8s/`
-(образы из GHCR после публикации на main).
+(образы из GHCR, опубликованные на main).
 
 `enableServiceLinks: false` у flagd и Ordering: Service `flagd` иначе подставляет `FLAGD_PORT=tcp://<ip>:8013`,
 а flagd и Java-провайдер читают `FLAGD_*` как свои настройки (flagd падал «invalid port value»).

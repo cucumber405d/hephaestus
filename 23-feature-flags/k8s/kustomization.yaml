@@ -10,14 +10,14 @@ resources:
   - app
   - ../flags
 
-# Images published by CI on main: set the tags to sha-<7> of the merge commit after the first publish.
+# Images published by CI on main: sha-<7> of the merge commit that built them (PR #64 -> 5c529e1).
 images:
   - name: inventory
     newName: ghcr.io/cucumber405d/hephaestus/feature-flags-inventory
-    newTag: sha-unpublished
+    newTag: sha-5c529e1
   - name: ordering
     newName: ghcr.io/cucumber405d/hephaestus/feature-flags-ordering
-    newTag: sha-unpublished
+    newTag: sha-5c529e1
   - name: gateway
     newName: ghcr.io/cucumber405d/hephaestus/feature-flags-gateway
-    newTag: sha-unpublished
+    newTag: sha-5c529e1
