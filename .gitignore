@@ -13,3 +13,6 @@ target/
 .sonar/
 # fixture inputs of 22-quality-gates/scripts/test/report-fixture.sh are Maven logs
 !22-quality-gates/scripts/test/report-fixture/logs/*.log
+
+# Python bytecode of the scripts
+__pycache__/
