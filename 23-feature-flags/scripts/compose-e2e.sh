@@ -113,7 +113,9 @@ ok "internal reservation API: 404 at the gateway"
 
 echo "==> feature flags"
 flags set order-stock-precheck 100
-await_order 10 "$SHORT" 409 on || fail "precheck 100 %: header never became on"
+# The first switch also waits for Ordering's provider to be in sync: on a busy start its first connection to flagd can
+# miss the 1 s init deadline, and the reconnect backs off up to ~12 s (Ordering serves the defaults meanwhile)
+await_order 60 "$SHORT" 409 on || fail "precheck 100 %: header never became on"
 grep -q '"skus":\["SWORD-01","TONGS-01"\]' /tmp/23-e2e-body.json || fail "precheck must name both SKUs: $(cat /tmp/23-e2e-body.json)"
 ok "precheck 100 %: 409 with both short SKUs, X-Stock-Precheck: on"
 flags set order-stock-precheck 0

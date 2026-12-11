@@ -10,8 +10,13 @@ cd "$(dirname "$0")/.."   # 23-feature-flags
 source scripts/lib.sh
 CLUSTER="${KIND_CLUSTER:-hephaestus}"
 
-kubectl -n argocd get application feature-flags >/dev/null 2>&1 \
-    || fail "no Argo CD Application feature-flags: run platform/bootstrap.sh flags <branch> first"
+# Right after bootstrap.sh the root Application may not have created the child Applications yet
+deadline=$(( $(now) + 600 ))
+until kubectl -n argocd get application feature-flags >/dev/null 2>&1; do
+    [ "$(now)" -lt "$deadline" ] \
+        || fail "no Argo CD Application feature-flags after 10 min: run platform/bootstrap.sh flags <branch> first"
+    sleep 5
+done
 
 if [ "${SKIP_BUILD:-false}" != "true" ]; then
     ../mvnw -B -ntp -q -f pom.xml package jib:dockerBuild -DskipTests -Dspotless.check.skip=true

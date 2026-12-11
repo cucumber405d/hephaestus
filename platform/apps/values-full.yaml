@@ -1,6 +1,6 @@
-# Everything, subprojects 05-21: Kafka, Keycloak, Redis, KEDA, Istio, monitoring, Argo Rollouts, OpenBao, Kyverno and
+# Everything, subprojects 05-23: Kafka, Keycloak, Redis, KEDA, Istio, monitoring, Argo Rollouts, OpenBao, Kyverno and
 # all subproject Applications. Not measured, but far beyond 8-10 GB: a VM with 10-12 GB does not bring it up. For work
-# on one subproject use its profile (scaling, mesh, delivery, supply-chain).
+# on one subproject use its profile (scaling, mesh, delivery, supply-chain, flags).
 components:
   argocd: true
   gateway: true
