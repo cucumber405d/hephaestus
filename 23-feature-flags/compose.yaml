@@ -68,6 +68,8 @@ services:
       SPRING_DATASOURCE_PASSWORD: ordering
       INVENTORY_URL: http://inventory:8080
       FLAGS_HOST: flagd
+      # in-process (sync, local evaluation) or rpc (a call to flagd per evaluation): scripts/drill.sh compares them
+      FLAGS_PROVIDER: ${FLAGS_PROVIDER:-in-process}
     mem_limit: 768m
     # No depends_on flagd on purpose: Ordering starts and serves with the flag defaults while flagd is down.
     depends_on:
