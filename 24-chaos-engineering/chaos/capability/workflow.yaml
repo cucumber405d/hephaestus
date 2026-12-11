@@ -1,0 +1,15 @@
+apiVersion: chaos-mesh.org/v1alpha1
+kind: Workflow
+metadata:
+  name: cap-workflow
+spec:
+  entry: entry
+  templates:
+    - name: entry
+      templateType: Serial
+      deadline: 60s
+      children:
+        - pause
+    - name: pause
+      templateType: Suspend
+      deadline: 5s

@@ -1,0 +1,14 @@
+apiVersion: chaos-mesh.org/v1alpha1
+kind: TimeChaos
+metadata:
+  name: cap-time
+spec:
+  # The wall clock of probe-client runs one hour behind; monotonic clocks are left alone
+  mode: all
+  selector:
+    namespaces: [hephaestus-24]
+    labelSelectors:
+      app.kubernetes.io/name: probe-client
+  timeOffset: -1h
+  clockIds: [CLOCK_REALTIME]
+  duration: 40s

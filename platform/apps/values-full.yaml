@@ -1,6 +1,6 @@
-# Everything, subprojects 05-23: Kafka, Keycloak, Redis, KEDA, Istio, monitoring, Argo Rollouts, OpenBao, Kyverno and
+# Everything, subprojects 05-24: Kafka, Keycloak, Redis, KEDA, Istio, monitoring, Argo Rollouts, OpenBao, Kyverno and
 # all subproject Applications. Not measured, but far beyond 8-10 GB: a VM with 10-12 GB does not bring it up. For work
-# on one subproject use its profile (scaling, mesh, delivery, supply-chain, flags).
+# on one subproject use its profile (scaling, mesh, delivery, supply-chain, flags, chaos).
 components:
   argocd: true
   gateway: true
@@ -45,3 +45,6 @@ components:
   supplyChainSecrets: true
   # 23: the 06 services with OpenFeature flags served by flagd (images from GHCR after the first publish on main)
   featureFlags: true
+  # 24: Chaos Mesh and the 08 services it breaks (experiments are run by 24-chaos-engineering/scripts, not by Argo CD)
+  chaosMesh: true
+  chaosEngineering: true

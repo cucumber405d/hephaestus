@@ -1,0 +1,37 @@
+{{- if .Values.components.chaosMesh }}
+# Chaos Mesh: faults as Kubernetes resources (24). kind runs containerd; the daemon on every node is privileged.
+# The dashboard is not exposed: kubectl -n chaos-mesh port-forward svc/chaos-dashboard 2333.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: chaos-mesh
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://charts.chaos-mesh.org
+    chart: chaos-mesh
+    targetRevision: {{ .Values.versions.chaosMesh | quote }}
+    helm:
+      releaseName: chaos-mesh
+      valuesObject:
+        controllerManager:
+          replicaCount: 1
+        chaosDaemon:
+          runtime: containerd
+          socketPath: /run/containerd/containerd.sock
+        # DNSChaos needs Chaos Mesh's own DNS server
+        dnsServer:
+          create: true
+        dashboard:
+          # Local cluster only, no ingress: no login
+          securityMode: false
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: chaos-mesh
+  {{- include "platform.syncPolicy" . | nindent 2 }}
+{{- end }}

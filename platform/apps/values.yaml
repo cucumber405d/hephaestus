@@ -18,6 +18,8 @@ versions:
   # 12: KEDA 2.21 supports Kubernetes 1.34-1.36 (kind node images of kind 0.30+); 2.20.x for 1.33-1.35
   # renovate: datasource=helm registryUrl=https://kedacore.github.io/charts depName=keda
   keda: 2.21.0
+  # renovate: datasource=helm registryUrl=https://charts.chaos-mesh.org depName=chaos-mesh
+  chaosMesh: 2.8.8
   # renovate: datasource=helm registryUrl=https://kubernetes-sigs.github.io/metrics-server depName=metrics-server
   metricsServer: 3.13.0
   # 17: Temporal's Helm chart 1.8.0 = server 1.32.2 (no database sub-charts)
@@ -90,6 +92,12 @@ components:
   supplyChainSecrets: false
   # 23: the 06 services with OpenFeature flags served by flagd (needs gateway, cnpg); on in profiles full and flags
   featureFlags: false
+  # 24: Chaos Mesh, and the 08 services it breaks (needs gateway, cnpg); on in profiles full and chaos
+  chaosMesh: false
+  chaosEngineering: false
 
 # 23: which kustomization Argo CD deploys; profile "flags" uses the local overlay (images loaded into kind)
 featureFlagsPath: 23-feature-flags/k8s
+
+# 24: which kustomization Argo CD deploys; profile "chaos" uses the local overlay (images loaded into kind)
+chaosEngineeringPath: 24-chaos-engineering/k8s

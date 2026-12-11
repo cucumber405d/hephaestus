@@ -1,0 +1,21 @@
+# 24 on a laptop and in CI: the minimal profile plus Chaos Mesh and 24 from the local overlay (images built and loaded
+# into kind by 24-chaos-engineering/scripts/deploy-local.sh).
+components:
+  argocd: true
+  gateway: true
+  cnpg: true
+  observability: true
+  catalog: true
+  strimzi: false
+  kafka: false
+  keycloak: false
+  redis: false
+  # Subproject services (their images must be in GHCR: enabled after the first publish on main)
+  serviceCommunication: true
+  # 07: needs keycloak (full profile only); off until its images are published
+  security: false
+  # 24: Chaos Mesh and the 08 services it breaks
+  chaosMesh: true
+  chaosEngineering: true
+
+chaosEngineeringPath: 24-chaos-engineering/k8s/overlays/local

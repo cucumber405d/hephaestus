@@ -1,0 +1,15 @@
+apiVersion: chaos-mesh.org/v1alpha1
+kind: NetworkChaos
+metadata:
+  name: cap-delay
+spec:
+  # The answers of probe-target leave 1 s late
+  action: delay
+  mode: all
+  selector:
+    namespaces: [hephaestus-24]
+    labelSelectors:
+      app.kubernetes.io/name: probe-target
+  delay:
+    latency: 1000ms
+  duration: 40s
