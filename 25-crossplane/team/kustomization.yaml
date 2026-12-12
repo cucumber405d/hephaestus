@@ -1,0 +1,8 @@
+# A product team's namespace on the platform (Argo CD Application "crossplane-team").
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: hephaestus-25
+
+resources:
+  - catalog-app.yaml

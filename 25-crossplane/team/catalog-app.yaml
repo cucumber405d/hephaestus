@@ -1,0 +1,12 @@
+# The whole order of the team: the 02 catalog with its own database. Compare with the ~200 lines of
+# platform/components/catalog that deploy the same image by hand.
+apiVersion: platform.hephaestus.ibikus.de/v1alpha1
+kind: App
+metadata:
+  name: catalog
+spec:
+  image: ghcr.io/cucumber405d/hephaestus/containers-ci-catalog:sha-d730159
+  replicas: 1
+  host: crossplane.localtest.me
+  database:
+    size: small
