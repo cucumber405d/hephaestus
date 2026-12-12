@@ -1,0 +1,18 @@
+# E1 — the 08 latency toxic without a proxy: every packet the Supplier sends leaves 1.5 s late (netem). Even the
+# SYN-ACK is late, so Inventory's 500 ms connect timeout fires before its 1 s read timeout would.
+# Hypothesis: every mechanism answers from the cache; r4j and sccb stop calling once their breaker opens and then
+# answer at once; spring retries every request (3 attempts) and keeps the client waiting.
+apiVersion: chaos-mesh.org/v1alpha1
+kind: NetworkChaos
+metadata:
+  name: e1-supplier-delay
+spec:
+  action: delay
+  mode: all
+  selector:
+    namespaces: [hephaestus-24]
+    labelSelectors:
+      app.kubernetes.io/name: supplier
+  delay:
+    latency: 1500ms
+  duration: 180s

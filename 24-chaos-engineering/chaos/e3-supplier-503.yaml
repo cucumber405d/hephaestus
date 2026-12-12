@@ -1,0 +1,21 @@
+# E3 — the 08 "/admin/faults 503" without touching the code: the Supplier's answers for ANVIL-01 are replaced by 503
+# (HTTPChaos on the response; the request still reaches the Supplier, so its counter keeps counting). Other SKUs are
+# left alone, so the 404 for an unknown offer stays a 404.
+# Hypothesis (as 08): from the cache; spring sends 3 calls per request (36 for 12), the r4j breaker stops at <= 12,
+# sccb at <= 10; a 404 is an answer, not a failure: never retried.
+apiVersion: chaos-mesh.org/v1alpha1
+kind: HTTPChaos
+metadata:
+  name: e3-supplier-503
+spec:
+  mode: all
+  selector:
+    namespaces: [hephaestus-24]
+    labelSelectors:
+      app.kubernetes.io/name: supplier
+  target: Response
+  port: 8080
+  path: /api/offers/ANVIL-01
+  replace:
+    code: 503
+  duration: 180s

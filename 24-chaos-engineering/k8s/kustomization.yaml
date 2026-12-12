@@ -1,0 +1,18 @@
+# 24 on the shared platform (Argo CD Application "chaos-engineering" in platform/apps, profile full).
+# The experiments in ../chaos are not part of it: scripts apply and remove them.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: hephaestus-24
+
+resources:
+  - app
+
+# Images published by CI on main: set the tags to sha-<7> of the merge commit after the first publish.
+images:
+  - name: inventory
+    newName: ghcr.io/cucumber405d/hephaestus/chaos-engineering-inventory
+    newTag: sha-unpublished
+  - name: supplier
+    newName: ghcr.io/cucumber405d/hephaestus/chaos-engineering-supplier
+    newTag: sha-unpublished

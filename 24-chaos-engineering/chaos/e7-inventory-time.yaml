@@ -1,0 +1,17 @@
+# E7 — Inventory's wall clock runs one hour behind (TimeChaos patches the running JVM's clock_gettime for
+# CLOCK_REALTIME; CLOCK_MONOTONIC, behind System.nanoTime, is left alone).
+# Hypothesis: a constant offset changes no duration — timeouts and the breaker's open interval behave as before —
+# but every timestamp Inventory writes is an hour off: fetchedAt of a cached answer is ~3600 s behind the true time.
+apiVersion: chaos-mesh.org/v1alpha1
+kind: TimeChaos
+metadata:
+  name: e7-inventory-time
+spec:
+  mode: all
+  selector:
+    namespaces: [hephaestus-24]
+    labelSelectors:
+      app.kubernetes.io/name: inventory
+  timeOffset: -1h
+  clockIds: [CLOCK_REALTIME]
+  duration: 300s

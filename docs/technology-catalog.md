@@ -193,7 +193,7 @@
 | ArchUnit | ★ | Архитектурные правила как тесты (обязателен с 02) |
 | Contract tests (Spring Cloud Contract / Pact) | ◆ | |
 | Нагрузочное: **Gatling** (Java DSL) / k6 | ◆ | |
-| Chaos engineering: Chaos Mesh / LitmusChaos, Toxiproxy | ○ | |
+| Chaos engineering: **Chaos Mesh** (24) / LitmusChaos, Toxiproxy (08) | ◆ | Сбои как ресурсы, гипотезы как проверки (24) |
 | E2E в кластере: kind в CI | ◆ | |
 
 ## 14. Документация и архитектура (Documentation as Code)

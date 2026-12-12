@@ -1,0 +1,12 @@
+apiVersion: chaos-mesh.org/v1alpha1
+kind: StressChaos
+metadata:
+  name: bad-no-selector
+spec:
+  mode: all
+  selector:
+    namespaces: [hephaestus-24]
+  stressors:
+    cpu:
+      workers: 1
+  duration: 30s

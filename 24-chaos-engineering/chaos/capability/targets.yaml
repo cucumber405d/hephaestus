@@ -1,0 +1,59 @@
+# Throwaway targets for scripts/capability.sh: a web server and a client pod, labelled so that no experiment of the
+# probe can reach the 24 services.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: probe-target
+  labels:
+    app.kubernetes.io/name: probe-target
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: probe-target
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: probe-target
+    spec:
+      containers:
+        - name: web
+          image: nginx:1.29-alpine
+          ports:
+            - containerPort: 80
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: probe-target
+spec:
+  selector:
+    app.kubernetes.io/name: probe-target
+  ports:
+    - port: 80
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: probe-client
+  labels:
+    app.kubernetes.io/name: probe-client
+spec:
+  containers:
+    - name: curl
+      image: curlimages/curl:8.17.0
+      command: ["sleep", "86400"]
+---
+# TimeChaos patches the clock of processes that are running when it is injected (vDSO via ptrace); a "date" started
+# afterwards by kubectl exec is a new process and keeps the true time. This one prints its own wall clock every second.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: probe-clock
+  labels:
+    app.kubernetes.io/name: probe-clock
+spec:
+  containers:
+    - name: clock
+      image: python:3.13-alpine
+      command: ["python", "-u", "-c", "import time\nwhile True:\n    print(int(time.time()))\n    time.sleep(1)"]

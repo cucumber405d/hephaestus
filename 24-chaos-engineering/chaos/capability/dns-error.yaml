@@ -1,0 +1,15 @@
+apiVersion: chaos-mesh.org/v1alpha1
+kind: DNSChaos
+metadata:
+  name: cap-dns
+spec:
+  # probe-client cannot resolve probe-target any more
+  action: error
+  mode: all
+  patterns:
+    - probe-target*
+  selector:
+    namespaces: [hephaestus-24]
+    labelSelectors:
+      app.kubernetes.io/name: probe-client
+  duration: 40s

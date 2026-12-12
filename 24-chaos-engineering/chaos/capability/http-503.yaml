@@ -1,0 +1,16 @@
+apiVersion: chaos-mesh.org/v1alpha1
+kind: HTTPChaos
+metadata:
+  name: cap-http503
+spec:
+  mode: all
+  selector:
+    namespaces: [hephaestus-24]
+    labelSelectors:
+      app.kubernetes.io/name: probe-target
+  target: Response
+  port: 80
+  path: "*"
+  replace:
+    code: 503
+  duration: 40s

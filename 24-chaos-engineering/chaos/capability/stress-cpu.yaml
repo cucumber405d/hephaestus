@@ -1,0 +1,15 @@
+apiVersion: chaos-mesh.org/v1alpha1
+kind: StressChaos
+metadata:
+  name: cap-cpu
+spec:
+  mode: all
+  selector:
+    namespaces: [hephaestus-24]
+    labelSelectors:
+      app.kubernetes.io/name: probe-target
+  stressors:
+    cpu:
+      workers: 1
+      load: 100
+  duration: 40s

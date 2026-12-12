@@ -1,0 +1,16 @@
+# E4 — the cache dies: the Redis pod is killed; its Deployment starts a new one, empty (no persistence).
+# Hypothesis: live answers go on while Redis is gone (cache errors are swallowed); the new Redis starts empty; the cache
+# fills again with live answers once Inventory's Redis client has reconnected. Until then writes time out and are
+# lost silently (measured: lost writes, seconds until the cache works).
+apiVersion: chaos-mesh.org/v1alpha1
+kind: PodChaos
+metadata:
+  name: e4-redis-kill
+spec:
+  action: pod-kill
+  mode: one
+  selector:
+    namespaces: [hephaestus-24]
+    labelSelectors:
+      app.kubernetes.io/name: redis
+  duration: 30s

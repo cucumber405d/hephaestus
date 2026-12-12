@@ -1,0 +1,58 @@
+{{- if .Values.components.chaosMesh }}
+# Chaos Mesh: faults as Kubernetes resources (24). kind runs containerd; the daemon on every node is privileged.
+# The dashboard is not exposed: kubectl -n chaos-mesh port-forward svc/chaos-dashboard 2333.
+# Needs cert-manager (wave -2) for its webhook certificate: the chart's own certificates are generated at render time,
+# and Argo CD renders again on every sync and retry — certificate and caBundle came from different renders.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: chaos-mesh
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://charts.chaos-mesh.org
+    chart: chaos-mesh
+    targetRevision: {{ .Values.versions.chaosMesh | quote }}
+    helm:
+      releaseName: chaos-mesh
+      valuesObject:
+        controllerManager:
+          replicaCount: 1
+        chaosDaemon:
+          runtime: containerd
+          socketPath: /run/containerd/containerd.sock
+          # The chart makes its certificates at render time, and Argo CD renders on every refresh: the controller and
+          # the daemons ended up with certificates of different CAs ("certificate signed by unknown authority",
+          # HTTPChaos never injected). Local cluster: plain gRPC between controller and daemons.
+          mtls:
+            enabled: false
+        # DNSChaos needs Chaos Mesh's own DNS server
+        dnsServer:
+          create: true
+        dashboard:
+          # Local cluster only, no ingress: no login
+          securityMode: false
+        # The webhook's certificate from cert-manager, its caBundle injected by cert-manager's cainjector
+        webhook:
+          certManager:
+            enabled: true
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: chaos-mesh
+  # cert-manager's cainjector writes the webhooks' caBundle: Argo CD must not empty it again
+  ignoreDifferences:
+    - group: admissionregistration.k8s.io
+      kind: MutatingWebhookConfiguration
+      jqPathExpressions:
+        - .webhooks[]?.clientConfig.caBundle
+    - group: admissionregistration.k8s.io
+      kind: ValidatingWebhookConfiguration
+      jqPathExpressions:
+        - .webhooks[]?.clientConfig.caBundle
+  {{- include "platform.syncPolicyWith" (list "RespectIgnoreDifferences=true") | nindent 2 }}
+{{- end }}

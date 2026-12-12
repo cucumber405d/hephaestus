@@ -24,14 +24,15 @@
 [![21-supply-chain-secrets](https://github.com/cucumber405d/hephaestus/actions/workflows/21-supply-chain-secrets.yml/badge.svg)](https://github.com/cucumber405d/hephaestus/actions/workflows/21-supply-chain-secrets.yml)
 [![22-quality-gates](https://github.com/cucumber405d/hephaestus/actions/workflows/22-quality-gates.yml/badge.svg)](https://github.com/cucumber405d/hephaestus/actions/workflows/22-quality-gates.yml)
 [![23-feature-flags](https://github.com/cucumber405d/hephaestus/actions/workflows/23-feature-flags.yml/badge.svg)](https://github.com/cucumber405d/hephaestus/actions/workflows/23-feature-flags.yml)
+[![24-chaos-engineering](https://github.com/cucumber405d/hephaestus/actions/workflows/24-chaos-engineering.yml/badge.svg)](https://github.com/cucumber405d/hephaestus/actions/workflows/24-chaos-engineering.yml)
 
 Учебный монорепозиторий: микросервисы на современной Java (25 LTS, Spring Boot 4) в Kubernetes по принципам Twelve-Factor App.
 Набор независимых подпроектов, пронумерованных как учебный маршрут; общий домен — «Мастерская Гефеста».
 
 **EN.** Learning monorepo and reference architecture for cloud-native Java: microservices on Java 25 and
-Spring Boot 4, running on Kubernetes, following Twelve-Factor App and DDD. 23 self-contained, numbered
+Spring Boot 4, running on Kubernetes, following Twelve-Factor App and DDD. 24 self-contained, numbered
 subprojects cover event-driven architecture (Kafka, Saga, Outbox), CQRS/Event Sourcing, OAuth2/Keycloak,
-GitOps (Argo CD), service mesh, observability (OpenTelemetry), supply-chain security and feature flags (OpenFeature).
+GitOps (Argo CD), service mesh, observability (OpenTelemetry), supply-chain security, feature flags (OpenFeature) and chaos engineering (Chaos Mesh).
 Shared domain: "Hephaestus' Workshop" (orders, inventory, forge, payment, delivery).
 
 - Спецификация: [docs/superpowers/specs/2026-11-05-hephaestus-root-design.md](docs/superpowers/specs/2026-11-05-hephaestus-root-design.md)
