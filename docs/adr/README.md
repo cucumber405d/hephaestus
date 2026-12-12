@@ -40,3 +40,4 @@
 | [0031](0031-quality-gates.md) | Quality gates — профиль `quality` (Error Prone, NullAway, PIT), строгий на 02, свой SonarQube Community | accepted | весь репозиторий, 02, 22 |
 | [0032](0032-renovate.md) | Обновление зависимостей — Renovate как GitHub App, без автомержа | accepted | весь репозиторий |
 | [0033](0033-feature-flags-openfeature-flagd.md) | Флаги — OpenFeature, flagd in-process, флаги из git с переключением в кластере | accepted | 23, платформа |
+| [0034](0034-chaos-mesh.md) | Хаос-эксперименты — Chaos Mesh, эксперименты в git под управлением скриптов, сервисы 08 как объект | accepted | 24, платформа |

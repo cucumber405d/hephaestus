@@ -193,6 +193,13 @@ kind — Kubernetes IN Docker: инструмент, а не ОС. Каждый 
 прерывает скрипт; наши e2e-скрипты начинают с `docker compose down -v`, поэтому повторный запуск безопасен. Прерывать
 стоит, только если команда не та — иначе потеряно время сборки.
 
+**Q: Скрипт эксперимента «уже полчаса не заканчивается» — что случилось?**
+Ресурс Chaos Mesh удаляется только после того, как контроллер восстановит поды (финализатор). Если эксперимент не
+внедрился (в 24 — разошедшиеся сертификаты контроллера и daemon), восстановление тоже не завершится, и
+`kubectl delete` ждёт вечно. Скрипты 24 ждут 60 с, потом снимают финализатор аннотацией
+`chaos-mesh.chaos-mesh.org/cleanFinalizer=forced`; при этом под может остаться «грязным» (правила iptables), поэтому
+следующий эксперимент начинается со свежих подов.
+
 ### Домен Hephaestus
 
 **Q: Что такое Ordering?**
@@ -347,6 +354,20 @@ Forge: в режиме `debezium` через таблицу `ordering.outbox` и
 - Семантические соглашения OpenTelemetry для флагов (`feature_flag.key`, `feature_flag.result.variant`) и наша метрика `feature_flag.evaluations`.
 - Почему Service с именем `flagd` уронил flagd (`FLAGD_PORT=tcp://…` от service links), и зачем `enableServiceLinks: false`?
 - Почему `docker compose start flagd` запускает заново и его зависимость `flags-init`, и чем это опасно для состояния в томе?
+
+### Chaos engineering
+- Что такое steady state, гипотеза, blast radius и условия прерывания эксперимента; чем эксперимент отличается от теста?
+- Game day против хаоса в CI против хаоса в проде: что проверяет каждый и чем рискует?
+- Как Chaos Mesh вносит сбои: `tc netem`, iptables и прокси (HTTPChaos), stress-ng в cgroup, `/etc/resolv.conf` (DNSChaos), vDSO через ptrace (TimeChaos)? Почему chaos-daemon привилегирован?
+- Почему задержка netem 1,5 с на пакетах срабатывает как connect timeout, а не read timeout, и почему один запрос через задержку 1 с на пакет длится 3 с?
+- Почему TimeChaos не меняет `System.nanoTime`, и что сломалось бы при прыжке часов во время открытого circuit breaker'а?
+- Почему DNSChaos не работает с `readOnlyRootFilesystem`, и как поступить: ослабить защиту или отказаться от эксперимента?
+- Почему DNS-сбой не виден сразу (keep-alive соединения, кэш резолва JVM `networkaddress.cache.ttl`)?
+- Почему результат эксперимента зависит от предыдущего (окно circuit breaker'а), и как это учитывать в game day?
+- Составные сбои: почему открытый breaker и потерянный кэш вместе дают 503, хотя каждый по отдельности переживается? Как защититься (второй уровень кэша, ограничение fallback)?
+- Почему клиент Redis теряет записи после рестарта сервера, и чем опасно «глотать» ошибки кэша?
+- Chaos Mesh против LitmusChaos против Toxiproxy против сбоев в коде; что даёт Workflow со StatusCheck, и почему его «Accomplished» не значит «успешно»?
+- Helm-чарт, генерирующий сертификаты при рендере, под Argo CD: почему расходятся CA, и что делать (cert-manager, ignoreDifferences)?
 
 ### Kubernetes и платформа
 - Что такое operator и CRD (Custom Resource Definition) на примере Strimzi и CloudNativePG?
