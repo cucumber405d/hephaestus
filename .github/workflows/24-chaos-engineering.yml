@@ -1,0 +1,190 @@
+# 24-chaos-engineering: verify (the copy of 08 with its tests) -> checks (scripts, the blast radius of every experiment,
+# the drill report fixture, manifests and the platform render) -> smoke in Docker Compose and chaos on kind with the
+# platform profile "chaos" (capability probe of this runner's kernel, then E1 Supplier slow and E2 Supplier down)
+# -> publish on main. The full drill (scripts/drills.sh, all experiments) is not run here: its numbers come from a laptop.
+name: 24-chaos-engineering
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "24-chaos-engineering/**"
+      - "platform/**"
+      - "pom.xml"
+      - ".mvn/**"
+      - ".github/actions/maven-cache/**"
+      - "mvnw"
+      - "mvnw.cmd"
+      - ".gitattributes"
+      - ".github/workflows/24-chaos-engineering.yml"
+  pull_request:
+    paths:
+      - "24-chaos-engineering/**"
+      - "platform/**"
+      - "pom.xml"
+      - ".mvn/**"
+      - ".github/actions/maven-cache/**"
+      - "mvnw"
+      - "mvnw.cmd"
+      - ".gitattributes"
+      - ".github/workflows/24-chaos-engineering.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    uses: ./.github/workflows/build-subproject.yml
+    with:
+      subproject: 24-chaos-engineering
+
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Scripts are executable in git
+        run: |
+          for f in $(git ls-files '24-chaos-engineering/scripts/*.sh' '24-chaos-engineering/scripts/test/*.sh' '24-chaos-engineering/scripts/*.py'); do
+            [ "$f" = 24-chaos-engineering/scripts/lib.sh ] && continue
+            mode=$(git ls-files -s "$f" | cut -d' ' -f1)
+            echo "$mode $f"
+            [ "$mode" = 100755 ]
+          done
+
+      - name: Every experiment stays in its blast radius; the drill report passes its fixture
+        run: |
+          24-chaos-engineering/scripts/test/experiments-check.sh
+          24-chaos-engineering/scripts/test/drill-fixture.sh
+
+      - name: Manifests render (local overlay and GHCR base)
+        run: |
+          for dir in 24-chaos-engineering/k8s/overlays/local 24-chaos-engineering/k8s; do
+            kubectl kustomize "$dir" > /tmp/24.yaml
+            kinds=$(grep '^kind:' /tmp/24.yaml | sort | uniq -c | tr -s ' ')
+            echo "$dir:"; echo "$kinds"
+            echo "$kinds" | grep -q '^ 3 kind: Deployment$'
+            echo "$kinds" | grep -q '^ 3 kind: Service$'
+            echo "$kinds" | grep -q '^ 1 kind: Cluster$'
+            echo "$kinds" | grep -q '^ 1 kind: HTTPRoute$'
+            # The experiments are not part of the Application
+            ! grep -q 'chaos-mesh.org' /tmp/24.yaml
+          done
+
+      - name: The platform renders Chaos Mesh and the Application of 24
+        run: |
+          helm template platform platform/apps -f platform/apps/values-chaos.yaml > /tmp/apps-chaos.yaml
+          grep -q '^  name: chaos-mesh$' /tmp/apps-chaos.yaml
+          grep -q 'socketPath: /run/containerd/containerd.sock' /tmp/apps-chaos.yaml
+          grep -q 'path: 24-chaos-engineering/k8s/overlays/local' /tmp/apps-chaos.yaml
+          helm template platform platform/apps -f platform/apps/values-full.yaml | grep -q 'path: 24-chaos-engineering/k8s$'
+          [ "$(helm template platform platform/apps | grep -cE '^  name: (chaos-mesh|chaos-engineering)$' || true)" = 0 ]
+
+  e2e:
+    needs: [verify, checks]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - uses: ./.github/actions/maven-cache
+        with:
+          subproject: 24-chaos-engineering
+
+      - name: The copy of 08 in Compose
+        run: 24-chaos-engineering/scripts/compose-smoke.sh
+
+  e2e-kind:
+    needs: [verify, checks]
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - uses: ./.github/actions/maven-cache
+        with:
+          subproject: 24-chaos-engineering
+
+      # Three kind nodes exceed the runner's default inotify limits ("too many open files")
+      - name: Raise inotify limits
+        run: sudo sysctl fs.inotify.max_user_instances=1024 fs.inotify.max_user_watches=524288
+
+      - uses: helm/kind-action@v1
+        with:
+          config: platform/kind/cluster.yaml
+          cluster_name: hephaestus
+
+      - name: Bootstrap platform (profile chaos)
+        env:
+          REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: platform/bootstrap.sh chaos "$REVISION"
+
+      # chaos-engineering is not waited for here: its pods need the images deploy-local.sh loads
+      - name: Wait for the platform Applications
+        run: |
+          deadline=$(( $(date +%s) + 1200 ))
+          while true; do
+            states=$(kubectl -n argocd get applications -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.status.sync.status}{" "}{.status.health.status}{"\n"}{end}' | grep -vE '^(chaos-engineering|platform) ' || true)
+            echo "$states"
+            # The root Application creates the others over time: argocd alone Healthy is not "the platform is up"
+            kubectl -n argocd get application chaos-engineering >/dev/null 2>&1 \
+              && [ -n "$states" ] && ! echo "$states" | grep -v ' Synced Healthy$' >/dev/null && break
+            [ "$(date +%s)" -ge "$deadline" ] && exit 1
+            sleep 20
+          done
+
+      - name: Deploy 24
+        run: 24-chaos-engineering/scripts/deploy-local.sh
+
+      - name: Chaos on kind (capability probe, E1 Supplier slow, E2 Supplier down)
+        run: 24-chaos-engineering/scripts/chaos-ci.sh
+
+      - name: Diagnostics
+        if: failure()
+        run: |
+          kubectl -n argocd get applications -o wide || true
+          kubectl -n argocd get application chaos-engineering -o jsonpath='{.status.conditions}{"\n"}{.status.operationState.message}{"\n"}' || true
+          kubectl get pods -A -o wide || true
+          kubectl get events -A --sort-by=.metadata.creationTimestamp | tail -80 || true
+          for d in inventory supplier redis; do kubectl -n hephaestus-24 logs deploy/$d --tail=60 || true; done
+          kubectl get networkchaos,podchaos,httpchaos,workflow -A || true
+          kubectl -n chaos-mesh logs deploy/chaos-controller-manager --tail=80 || true
+
+      - name: Upload chaos output
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: 24-chaos-engineering-chaos
+          path: 24-chaos-engineering/target/
+          if-no-files-found: ignore
+
+  publish:
+    needs: [e2e, e2e-kind]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    strategy:
+      matrix:
+        module: [inventory, supplier]
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/publish-image.yml
+    with:
+      subproject: 24-chaos-engineering
+      module: ${{ matrix.module }}
+      image-name: hephaestus/chaos-engineering-${{ matrix.module }}
