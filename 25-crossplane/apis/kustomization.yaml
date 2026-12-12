@@ -5,3 +5,5 @@ kind: Kustomization
 resources:
   - database/definition.yaml
   - database/composition.yaml
+  - app/definition.yaml
+  - app/composition.yaml

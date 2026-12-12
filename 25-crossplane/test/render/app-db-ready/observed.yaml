@@ -1,0 +1,17 @@
+apiVersion: platform.hephaestus.ibikus.de/v1alpha1
+kind: Database
+metadata:
+  name: catalog
+  namespace: team-a
+  annotations:
+    crossplane.io/composition-resource-name: database
+spec:
+  size: small
+status:
+  secretName: catalog-db-app
+  host: catalog-db-rw
+  conditions:
+  - type: Ready
+    status: 'True'
+    reason: Available
+    lastTransitionTime: '2026-12-12T00:00:00Z'
