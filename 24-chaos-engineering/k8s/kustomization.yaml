@@ -8,11 +8,11 @@ namespace: hephaestus-24
 resources:
   - app
 
-# Images published by CI on main: set the tags to sha-<7> of the merge commit after the first publish.
+# Images published by CI on main: sha-<7> of the merge commit that built them (PR #66 -> 936166f).
 images:
   - name: inventory
     newName: ghcr.io/cucumber405d/hephaestus/chaos-engineering-inventory
-    newTag: sha-unpublished
+    newTag: sha-936166f
   - name: supplier
     newName: ghcr.io/cucumber405d/hephaestus/chaos-engineering-supplier
-    newTag: sha-unpublished
+    newTag: sha-936166f
