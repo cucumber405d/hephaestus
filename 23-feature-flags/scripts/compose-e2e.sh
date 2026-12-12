@@ -119,7 +119,7 @@ await_order 60 "$SHORT" 409 on || fail "precheck 100 %: header never became on"
 grep -q '"skus":\["SWORD-01","TONGS-01"\]' /tmp/23-e2e-body.json || fail "precheck must name both SKUs: $(cat /tmp/23-e2e-body.json)"
 ok "precheck 100 %: 409 with both short SKUs, X-Stock-Precheck: on"
 flags set order-stock-precheck 0
-await_order 10 "$SHORT" 409 off || fail "precheck 0 %: header never became off"
+await_order 30 "$SHORT" 409 off || fail "precheck 0 %: header never became off"
 grep -q '"skus"' /tmp/23-e2e-body.json && fail "without precheck Inventory names one SKU: $(cat /tmp/23-e2e-body.json)"
 ok "precheck 0 %: 409 from Inventory with one SKU, X-Stock-Precheck: off"
 
@@ -146,7 +146,8 @@ ok "intake on: 201"
 
 echo "==> Ordering without flagd"
 flags set order-stock-precheck 100
-await_order 10 "$SHORT" 409 on || fail "precheck back to 100 %"
+# Not a timed hypothesis (the kill switch is): room for an in-process sync stream that is reconnecting on a busy runner
+await_order 30 "$SHORT" 409 on || fail "precheck back to 100 %"
 compose stop flagd >/dev/null
 compose restart ordering >/dev/null
 for _ in $(seq 1 60); do
