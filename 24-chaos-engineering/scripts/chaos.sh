@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# One Chaos Mesh experiment of 24 against the 08 services: warm up, inject (chaos/<file>), check the hypothesis,
+# One Chaos Mesh experiment of 24 against the 08 services: fresh Inventory (empty breaker windows), warm up, inject (chaos/<file>), check the hypothesis,
 # remove the fault (also on FAIL or Ctrl+C), check recovery. Prints ok/FAIL lines, "<ID> OK" and one
 # "RESULT <ID> key=value ..." line for scripts/drills.sh.
-#   24-chaos-engineering/scripts/chaos.sh E1|E2        (after scripts/deploy-local.sh)
+#   24-chaos-engineering/scripts/chaos.sh E1|E2|E3|E4|E6        (after scripts/deploy-local.sh)
 # CHAOS_FAIL_ON_PURPOSE=1 fails right after the injection (tests that nothing is left behind).
 # Needs kubectl.
 set -euo pipefail
@@ -69,7 +69,7 @@ breakers() {
 }
 
 e1() {
-    warm
+    fresh
     apply_chaos chaos/e1-supplier-delay.yaml
     local last
     last=$(fetch http://supplier/actuator/health | tail -1)
@@ -81,7 +81,7 @@ e1() {
 }
 
 e2() {
-    warm
+    fresh
     apply_chaos chaos/e2-supplier-down.yaml
     local deadline=$(( $(now) + 60 )) last
     while :; do
@@ -96,11 +96,132 @@ e2() {
     echo "RESULT E2 spring_median_ms=$SPRING_MED spring_fastest_ms=$SPRING_LO r4j_fast_from=$R4J_FROM sccb_fast_from=$SCCB_FROM"
 }
 
+e3() {
+    fresh
+    apply_chaos chaos/e3-supplier-503.yaml
+    local last m before delta spring_calls r4j_calls sccb_calls
+    last=$(fetch http://supplier/api/offers/ANVIL-01 | tail -1)
+    [ "${last%% *}" = 503 ] || fail "E3: the Supplier still answers ${last%% *} for ANVIL-01"
+    ok "E3 fault seen: the Supplier answers 503 for ANVIL-01"
+    local per i c
+    for m in $MECHANISMS; do
+        before=$(calls)
+        per=""
+        for i in $(seq 1 12); do
+            c=$(calls)
+            ask "$m" ANVIL-01
+            [ "$STATUS" = 200 ] && [ "$SOURCE" = cache ] || fail "E3 $m request $i: $STATUS $SOURCE (expected 200 from the cache)"
+            per+="$(( $(calls) - c )) "
+        done
+        delta=$(( $(calls) - before ))
+        echo "      $m Supplier calls per request: $per"
+        case "$m" in
+        spring) [ "$delta" -eq 36 ] || fail "E3 spring has no breaker: expected 36 Supplier calls, got $delta"; spring_calls=$delta ;;
+        r4j) [ "$delta" -le 12 ] || fail "E3 r4j breaker should stop the calls: $delta Supplier calls"; r4j_calls=$delta ;;
+        sccb) [ "$delta" -le 10 ] || fail "E3 sccb breaker should stop the calls: $delta Supplier calls"; sccb_calls=$delta ;;
+        esac
+        ok "E3 $m: 12 x cache, $delta calls reached the Supplier"
+    done
+    before=$(calls)
+    ask spring NOPE-01
+    delta=$(( $(calls) - before ))
+    [ "$STATUS" = 404 ] && [ "$delta" -eq 1 ] || fail "E3: unknown offer must be one call and a 404, got $STATUS after $delta calls"
+    ok "E3 a 404 is an answer: one call, not retried"
+    recover
+    echo "RESULT E3 spring_calls=$spring_calls r4j_calls=$r4j_calls sccb_calls=$sccb_calls"
+}
+
+e4() {
+    fresh
+    apply_chaos chaos/e4-redis-kill.yaml
+    local i m live=0
+    for i in $(seq 1 8); do
+        for m in $MECHANISMS; do
+            ask "$m" ANVIL-01
+            [ "$STATUS" = 200 ] && [ "$SOURCE" = live ] || fail "E4 $m without Redis: $STATUS $SOURCE (expected live answers)"
+            live=$(( live + 1 ))
+        done
+        sleep 1
+    done
+    ok "E4 while Redis was killed and restarting: $live of $live answers live"
+    # Those live answers already refilled the new Redis. To see that a restarted Redis starts empty, kill it once more
+    # and send nothing until it is back; then look into Redis itself.
+    remove_all
+    local before deadline pods keys
+    before=$(k get pod -l app.kubernetes.io/name=redis -o jsonpath='{.items[0].metadata.uid}' | tr -d '\r')
+    keys=$(k exec deploy/redis -- redis-cli dbsize | tr -d '\r')
+    apply_chaos chaos/e4-redis-kill.yaml
+    deadline=$(( $(now) + 120 ))
+    # Until the killed pod is gone (not just terminating next to the new one) and the only one left is Ready
+    while :; do
+        pods=$(k get pod -l app.kubernetes.io/name=redis -o jsonpath='{range .items[*]}{.metadata.uid}{" "}{end}' | tr -d '\r')
+        if [ "$(echo $pods | wc -w)" -eq 1 ] && [ "${pods% }" != "$before" ] \
+            && k wait --for=condition=Ready pod -l app.kubernetes.io/name=redis --timeout=5s >/dev/null 2>&1; then
+            break
+        fi
+        [ "$(now)" -lt "$deadline" ] || fail "E4: Redis was not replaced in 120 s (pods: $pods)"
+        sleep 2
+    done
+    local after_keys
+    after_keys=$(k exec deploy/redis -- redis-cli dbsize | tr -d '\r')
+    [ "$after_keys" = 0 ] || fail "E4: the new Redis should start empty, it holds $after_keys keys (before the kill: $keys)"
+    ok "E4 a killed Redis comes back empty: $keys keys before, 0 after (no persistence)"
+    # Inventory's Redis client still holds the connection to the killed pod: its writes time out (and are swallowed,
+    # "a broken cache must never break a live answer") until it has reconnected. Count the live answers that were not
+    # cached, and the time until the cache works again.
+    local started lost=0
+    started=$(now)
+    while :; do
+        ask r4j ANVIL-01
+        [ "$STATUS" = 200 ] && [ "$SOURCE" = live ] || fail "E4: a live answer expected after Redis is back, got $STATUS $SOURCE"
+        [ "$(k exec deploy/redis -- redis-cli dbsize | tr -d '\r')" -ge 1 ] && break
+        lost=$(( lost + 1 ))
+        [ $(( $(now) - started )) -lt 60 ] || fail "E4: the cache still takes no writes 60 s after Redis is back ($lost live answers lost)"
+        sleep 1
+    done
+    CACHE_BACK=$(( $(now) - started ))
+    ok "E4 the cache took writes again after ${CACHE_BACK}s: $lost live answers were not cached (client reconnecting)"
+    LOST=$lost
+    apply_chaos chaos/e1-supplier-delay.yaml
+    ask r4j ANVIL-01
+    [ "$STATUS" = 200 ] && [ "$SOURCE" = cache ] || fail "E4: one live answer should refill the cache, got $STATUS $SOURCE"
+    ok "E4 one live answer refilled the cache"
+    recover
+    echo "RESULT E4 live_answers_while_killed=$live lost_cache_writes=$LOST cache_back_after_s=$CACHE_BACK"
+}
+
+e6() {
+    # DNSChaos rewrites /etc/resolv.conf inside the target container (after a backup next to it). Inventory runs with
+    # readOnlyRootFilesystem, so the injection must fail: hardening and this kind of chaos exclude each other.
+    fresh
+    supported DNSChaos || fail "DNSChaos is unsupported on this cluster (chaos/capability.txt)"
+    CHAOS_APPLIED+=(chaos/e6-supplier-dns.yaml)
+    k apply -f chaos/e6-supplier-dns.yaml >/dev/null
+    local deadline=$(( $(now) + 60 )) msg=""
+    while [ "$(now)" -lt "$deadline" ]; do
+        msg=$(k get dnschaos e6-supplier-dns -o jsonpath='{.status.experiment.containerRecords[*].events[*].message}' 2>/dev/null | tr -d '\r')
+        case "$msg" in *"Read-only file system"*) break ;; esac
+        sleep 3
+    done
+    case "$msg" in
+    *"Read-only file system"*) ok "E6 not injected, as expected: /etc/resolv.conf cannot be rewritten in a read-only root filesystem" ;;
+    *) fail "E6: expected the injection to fail on the read-only root filesystem, got: ${msg:-no event}" ;;
+    esac
+    ask spring ANVIL-01
+    [ "$STATUS" = 200 ] && [ "$SOURCE" = live ] || fail "E6: the Supplier must still be reachable by name, got $STATUS $SOURCE"
+    ok "E6 the Supplier is still reachable by name: the hardening held"
+    recover
+    echo "RESULT E6 injected=no reason=read-only-root-filesystem"
+}
+
 require_chaos_mesh
 probe
 case "$ID" in
 E1) e1 ;;
 E2) e2 ;;
-*) fail "usage: $0 E1|E2" ;;
+E3) e3 ;;
+E4) e4 ;;
+E6) e6 ;;
+*) fail "usage: $0 E1|E2|E3|E4|E6" ;;
 esac
 echo "$ID OK"

@@ -46,6 +46,18 @@ ask() {
 # calls: offer calls that reached the Supplier so far
 calls() { fetch http://supplier/admin/stats | sed -n 's/.*"offerCalls":\([0-9]*\).*/\1/p' | head -1; }
 
+# fresh: new Inventory and Supplier pods, then warm. Inventory: every circuit breaker starts with an empty window (the
+# breakers keep the last 10 calls; failures left from an earlier experiment would open them after 2 calls instead of
+# 10, and one experiment's numbers would depend on the one before). Supplier: a clean network namespace, should a
+# forced cleanup (remove_chaos) have left Chaos Mesh's traffic rules behind.
+fresh() {
+    k delete pod -l 'app.kubernetes.io/name in (inventory,supplier)' --wait=false >/dev/null
+    sleep 2
+    k rollout status deploy/supplier deploy/inventory --timeout=180s >/dev/null
+    k wait --for=condition=Ready pod -l 'app.kubernetes.io/name in (inventory,supplier)' --timeout=180s >/dev/null
+    warm
+}
+
 # warm: every mechanism answers live once (breakers closed, cache filled); waits out a breaker left open (10 s)
 warm() {
     local deadline=$(( $(now) + 90 )) m all
@@ -75,7 +87,26 @@ apply_chaos() {
     fi
     [ "${CHAOS_FAIL_ON_PURPOSE:-0}" != 1 ] || fail "failing on purpose after injecting $name (CHAOS_FAIL_ON_PURPOSE=1)"
 }
-remove_chaos() { k delete -f "$1" --ignore-not-found >/dev/null 2>&1 || true; }
+# remove_chaos <file>: deletes an experiment and waits up to 60 s for Chaos Mesh to recover the pods; an experiment
+# whose recovery hangs (its finalizer never completes) is force-cleaned, so a script never blocks on it
+remove_chaos() {
+    local file=$1 kind name deadline
+    kind=$(sed -n 's/^kind: //p' "$file" | head -1 | tr -d '\r' | tr '[:upper:]' '[:lower:]')
+    name=$(sed -n 's/^  name: //p' "$file" | head -1 | tr -d '\r')
+    k delete "$kind/$name" --ignore-not-found --wait=false >/dev/null 2>&1 || true
+    deadline=$(( $(now) + 60 ))
+    while k get "$kind/$name" >/dev/null 2>&1; do
+        if [ "$(now)" -ge "$deadline" ]; then
+            echo "      $name did not go away in 60 s: forcing (chaos-mesh.chaos-mesh.org/cleanFinalizer=forced)" >&2
+            k annotate "$kind/$name" chaos-mesh.chaos-mesh.org/cleanFinalizer=forced --overwrite >/dev/null 2>&1 || true
+            sleep 5
+            k get "$kind/$name" >/dev/null 2>&1 \
+                && k patch "$kind/$name" --type=merge -p '{"metadata":{"finalizers":[]}}' >/dev/null 2>&1 || true
+            break
+        fi
+        sleep 2
+    done
+}
 remove_all() {
     local f
     for f in "${CHAOS_APPLIED[@]}"; do remove_chaos "$f"; done

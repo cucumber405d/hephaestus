@@ -1,5 +1,5 @@
-# E2 — "the supplier is down": its container is swapped for a pause container (pod-failure), the pod stays but
-# answers nothing and leaves the Service endpoints. Connections are refused at once, no timeout to wait for.
+# E2 — "the supplier is down": its container is swapped for a pause container (pod-failure); the pod stays and
+# answers nothing. Measured on kind: Inventory's connections time out (500 ms) rather than being refused.
 # Hypothesis: every mechanism answers from the cache; spring still pays its retry backoff on every request (the retry
 # storm, here as time); r4j and sccb answer at once after their breaker opens; the Supplier serves again after.
 apiVersion: chaos-mesh.org/v1alpha1

@@ -1,0 +1,19 @@
+# E6 — Inventory cannot resolve the Supplier's name (DNSChaos). DNSChaos works by rewriting /etc/resolv.conf inside the
+# target container (it first copies it to /etc/resolv.conf.chaos.bak). Inventory runs with readOnlyRootFilesystem, so
+# the injection fails ("cp: cannot create regular file '/etc/resolv.conf.chaos.bak': Read-only file system").
+# Hypothesis (measured on kind): hardening and this kind of chaos exclude each other; the fault is not injected and
+# the Supplier stays reachable by name. Kept as a check of that fact, not weakened for the sake of the experiment.
+apiVersion: chaos-mesh.org/v1alpha1
+kind: DNSChaos
+metadata:
+  name: e6-supplier-dns
+spec:
+  action: error
+  mode: all
+  patterns:
+    - supplier*
+  selector:
+    namespaces: [hephaestus-24]
+    labelSelectors:
+      app.kubernetes.io/name: inventory
+  duration: 180s
