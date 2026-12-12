@@ -1,0 +1,71 @@
+# W-abort — the same scenario with a status check that cannot pass (an unknown offer answers 404): the abort condition
+# must stop the workflow by itself, and with it every fault still running.
+# Hypothesis: the workflow is aborted within ~20 s (3 failures x 5 s).
+apiVersion: chaos-mesh.org/v1alpha1
+kind: Workflow
+metadata:
+  name: w-abort
+spec:
+  entry: entry
+  templates:
+    - name: entry
+      templateType: Parallel
+      deadline: 120s
+      children:
+        - scenario
+        - health
+    - name: scenario
+      templateType: Serial
+      deadline: 100s
+      children:
+        - slow-supplier
+        - redis-killed
+        - supplier-down
+    - name: slow-supplier
+      templateType: NetworkChaos
+      deadline: 30s
+      networkChaos:
+        action: delay
+        mode: all
+        selector:
+          namespaces: [hephaestus-24]
+          labelSelectors:
+            app.kubernetes.io/name: supplier
+        delay:
+          latency: 1500ms
+    - name: redis-killed
+      templateType: PodChaos
+      deadline: 20s
+      podChaos:
+        action: pod-kill
+        mode: one
+        selector:
+          namespaces: [hephaestus-24]
+          labelSelectors:
+            app.kubernetes.io/name: redis
+    - name: supplier-down
+      templateType: PodChaos
+      deadline: 30s
+      podChaos:
+        action: pod-failure
+        mode: all
+        selector:
+          namespaces: [hephaestus-24]
+          labelSelectors:
+            app.kubernetes.io/name: supplier
+    - name: health
+      templateType: StatusCheck
+      deadline: 90s
+      abortWithStatusCheck: true
+      statusCheck:
+        mode: Continuous
+        type: HTTP
+        intervalSeconds: 5
+        timeoutSeconds: 4
+        failureThreshold: 3
+        successThreshold: 1
+        http:
+          url: http://inventory.hephaestus-24.svc/api/supply/r4j/NOPE-01
+          method: GET
+          criteria:
+            statusCode: "200"

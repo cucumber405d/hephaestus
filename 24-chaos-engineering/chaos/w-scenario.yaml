@@ -1,0 +1,74 @@
+# W — the scenario: Supplier slow (30 s), Redis killed, Supplier down (30 s), one after another, while a status check
+# asks Inventory every 5 s and aborts the whole workflow after 3 failures in a row (the steady state: "Inventory
+# answers 200, from the cache when it must").
+# Hypothesis was: the steady state holds through all three faults. Found: it does not. The slow Supplier leaves the
+# r4j breaker open, then Redis dies — with the breaker open and the cache gone there is no fallback left: 503. The
+# status check aborts the workflow during "Redis killed"; scripts/chaos.sh W checks that and reproduces the cause.
+apiVersion: chaos-mesh.org/v1alpha1
+kind: Workflow
+metadata:
+  name: w-scenario
+spec:
+  entry: entry
+  templates:
+    - name: entry
+      templateType: Parallel
+      deadline: 120s
+      children:
+        - scenario
+        - health
+    - name: scenario
+      templateType: Serial
+      deadline: 100s
+      children:
+        - slow-supplier
+        - redis-killed
+        - supplier-down
+    - name: slow-supplier
+      templateType: NetworkChaos
+      deadline: 30s
+      networkChaos:
+        action: delay
+        mode: all
+        selector:
+          namespaces: [hephaestus-24]
+          labelSelectors:
+            app.kubernetes.io/name: supplier
+        delay:
+          latency: 1500ms
+    - name: redis-killed
+      templateType: PodChaos
+      deadline: 20s
+      podChaos:
+        action: pod-kill
+        mode: one
+        selector:
+          namespaces: [hephaestus-24]
+          labelSelectors:
+            app.kubernetes.io/name: redis
+    - name: supplier-down
+      templateType: PodChaos
+      deadline: 30s
+      podChaos:
+        action: pod-failure
+        mode: all
+        selector:
+          namespaces: [hephaestus-24]
+          labelSelectors:
+            app.kubernetes.io/name: supplier
+    - name: health
+      templateType: StatusCheck
+      deadline: 90s
+      abortWithStatusCheck: true
+      statusCheck:
+        mode: Continuous
+        type: HTTP
+        intervalSeconds: 5
+        timeoutSeconds: 4
+        failureThreshold: 3
+        successThreshold: 1
+        http:
+          url: http://inventory.hephaestus-24.svc/api/supply/r4j/ANVIL-01
+          method: GET
+          criteria:
+            statusCode: "200"

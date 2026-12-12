@@ -1,0 +1,17 @@
+# E5 — Inventory short of CPU: two stress workers at 100 % in its container (limit: 1 CPU).
+# Hypothesis: every answer stays correct (200, live); the latency it costs is measured, not judged (n=1, no threshold).
+apiVersion: chaos-mesh.org/v1alpha1
+kind: StressChaos
+metadata:
+  name: e5-inventory-cpu
+spec:
+  mode: all
+  selector:
+    namespaces: [hephaestus-24]
+    labelSelectors:
+      app.kubernetes.io/name: inventory
+  stressors:
+    cpu:
+      workers: 2
+      load: 100
+  duration: 180s
