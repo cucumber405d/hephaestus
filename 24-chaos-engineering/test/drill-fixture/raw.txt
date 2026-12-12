@@ -1,0 +1,14 @@
+E1 OK
+RESULT E1 spring_median_ms=2107 spring_fastest_ms=990 r4j_fast_from=3 sccb_fast_from=6
+E2 FAIL E2 spring: median 300 ms; requests should pay their retries (>= 400 ms)
+E3 OK
+RESULT E3 spring_calls=36 r4j_calls=9 sccb_calls=9
+E4 OK
+RESULT E4 live_answers_while_killed=24 lost_cache_writes=1
+E5 UNSUPPORTED StressChaos is unsupported on this cluster (chaos/capability.txt)
+E6 OK
+RESULT E6 injected=no reason=read-only-root-filesystem
+E7 OK
+RESULT E7 fetched_behind_s=3603 r4j_fast_from=3
+W OK
+RESULT W scenario_aborted_after_s=41 cause=breaker-open+cache-lost abort_check_after_s=22
