@@ -1,6 +1,7 @@
-# Everything, subprojects 05-24: Kafka, Keycloak, Redis, KEDA, Istio, monitoring, Argo Rollouts, OpenBao, Kyverno and
+# Everything, subprojects 05-25: Kafka, Keycloak, Redis, KEDA, Istio, monitoring, Argo Rollouts, OpenBao, Kyverno and
 # all subproject Applications. Not measured, but far beyond 8-10 GB: a VM with 10-12 GB does not bring it up. For work
-# on one subproject use its profile (scaling, mesh, delivery, supply-chain, flags, chaos).
+# on one subproject use its profile (scaling, mesh, delivery, supply-chain, flags, chaos,
+# crossplane).
 components:
   argocd: true
   gateway: true
@@ -48,3 +49,7 @@ components:
   # 24: Chaos Mesh and the 08 services it breaks (experiments are run by 24-chaos-engineering/scripts, not by Argo CD)
   chaosMesh: true
   chaosEngineering: true
+  # 25: Crossplane, the platform APIs Database and App, and the team's App (the 02 catalog)
+  crossplane: true
+  platformApis: true
+  crossplaneTeam: true

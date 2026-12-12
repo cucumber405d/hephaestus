@@ -1,0 +1,27 @@
+{{- if .Values.components.crossplane }}
+# Crossplane v2 (25): the platform's own APIs (XRDs) composed from Kubernetes resources. No cloud provider: the
+# compositions build CNPG clusters, Deployments and routes. Functions and RBAC: platform/components/crossplane.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: crossplane
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://charts.crossplane.io/stable
+    chart: crossplane
+    targetRevision: {{ .Values.versions.crossplane | quote }}
+    helm:
+      releaseName: crossplane
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: crossplane-system
+  {{- include "platform.syncPolicy" . | nindent 2 }}
+---
+{{ include "platform.componentApp" (dict "root" . "name" "crossplane-functions" "path" "crossplane" "namespace" "crossplane-system" "wave" "-1") }}
+{{- end }}
