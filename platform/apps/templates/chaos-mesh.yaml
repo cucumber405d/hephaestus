@@ -1,13 +1,15 @@
 {{- if .Values.components.chaosMesh }}
 # Chaos Mesh: faults as Kubernetes resources (24). kind runs containerd; the daemon on every node is privileged.
 # The dashboard is not exposed: kubectl -n chaos-mesh port-forward svc/chaos-dashboard 2333.
+# Needs cert-manager (wave -2) for its webhook certificate: the chart's own certificates are generated at render time,
+# and Argo CD renders again on every sync and retry — certificate and caBundle came from different renders.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
   name: chaos-mesh
   namespace: argocd
   annotations:
-    argocd.argoproj.io/sync-wave: "-2"
+    argocd.argoproj.io/sync-wave: "-1"
   finalizers:
     - resources-finalizer.argocd.argoproj.io
 spec:
@@ -35,16 +37,15 @@ spec:
         dashboard:
           # Local cluster only, no ingress: no login
           securityMode: false
+        # The webhook's certificate from cert-manager, its caBundle injected by cert-manager's cainjector
+        webhook:
+          certManager:
+            enabled: true
   destination:
     server: https://kubernetes.default.svc
     namespace: chaos-mesh
-  # The webhook certificate and its caBundle are generated again on every render: keep the ones in the cluster, or
-  # every refresh would swap them and the webhook would reject the experiments for a while
+  # cert-manager's cainjector writes the webhooks' caBundle: Argo CD must not empty it again
   ignoreDifferences:
-    - kind: Secret
-      namespace: chaos-mesh
-      jsonPointers:
-        - /data
     - group: admissionregistration.k8s.io
       kind: MutatingWebhookConfiguration
       jqPathExpressions:

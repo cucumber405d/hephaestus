@@ -23,9 +23,11 @@ Inventory (1 реплика: состояние breaker'ов живёт в по�
 Компонент `chaosMesh` (Helm-чарт 2.8.8, namespace `chaos-mesh`): контроллер, daemon на каждом узле (привилегированный,
 runtime containerd как у kind), свой DNS-сервер для DNSChaos, dashboard без логина и без ingress. Две настройки
 появились после поломки: чарт генерирует CA и сертификаты при рендере, Argo CD рендерит заново при каждом обновлении —
-у контроллера и daemon оказывались сертификаты разных CA, и HTTPChaos не внедрялся. Поэтому mTLS между контроллером и
-daemon выключен (локальный кластер), а секреты чарта и caBundle вебхуков Argo CD не перезаписывает
-(`ignoreDifferences` + `RespectIgnoreDifferences`).
+у контроллера и daemon оказывались сертификаты разных CA, и HTTPChaos не внедрялся; на свежем кластере в CI сертификат
+вебхука и его caBundle пришли из разных рендеров (повтор синхронизации), и вебхук отвергал эксперименты. Поэтому mTLS
+между контроллером и daemon выключен (локальный кластер), сертификат вебхука выдаёт **cert-manager** (компонент
+`certManager` в профиле `chaos`, Chaos Mesh — волна после него), caBundle вписывает его cainjector, а Argo CD это поле
+не трогает (`ignoreDifferences` + `RespectIgnoreDifferences`).
 
 Application `chaos-engineering` разворачивает только сервисы. **Эксперименты не под Argo CD**: их применяют и убирают
 скрипты, иначе selfHeal воссоздавал бы завершённые сбои.

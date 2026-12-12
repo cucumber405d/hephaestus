@@ -92,7 +92,7 @@ components:
   supplyChainSecrets: false
   # 23: the 06 services with OpenFeature flags served by flagd (needs gateway, cnpg); on in profiles full and flags
   featureFlags: false
-  # 24: Chaos Mesh, and the 08 services it breaks (needs gateway, cnpg); on in profiles full and chaos
+  # 24: Chaos Mesh (needs certManager), and the 08 services it breaks (needs gateway, cnpg); on in profiles full and chaos
   chaosMesh: false
   chaosEngineering: false
 

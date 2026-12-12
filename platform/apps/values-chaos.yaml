@@ -14,7 +14,8 @@ components:
   serviceCommunication: true
   # 07: needs keycloak (full profile only); off until its images are published
   security: false
-  # 24: Chaos Mesh and the 08 services it breaks
+  # 24: Chaos Mesh (its webhook certificate from cert-manager) and the 08 services it breaks
+  certManager: true
   chaosMesh: true
   chaosEngineering: true
 
