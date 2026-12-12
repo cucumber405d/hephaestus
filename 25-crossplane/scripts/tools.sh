@@ -14,7 +14,8 @@ esac
 BIN="target/bin/crossplane$EXE"
 if [ ! -x "$BIN" ] || [ "$("$BIN" version --client 2>/dev/null | grep -o 'v[0-9.]*' | head -1)" != "$VERSION" ]; then
     mkdir -p target/bin
-    curl -fsSL -o "$BIN" "https://releases.crossplane.io/stable/$VERSION/bin/${OS}_amd64/crank$EXE"
+    # Since v2.3 the CLI is its own project: cli.crossplane.io, binary "crossplane" (before: releases.crossplane.io, "crank")
+    curl -fsSL -o "$BIN" "https://cli.crossplane.io/stable/$VERSION/bin/${OS}_amd64/crossplane$EXE"
     chmod +x "$BIN"
 fi
 echo "$BIN"

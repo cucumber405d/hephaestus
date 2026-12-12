@@ -1,0 +1,46 @@
+# The platform API "Database": a team asks for a PostgreSQL database in its own namespace by size and version, and
+# gets the name of the connection Secret and the host back in status. Everything else (CNPG, storage, resources) is
+# the platform's business. Namespaced (Crossplane v2): no claims.
+apiVersion: apiextensions.crossplane.io/v2
+kind: CompositeResourceDefinition
+metadata:
+  name: databases.platform.hephaestus.ibikus.de
+spec:
+  scope: Namespaced
+  group: platform.hephaestus.ibikus.de
+  names:
+    kind: Database
+    plural: databases
+  versions:
+    - name: v1alpha1
+      served: true
+      referenceable: true
+      schema:
+        openAPIV3Schema:
+          type: object
+          properties:
+            spec:
+              type: object
+              required: [size]
+              properties:
+                size:
+                  type: string
+                  description: small = 1 instance, 1 Gi; medium = 2 instances (a standby), 2 Gi
+                  enum: [small, medium]
+                postgresVersion:
+                  type: string
+                  enum: ["16", "17"]
+                  default: "17"
+              x-kubernetes-validations:
+                # A rule across fields, checked by the API server before anything is composed
+                - rule: self.size != 'medium' || self.postgresVersion == '17'
+                  message: a medium database needs postgresVersion 17
+            status:
+              type: object
+              properties:
+                secretName:
+                  type: string
+                  description: Secret with username, password, host, port, dbname, uri (made by CloudNativePG)
+                host:
+                  type: string
+                  description: read-write service of the database

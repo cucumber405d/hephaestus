@@ -1,0 +1,57 @@
+# Database -> one CloudNativePG Cluster in the XR's namespace; the XR's status names the Secret CNPG creates
+# ("<cluster>-app") and the read-write Service ("<cluster>-rw"). auto-ready makes the XR Ready when the Cluster is.
+apiVersion: apiextensions.crossplane.io/v1
+kind: Composition
+metadata:
+  name: database
+spec:
+  compositeTypeRef:
+    apiVersion: platform.hephaestus.ibikus.de/v1alpha1
+    kind: Database
+  mode: Pipeline
+  pipeline:
+    - step: cluster
+      functionRef:
+        name: function-go-templating
+      input:
+        apiVersion: gotemplating.fn.crossplane.io/v1beta1
+        kind: GoTemplate
+        source: Inline
+        inline:
+          template: |
+            {{- $xr := .observed.composite.resource }}
+            {{- $name := $xr.metadata.name }}
+            {{- $medium := eq $xr.spec.size "medium" }}
+            {{- $version := default "17" $xr.spec.postgresVersion }}
+            ---
+            apiVersion: postgresql.cnpg.io/v1
+            kind: Cluster
+            metadata:
+              name: {{ $name }}-db
+              annotations:
+                gotemplating.fn.crossplane.io/composition-resource-name: cluster
+            spec:
+              instances: {{ if $medium }}2{{ else }}1{{ end }}
+              imageName: ghcr.io/cloudnative-pg/postgresql:{{ $version }}
+              storage:
+                size: {{ if $medium }}2Gi{{ else }}1Gi{{ end }}
+              bootstrap:
+                initdb:
+                  database: {{ $name }}
+                  owner: {{ $name }}
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 256Mi
+                limits:
+                  memory: 256Mi
+            ---
+            # The composite itself: its status for the team (and for an App composing this Database)
+            apiVersion: platform.hephaestus.ibikus.de/v1alpha1
+            kind: Database
+            status:
+              secretName: {{ $name }}-db-app
+              host: {{ $name }}-db-rw
+    - step: ready
+      functionRef:
+        name: function-auto-ready
