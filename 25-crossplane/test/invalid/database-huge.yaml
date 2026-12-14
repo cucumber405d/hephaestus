@@ -1,0 +1,7 @@
+# Rejected by the XRD's OpenAPI schema: size is an enum (small, medium)
+apiVersion: platform.hephaestus.ibikus.de/v1alpha1
+kind: Database
+metadata:
+  name: invalid-huge
+spec:
+  size: huge
