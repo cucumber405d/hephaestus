@@ -1,0 +1,98 @@
+apiVersion: platform.hephaestus.ibikus.de/v1alpha1
+kind: App
+metadata:
+  name: catalog
+status:
+  url: http://crossplane.localtest.me
+  databaseSecret: catalog-db-app
+---
+apiVersion: platform.hephaestus.ibikus.de/v1alpha1
+kind: Database
+metadata:
+  name: catalog
+spec:
+  size: small
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: catalog
+spec:
+  selector:
+    app.kubernetes.io/name: catalog
+  ports:
+  - name: http
+    port: 80
+    targetPort: http
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: catalog
+spec:
+  parentRefs:
+  - name: platform
+    namespace: envoy-gateway-system
+  hostnames:
+  - crossplane.localtest.me
+  rules:
+  - backendRefs:
+    - name: catalog
+      port: 80
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: catalog-migrate-9c7c7ac0
+spec:
+  backoffLimit: 6
+  activeDeadlineSeconds: 600
+  template:
+    spec:
+      restartPolicy: Never
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: migrate
+        image: ghcr.io/cucumber405d/hephaestus/containers-ci-catalog:sha-d730159
+        env:
+        - name: SPRING_MAIN_WEB_APPLICATION_TYPE
+          value: none
+        - name: SPRING_FLYWAY_ENABLED
+          value: 'true'
+        - name: SPRING_DATASOURCE_URL
+          value: jdbc:postgresql://catalog-db-rw:5432/catalog
+        - name: SPRING_DATASOURCE_USERNAME
+          valueFrom:
+            secretKeyRef:
+              name: catalog-db-app
+              key: username
+        - name: SPRING_DATASOURCE_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: catalog-db-app
+              key: password
+        resources:
+          requests:
+            cpu: 250m
+            memory: 512Mi
+          limits:
+            cpu: '1'
+            memory: 512Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        volumeMounts:
+        - name: tmp
+          mountPath: /tmp
+      volumes:
+      - name: tmp
+        emptyDir: {}

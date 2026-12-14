@@ -1,0 +1,52 @@
+# The platform API "App": a Spring Boot service of this repository with its own PostgreSQL, by image, replicas, host
+# and database size. The platform composes the rest: a nested Database, the Flyway migration Job, the Deployment
+# (probes, security context, datasource from the Database's status), the Service and the route on the platform Gateway.
+apiVersion: apiextensions.crossplane.io/v2
+kind: CompositeResourceDefinition
+metadata:
+  name: apps.platform.hephaestus.ibikus.de
+spec:
+  scope: Namespaced
+  group: platform.hephaestus.ibikus.de
+  names:
+    kind: App
+    plural: apps
+  versions:
+    - name: v1alpha1
+      served: true
+      referenceable: true
+      schema:
+        openAPIV3Schema:
+          type: object
+          properties:
+            spec:
+              type: object
+              required: [image, host, database]
+              properties:
+                image:
+                  type: string
+                replicas:
+                  type: integer
+                  minimum: 1
+                  maximum: 5
+                  default: 1
+                host:
+                  type: string
+                  description: host name on the platform Gateway, e.g. crossplane.localtest.me
+                port:
+                  type: integer
+                  default: 8080
+                database:
+                  type: object
+                  required: [size]
+                  properties:
+                    size:
+                      type: string
+                      enum: [small, medium]
+            status:
+              type: object
+              properties:
+                url:
+                  type: string
+                databaseSecret:
+                  type: string

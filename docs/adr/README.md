@@ -41,3 +41,4 @@
 | [0032](0032-renovate.md) | Обновление зависимостей — Renovate как GitHub App, без автомержа | accepted | весь репозиторий |
 | [0033](0033-feature-flags-openfeature-flagd.md) | Флаги — OpenFeature, flagd in-process, флаги из git с переключением в кластере | accepted | 23, платформа |
 | [0034](0034-chaos-mesh.md) | Хаос-эксперименты — Chaos Mesh, эксперименты в git под управлением скриптов, сервисы 08 как объект | accepted | 24, платформа |
+| [0035](0035-crossplane-platform-apis.md) | Платформа как API — Crossplane v2, namespaced `Database` и `App` над ресурсами кластера, композиции на go-templating | accepted | 25, платформа |

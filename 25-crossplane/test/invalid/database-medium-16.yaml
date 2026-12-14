@@ -1,0 +1,8 @@
+# Rejected by the XRD's CEL rule: a medium database needs postgresVersion 17
+apiVersion: platform.hephaestus.ibikus.de/v1alpha1
+kind: Database
+metadata:
+  name: invalid-medium-16
+spec:
+  size: medium
+  postgresVersion: "16"

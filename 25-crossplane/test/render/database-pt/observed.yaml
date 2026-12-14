@@ -1,0 +1,11 @@
+# Patch-and-transform copies status from a composed resource it has observed (ToCompositeFieldPath): on the first
+# render the Cluster does not exist yet and the XR gets no status. The observed Cluster stands for the second pass.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: orders-db
+  namespace: team-a
+  annotations:
+    crossplane.io/composition-resource-name: cluster
+spec:
+  instances: 1

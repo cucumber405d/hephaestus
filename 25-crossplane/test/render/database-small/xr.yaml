@@ -1,0 +1,8 @@
+apiVersion: platform.hephaestus.ibikus.de/v1alpha1
+kind: Database
+metadata:
+  name: orders
+  namespace: team-a
+spec:
+  size: small
+  postgresVersion: "17"

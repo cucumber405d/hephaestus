@@ -212,7 +212,7 @@
 |---|---|---|
 | Managed K8s: AKS / EKS / GKE, **STACKIT / IONOS / Open Telekom Cloud** | ○ | Суверенное облако — тема для немецкого госсектора |
 | Terraform / **OpenTofu** | ◆ | IaC |
-| Crossplane | ○ | Облачные ресурсы через K8s API |
+| **Crossplane** v2: платформенные API (XRD, композиции на функциях) | ◆ | `Database` и `App` команды над ресурсами кластера (25) |
 | Dapr | ○ | Sidecar-абстракции, сравнение со Spring |
 
 ## 16. AI-интеграция (мост к Appa, опционально)
