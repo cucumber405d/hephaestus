@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# "crossplane render" for every case in test/render/<case>/ (xr.yaml, optional observed.yaml, expected.yaml): the
+# "crossplane render" for every case in test/render/<case>/ (xr.yaml, optional observed.yaml and composition.yaml, expected.yaml): the
 # composition of the XR's kind renders to the expected resources. No cluster; the functions run in Docker.
 #   25-crossplane/scripts/test/render-check.sh        (needs Docker, python3 with PyYAML)
 set -euo pipefail
@@ -11,7 +11,9 @@ failed=0
 for dir in test/render/*/; do
     case=$(basename "$dir")
     kind=$(sed -n 's/^kind: //p' "$dir/xr.yaml" | head -1 | tr -d '\r' | tr '[:upper:]' '[:lower:]')
+    # A case may bring its own composition (the patch-and-transform example); otherwise the one of its kind
     composition="apis/$kind/composition.yaml"
+    [ -f "$dir/composition.yaml" ] && composition="$dir/composition.yaml"
     args=("$dir/xr.yaml" "$composition" test/render/functions.yaml)
     [ -f "$dir/observed.yaml" ] && args+=(--observed-resources="$dir/observed.yaml")
     # Since the CLI became its own project (v2.3) "render" is a subcommand of "composition"

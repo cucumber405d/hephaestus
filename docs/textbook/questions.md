@@ -152,6 +152,12 @@ kind — Kubernetes IN Docker: инструмент, а не ОС. Каждый 
 имеют смысл), одноразовый (`kind create/delete cluster`), локальные образы — `kind load docker-image`.
 Альтернативы: minikube, k3d (k3s в Docker), Kubernetes в Docker Desktop; в облаке — EKS, AKS, GKE.
 
+**Q: Почему `kubectl get app catalog` не находил готовый `App`, хотя тот был Ready?**
+`app` — это и наш вид `App` (группа `platform.hephaestus.ibikus.de`), и короткое имя Argo CD `Application`. kubectl
+разрешает имена по кэшу discovery (`~/.kube/cache`); сразу после установки XRD новый CRD в кэше ещё нет, и `app`
+уходил к `applications.argoproj.io` — в `hephaestus-25` такого нет. В скриптах 25 только полные имена
+(`apps.platform.hephaestus.ibikus.de`, [25-crossplane/scripts/lib.sh](../../25-crossplane/scripts/lib.sh)).
+
 ### Разработка через тесты
 
 **Q: Почему после первой сборки столько ошибок — не многовато ли?**
@@ -368,6 +374,20 @@ Forge: в режиме `debezium` через таблицу `ordering.outbox` и
 - Почему клиент Redis теряет записи после рестарта сервера, и чем опасно «глотать» ошибки кэша?
 - Chaos Mesh против LitmusChaos против Toxiproxy против сбоев в коде; что даёт Workflow со StatusCheck, и почему его «Accomplished» не значит «успешно»?
 - Helm-чарт, генерирующий сертификаты при рендере, под Argo CD: почему расходятся CA, и что делать (cert-manager, ignoreDifferences)?
+
+### Crossplane
+- Что такое «платформа как API», и чем XRD (CompositeResourceDefinition) + Composition отличаются от CRD + оператора?
+- Crossplane v2: почему XR стал namespaced и куда делись claims? Какие ресурсы может собирать Crossplane, кроме managed resources облачных провайдеров?
+- Как работает композиция-конвейер (`mode: Pipeline`): что функция получает (observed) и что возвращает (desired), и почему её вызывают снова и снова?
+- Как задать порядок «база → миграция → приложение» без волн Argo CD — условием по наблюдаемому состоянию? Почему в имени Job хэш образа?
+- go-templating против patch-and-transform против KCL/Python: что выразимо в каждом (условия создания ресурса, статус из наблюдаемого)?
+- Как проверить композицию без кластера (`crossplane composition render`, фикстуры observed/expected), и почему это обязательно для текстовых шаблонов?
+- Валидация на уровне API: OpenAPI enum и CEL-правило (`x-kubernetes-validations`) в XRD; что проверяет `kubectl apply --dry-run=server`?
+- Почему композиция молча не создаёт ресурс без прав (aggregate ClusterRole `rbac.crossplane.io/aggregate-to-crossplane`)?
+- Дрейф: как Crossplane возвращает удалённый Deployment и откатывает ручную правку, и чем это отличается от selfHeal Argo CD?
+- Удаление XR: как удаляются вложенные XR и их ресурсы (база тоже), и как защитить данные от случайного удаления?
+- Crossplane против Helm против Kustomize против своего оператора против Terraform/OpenTofu: где проходит граница?
+- Crossplane Operations (`Operation`, `CronOperation`, `WatchOperation`): какие задачи эксплуатации они решают?
 
 ### Kubernetes и платформа
 - Что такое operator и CRD (Custom Resource Definition) на примере Strimzi и CloudNativePG?

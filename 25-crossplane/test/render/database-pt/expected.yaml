@@ -1,0 +1,27 @@
+apiVersion: platform.hephaestus.ibikus.de/v1alpha1
+kind: Database
+metadata:
+  name: orders
+status:
+  host: orders-db-rw
+  secretName: orders-db-app
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: orders-db
+spec:
+  bootstrap:
+    initdb:
+      database: orders
+      owner: orders
+  imageName: ghcr.io/cloudnative-pg/postgresql:17
+  instances: 1
+  resources:
+    limits:
+      memory: 256Mi
+    requests:
+      cpu: 100m
+      memory: 256Mi
+  storage:
+    size: 1Gi
