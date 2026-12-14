@@ -1,0 +1,18 @@
+# Knative probes a Gateway before it marks a route Ready. Without a Service it probes the Gateway's status address —
+# the kind node's IP, where Envoy listens on NodePort 30080, not 80 — and the route never gets Ready. This ClusterIP
+# Service reaches the Envoy pods of the shared Gateway "platform" (Envoy Gateway's labels; listener port 80 is
+# container port 10080) without changing the platform's own Service. Used by external-gateways in serving.yaml.
+apiVersion: v1
+kind: Service
+metadata:
+  name: knative-external
+  namespace: envoy-gateway-system
+spec:
+  type: ClusterIP
+  selector:
+    gateway.envoyproxy.io/owning-gateway-name: platform
+    gateway.envoyproxy.io/owning-gateway-namespace: envoy-gateway-system
+  ports:
+    - name: http
+      port: 80
+      targetPort: 10080

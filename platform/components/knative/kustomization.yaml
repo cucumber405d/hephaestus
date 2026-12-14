@@ -4,3 +4,4 @@ resources:
   - serving.yaml
   - eventing.yaml
   - gateway-local.yaml
+  - gateway-external-probe.yaml

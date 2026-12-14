@@ -19,6 +19,7 @@ spec:
       external-gateways: |
         - class: platform
           gateway: envoy-gateway-system/platform
+          service: envoy-gateway-system/knative-external
           supported-features:
           - HTTPRouteRequestTimeout
       local-gateways: |
