@@ -1,7 +1,7 @@
-# Everything, subprojects 05-25: Kafka, Keycloak, Redis, KEDA, Istio, monitoring, Argo Rollouts, OpenBao, Kyverno and
+# Everything, subprojects 05-26: Kafka, Keycloak, Redis, KEDA, Istio, monitoring, Argo Rollouts, OpenBao, Kyverno and
 # all subproject Applications. Not measured, but far beyond 8-10 GB: a VM with 10-12 GB does not bring it up. For work
 # on one subproject use its profile (scaling, mesh, delivery, supply-chain, flags, chaos,
-# crossplane).
+# crossplane, knative).
 components:
   argocd: true
   gateway: true
@@ -53,3 +53,6 @@ components:
   crossplane: true
   platformApis: true
   crossplaneTeam: true
+  # 26: Knative Operator, Serving and Eventing
+  knativeOperator: true
+  knative: true

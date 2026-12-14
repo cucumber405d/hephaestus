@@ -1,0 +1,4 @@
+{{- if .Values.components.knative }}
+# Knative Serving and Eventing (26) as the operator's resources, plus the cluster-local Gateway for net-gateway-api.
+{{ include "platform.componentApp" (dict "root" . "name" "knative" "path" "knative" "namespace" "knative-serving" "wave" "-1") }}
+{{- end }}

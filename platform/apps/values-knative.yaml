@@ -1,0 +1,18 @@
+# 26 on a laptop and in CI: the minimal profile plus the Knative Operator, Serving and Eventing.
+components:
+  argocd: true
+  gateway: true
+  cnpg: true
+  observability: true
+  catalog: true
+  strimzi: false
+  kafka: false
+  keycloak: false
+  redis: false
+  # Subproject services (their images must be in GHCR: enabled after the first publish on main)
+  serviceCommunication: true
+  # 07: needs keycloak (full profile only); off until its images are published
+  security: false
+  # 26: Knative Operator, Serving and Eventing
+  knativeOperator: true
+  knative: true
