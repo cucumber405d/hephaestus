@@ -213,6 +213,7 @@
 | Managed K8s: AKS / EKS / GKE, **STACKIT / IONOS / Open Telekom Cloud** | ○ | Суверенное облако — тема для немецкого госсектора |
 | Terraform / **OpenTofu** | ◆ | IaC |
 | **Crossplane** v2: платформенные API (XRD, композиции на функциях) | ◆ | `Database` и `App` команды над ресурсами кластера (25) |
+| **Knative** Serving + Eventing: scale-to-zero, ревизии, CloudEvents | ◆ | Каталоги 18 из нуля, функция на чистом Java, Broker/Trigger (26) |
 | Dapr | ○ | Sidecar-абстракции, сравнение со Spring |
 
 ## 16. AI-интеграция (мост к Appa, опционально)

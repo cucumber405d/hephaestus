@@ -405,6 +405,22 @@ Forge: в режиме `debezium` через таблицу `ordering.outbox` и
 - Crossplane против Helm против Kustomize против своего оператора против Terraform/OpenTofu: где проходит граница?
 - Crossplane Operations (`Operation`, `CronOperation`, `WatchOperation`): какие задачи эксплуатации они решают?
 
+### Knative
+- Что делает Knative Serving сверх Deployment + HPA: ревизии, Route, scale-to-zero, activator, queue-proxy, KPA?
+- Как запрос попадает в сервис с нулём подов: activator держит запрос, autoscaler поднимает под — и сколько это стоит (пол ~1,1 с в 26)?
+- Почему холодный старт Spring JVM 5,4 с, AOT 3,6, Spring AOT 3,1, native 1,3 с, а Java без фреймворка 1,1 с? Что из этого — Knative, а что — приложение?
+- Concurrency против RPS: почему автоскейлер Knative смотрит на запросы в полёте, и почему 40 циклов curl не подняли второй под, а 50 соединений fortio — семь?
+- `target` против `container-concurrency`, `min-scale`/`initial-scale`, окна stable/panic, scale-to-zero-grace-period: что подкрутить против холодного старта?
+- Ревизии и раздел трафика: проценты, тег-маршруты, `latestRevision`; чем это отличается от canary Argo Rollouts с анализом метрик (20)?
+- Ревизии под GitOps: почему раздел на именованную ревизию требует её существования, и как жить с selfHeal?
+- Ingress Knative: Kourier, Istio, Contour, net-gateway-api; что такое KIngress и зачем Knative сам проверяет Gateway?
+- Knative Eventing: Source, Broker, Trigger, Channel, Subscription; push против pull потребителя Kafka; почему InMemoryChannel только для учёбы?
+- Почему непустой 2xx-ответ подписчика брокер считает ответным событием (и превращает текст в 502)?
+- CloudEvents: атрибуты, binary и structured mode, расширения; почему PingSource нельзя задать свой тип события?
+- Почему в native-образе Spring нет `EnvironmentInfoContributor`, хотя свойство включено переменной окружения (AOT и `@Conditional` при сборке)?
+- Почему Knative превращает тег образа в digest, и что делать с образом, загруженным в kind (`dev.local`)?
+- Knative против KEDA против серверлесс облака (Cloud Run построен на Knative API, AWS Lambda): что переносимо?
+
 ### Kubernetes и платформа
 - Что такое operator и CRD (Custom Resource Definition) на примере Strimzi и CloudNativePG?
 - Чем API Strimzi v1 отличается от v1beta2 для `KafkaConnect`?
