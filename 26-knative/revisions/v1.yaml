@@ -47,12 +47,6 @@ spec:
           limits:
             cpu: '2'
             memory: 128Mi
-        startupProbe:
-          httpGet:
-            path: /actuator/health/liveness
-            port: 8080
-          periodSeconds: 1
-          failureThreshold: 30
         readinessProbe:
           httpGet:
             path: /actuator/health/readiness

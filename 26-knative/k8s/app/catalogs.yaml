@@ -1,7 +1,8 @@
 # The four start variants of the 18 catalog as Knative Services: the same images, env, resources and probes as the
 # Deployments in 18-fast-startup/k8s/app/services.yaml, except where Knative requires otherwise — no PORT (Knative sets
-# it), an unnamed port (the probes name it as 8080), the securityContext on the container. min-scale 0: every variant sleeps until a request comes;
-# target 10: about ten concurrent requests per pod before the autoscaler adds one.
+# it), an unnamed port, the securityContext on the container, and no startupProbe (Knative 1.24 drops its port; the
+# queue-proxy probes readiness from the first second, which covers a slow start). min-scale 0: every variant sleeps
+# until a request comes; target 10: about ten concurrent requests per pod before the autoscaler adds one.
 apiVersion: serving.knative.dev/v1
 kind: Service
 metadata:
@@ -41,12 +42,6 @@ spec:
           limits:
             cpu: '2'
             memory: 640Mi
-        startupProbe:
-          httpGet:
-            path: /actuator/health/liveness
-            port: 8080
-          periodSeconds: 1
-          failureThreshold: 180
         readinessProbe:
           httpGet:
             path: /actuator/health/readiness
@@ -109,12 +104,6 @@ spec:
           limits:
             cpu: '2'
             memory: 640Mi
-        startupProbe:
-          httpGet:
-            path: /actuator/health/liveness
-            port: 8080
-          periodSeconds: 1
-          failureThreshold: 180
         readinessProbe:
           httpGet:
             path: /actuator/health/readiness
@@ -177,12 +166,6 @@ spec:
           limits:
             cpu: '2'
             memory: 640Mi
-        startupProbe:
-          httpGet:
-            path: /actuator/health/liveness
-            port: 8080
-          periodSeconds: 1
-          failureThreshold: 180
         readinessProbe:
           httpGet:
             path: /actuator/health/readiness
@@ -245,12 +228,6 @@ spec:
           limits:
             cpu: '2'
             memory: 128Mi
-        startupProbe:
-          httpGet:
-            path: /actuator/health/liveness
-            port: 8080
-          periodSeconds: 1
-          failureThreshold: 30
         readinessProbe:
           httpGet:
             path: /actuator/health/readiness
