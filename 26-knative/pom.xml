@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>de.ibikus.appa.hephaestus</groupId>
+        <artifactId>hephaestus-parent</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
+
+    <artifactId>knative</artifactId>
+    <packaging>pom</packaging>
+    <name>Hephaestus :: 26-knative</name>
+    <description>Knative: the 18 catalogs as Knative Services, and a plain Java CloudEvents function</description>
+
+    <properties>
+        <cloudevents.version>4.0.1</cloudevents.version>
+        <jre.image>eclipse-temurin:25-jre</jre.image>
+        <!-- Git commit of the images; CI passes -Dimage.revision=$GITHUB_SHA -->
+        <image.revision>unknown</image.revision>
+    </properties>
+
+    <modules>
+        <module>forge-inspector</module>
+    </modules>
+</project>

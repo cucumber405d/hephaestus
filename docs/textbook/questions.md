@@ -158,6 +158,22 @@ kind — Kubernetes IN Docker: инструмент, а не ОС. Каждый 
 уходил к `applications.argoproj.io` — в `hephaestus-25` такого нет. В скриптах 25 только полные имена
 (`apps.platform.hephaestus.ibikus.de`, [25-crossplane/scripts/lib.sh](../../25-crossplane/scripts/lib.sh)).
 
+**Q: Чем в проекте сделаны e2e-тесты на кластере?**
+Bash-скриптами без тестового фреймворка (`<подпроект>/scripts/e2e.sh` + `lib.sh`): шаги с проверками `ok`/`FAIL`,
+`kubectl` (`apply`, `wait`, `get -o jsonpath`, `logs`), `curl` через Gateway с заголовком `Host`, `grep`/`awk`;
+ожидание — по состоянию с дедлайном, не `sleep`. Что неудобно с ноутбука — вспомогательными подами (в 26: `fortio`
+для нагрузки, `curlimages/curl` для события в брокер). Почему: один скрипт на ноутбуке и в CI на kind, без второго
+языка, читается как инструкция. Цена: хрупкость под Git Bash (`kubectl run -i` без терминала), нет отчётов и
+повторов. Альтернативы: Kyverno Chainsaw / KUTTL (декларативные YAML-тесты), Go e2e (`knative.dev/pkg/test`,
+`sigs.k8s.io/e2e-framework`), Testcontainers с k3s, bats.
+
+**Q: Можно ли писать e2e на Cucumber — сценарии на Gherkin, а шаги отключают и подключают компоненты?**
+Да: Cucumber-JVM как отдельный Maven-модуль; шаги на Java говорят с кластером через API (fabric8 Kubernetes
+Client — поды, ресурсы Knative/Chaos Mesh как generic-ресурсы, логи), HTTP через `HttpClient`/RestAssured, ожидания
+через Awaitility; «отключить компонент» — шаг вроде «база kn-db лежит» (масштаб в 0, удаление пода, эксперимент 24).
+`Scenario Outline` с таблицей подходит для «четырёх вариантов старта», теги `@ci`/`@laptop` делят наборы, отчёты из
+коробки. Цена — модуль, glue-код и его сопровождение. Рядом: Karate (Gherkin-подобный DSL, HTTP без Java-кода).
+
 ### Разработка через тесты
 
 **Q: Почему после первой сборки столько ошибок — не многовато ли?**
@@ -388,6 +404,22 @@ Forge: в режиме `debezium` через таблицу `ordering.outbox` и
 - Удаление XR: как удаляются вложенные XR и их ресурсы (база тоже), и как защитить данные от случайного удаления?
 - Crossplane против Helm против Kustomize против своего оператора против Terraform/OpenTofu: где проходит граница?
 - Crossplane Operations (`Operation`, `CronOperation`, `WatchOperation`): какие задачи эксплуатации они решают?
+
+### Knative
+- Что делает Knative Serving сверх Deployment + HPA: ревизии, Route, scale-to-zero, activator, queue-proxy, KPA?
+- Как запрос попадает в сервис с нулём подов: activator держит запрос, autoscaler поднимает под — и сколько это стоит (пол ~1,1 с в 26)?
+- Почему холодный старт Spring JVM 5,4 с, AOT 3,6, Spring AOT 3,1, native 1,3 с, а Java без фреймворка 1,1 с? Что из этого — Knative, а что — приложение?
+- Concurrency против RPS: почему автоскейлер Knative смотрит на запросы в полёте, и почему 40 циклов curl не подняли второй под, а 50 соединений fortio — семь?
+- `target` против `container-concurrency`, `min-scale`/`initial-scale`, окна stable/panic, scale-to-zero-grace-period: что подкрутить против холодного старта?
+- Ревизии и раздел трафика: проценты, тег-маршруты, `latestRevision`; чем это отличается от canary Argo Rollouts с анализом метрик (20)?
+- Ревизии под GitOps: почему раздел на именованную ревизию требует её существования, и как жить с selfHeal?
+- Ingress Knative: Kourier, Istio, Contour, net-gateway-api; что такое KIngress и зачем Knative сам проверяет Gateway?
+- Knative Eventing: Source, Broker, Trigger, Channel, Subscription; push против pull потребителя Kafka; почему InMemoryChannel только для учёбы?
+- Почему непустой 2xx-ответ подписчика брокер считает ответным событием (и превращает текст в 502)?
+- CloudEvents: атрибуты, binary и structured mode, расширения; почему PingSource нельзя задать свой тип события?
+- Почему в native-образе Spring нет `EnvironmentInfoContributor`, хотя свойство включено переменной окружения (AOT и `@Conditional` при сборке)?
+- Почему Knative превращает тег образа в digest, и что делать с образом, загруженным в kind (`dev.local`)?
+- Knative против KEDA против серверлесс облака (Cloud Run построен на Knative API, AWS Lambda): что переносимо?
 
 ### Kubernetes и платформа
 - Что такое operator и CRD (Custom Resource Definition) на примере Strimzi и CloudNativePG?

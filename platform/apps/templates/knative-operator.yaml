@@ -1,0 +1,25 @@
+{{- if .Values.components.knativeOperator }}
+# Knative Operator (26): installs Knative Serving and Eventing from the KnativeServing / KnativeEventing resources in
+# platform/components/knative (component "knative").
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: knative-operator
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://knative.github.io/operator
+    chart: knative-operator
+    targetRevision: {{ .Values.versions.knativeOperator | quote }}
+    helm:
+      releaseName: knative-operator
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: knative-operator
+  {{- include "platform.syncPolicy" . | nindent 2 }}
+{{- end }}

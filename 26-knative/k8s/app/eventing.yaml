@@ -1,0 +1,52 @@
+# The thin Eventing slice: a PingSource and the e2e test send events to the Broker; two Triggers pick events by type
+# and deliver them to forge-inspector, which sleeps at zero between events.
+apiVersion: eventing.knative.dev/v1
+kind: Broker
+metadata:
+  name: default
+---
+# Every 10 minutes: more often and the function would never get to sleep between pings. Knative fixes the event type
+# of a PingSource (dev.knative.sources.ping); the function counts it as an inspection.
+apiVersion: sources.knative.dev/v1
+kind: PingSource
+metadata:
+  name: forge-ping
+spec:
+  schedule: "*/10 * * * *"
+  contentType: text/plain
+  data: furnace-1
+  sink:
+    ref:
+      apiVersion: eventing.knative.dev/v1
+      kind: Broker
+      name: default
+---
+apiVersion: eventing.knative.dev/v1
+kind: Trigger
+metadata:
+  name: inspection
+spec:
+  broker: default
+  filter:
+    attributes:
+      type: dev.knative.sources.ping
+  subscriber:
+    ref:
+      apiVersion: serving.knative.dev/v1
+      kind: Service
+      name: forge-inspector
+---
+apiVersion: eventing.knative.dev/v1
+kind: Trigger
+metadata:
+  name: maintenance
+spec:
+  broker: default
+  filter:
+    attributes:
+      type: de.ibikus.hephaestus.forge.maintenance
+  subscriber:
+    ref:
+      apiVersion: serving.knative.dev/v1
+      kind: Service
+      name: forge-inspector

@@ -1,0 +1,19 @@
+# One PostgreSQL (CNPG) for the four catalog variants, as in 18; Flyway's lock serialises their migrations.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: kn-db
+spec:
+  instances: 1
+  storage:
+    size: 1Gi
+  bootstrap:
+    initdb:
+      database: catalog
+      owner: catalog
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 512Mi

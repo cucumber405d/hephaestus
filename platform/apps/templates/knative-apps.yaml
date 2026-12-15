@@ -1,0 +1,24 @@
+{{- if .Values.components.knativeApps }}
+# 26-knative: the 18 catalogs as Knative Services, the CloudEvents function and the Eventing slice
+# (http://catalog-native.hephaestus-26.knative.localtest.me). Profile "knative" deploys the local overlay (the
+# function image loaded into kind by scripts/deploy-local.sh).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: knative-apps
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: {{ .Values.repoURL }}
+    targetRevision: {{ .Values.targetRevision | quote }}
+    path: {{ .Values.knativeAppsPath }}
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: hephaestus-26
+  {{- include "platform.syncPolicy" . | nindent 2 }}
+{{- end }}
