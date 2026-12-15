@@ -52,6 +52,13 @@ public final class InspectorServer {
             return;
         }
         Inspector.Result result = inspector.handle(event);
+        if (result.status() / 100 == 2) {
+            // No body on success: a Knative Broker reads a non-empty 2xx answer as a reply event and rejects plain
+            // text with a 502. The log line is the record.
+            exchange.sendResponseHeaders(result.status(), -1);
+            exchange.close();
+            return;
+        }
         respond(exchange, result.status(), result.message());
     }
 

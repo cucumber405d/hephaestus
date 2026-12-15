@@ -1,6 +1,7 @@
 # Not under Argo CD: applied by scripts/e2e.sh. A split to a named revision needs that revision to exist first, and
-# selfHeal would undo the move to v2. The native catalog (image as in k8s/app, full name: no kustomize here); the
-# revision is visible without changing 18: GET /actuator/info -> {"app":{"revision":"..."}} (env only).
+# selfHeal would undo the move to v2. The JVM catalog (image as in k8s/app, full name: no kustomize here); the
+# revision is visible without changing 18: GET /actuator/info -> {"app":{"revision":"..."}} (env only). Not the native
+# image: Spring AOT decides at build time which beans exist, and the env info contributor (off by default) is not in it.
 # Step 1: revision v1 takes all traffic.
 apiVersion: serving.knative.dev/v1
 kind: Service
@@ -18,7 +19,7 @@ spec:
       timeoutSeconds: 120
       containers:
       - name: catalog
-        image: ghcr.io/cucumber405d/hephaestus/fs-catalog-native:sha-7f260f1
+        image: ghcr.io/cucumber405d/hephaestus/fs-catalog-jvm:sha-7f260f1
         ports:
         - containerPort: 8080
         env:
@@ -43,10 +44,10 @@ spec:
         resources:
           requests:
             cpu: 250m
-            memory: 64Mi
+            memory: 384Mi
           limits:
             cpu: '2'
-            memory: 128Mi
+            memory: 640Mi
         readinessProbe:
           httpGet:
             path: /actuator/health/readiness

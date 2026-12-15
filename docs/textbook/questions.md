@@ -158,6 +158,22 @@ kind — Kubernetes IN Docker: инструмент, а не ОС. Каждый 
 уходил к `applications.argoproj.io` — в `hephaestus-25` такого нет. В скриптах 25 только полные имена
 (`apps.platform.hephaestus.ibikus.de`, [25-crossplane/scripts/lib.sh](../../25-crossplane/scripts/lib.sh)).
 
+**Q: Чем в проекте сделаны e2e-тесты на кластере?**
+Bash-скриптами без тестового фреймворка (`<подпроект>/scripts/e2e.sh` + `lib.sh`): шаги с проверками `ok`/`FAIL`,
+`kubectl` (`apply`, `wait`, `get -o jsonpath`, `logs`), `curl` через Gateway с заголовком `Host`, `grep`/`awk`;
+ожидание — по состоянию с дедлайном, не `sleep`. Что неудобно с ноутбука — вспомогательными подами (в 26: `fortio`
+для нагрузки, `curlimages/curl` для события в брокер). Почему: один скрипт на ноутбуке и в CI на kind, без второго
+языка, читается как инструкция. Цена: хрупкость под Git Bash (`kubectl run -i` без терминала), нет отчётов и
+повторов. Альтернативы: Kyverno Chainsaw / KUTTL (декларативные YAML-тесты), Go e2e (`knative.dev/pkg/test`,
+`sigs.k8s.io/e2e-framework`), Testcontainers с k3s, bats.
+
+**Q: Можно ли писать e2e на Cucumber — сценарии на Gherkin, а шаги отключают и подключают компоненты?**
+Да: Cucumber-JVM как отдельный Maven-модуль; шаги на Java говорят с кластером через API (fabric8 Kubernetes
+Client — поды, ресурсы Knative/Chaos Mesh как generic-ресурсы, логи), HTTP через `HttpClient`/RestAssured, ожидания
+через Awaitility; «отключить компонент» — шаг вроде «база kn-db лежит» (масштаб в 0, удаление пода, эксперимент 24).
+`Scenario Outline` с таблицей подходит для «четырёх вариантов старта», теги `@ci`/`@laptop` делят наборы, отчёты из
+коробки. Цена — модуль, glue-код и его сопровождение. Рядом: Karate (Gherkin-подобный DSL, HTTP без Java-кода).
+
 ### Разработка через тесты
 
 **Q: Почему после первой сборки столько ошибок — не многовато ли?**

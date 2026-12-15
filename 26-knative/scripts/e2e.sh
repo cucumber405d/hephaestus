@@ -8,7 +8,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."   # 26-knative
 source scripts/lib.sh
-cleanup() { k delete "$KSVC" catalog-rev --ignore-not-found --wait=false >/dev/null 2>&1 || true; }
+cleanup() {
+    k delete "$KSVC" catalog-rev --ignore-not-found --wait=false >/dev/null 2>&1 || true
+    k delete pod burst send-event --ignore-not-found --wait=false >/dev/null 2>&1 || true
+}
 trap cleanup EXIT
 
 echo "==> cold and warm start"
@@ -23,19 +26,20 @@ for s in catalog-jvm catalog-native; do
 done
 
 echo "==> burst: scale out, then back to zero"
-host="catalog-native.$DOMAIN"
-end=$(( $(now) + 25 ))
-for _ in $(seq 1 40); do
-    ( while [ "$(now)" -lt "$end" ]; do curl -s -o /dev/null -m 30 -H "Host: $host" "$INGRESS/api/categories" || true; done ) &
-done
+# The load comes from inside the cluster (fortio, 50 keep-alive connections): curl loops from a laptop start a process
+# per request, and against a 5 ms answer that leaves only a few requests in flight — the autoscaler scales on requests
+# in flight (target 10 per pod), not on requests per second.
+k run burst --restart=Never --quiet --image=fortio/fortio:1.77.0 -- \
+    load -quiet -c 50 -qps 0 -t 25s "http://catalog-native.$NS.svc.cluster.local/api/categories" >/dev/null
 peak=0
+end=$(( $(now) + 40 ))
 while [ "$(now)" -lt "$end" ]; do
     n=$(pods_of catalog-native); [ "$n" -gt "$peak" ] && peak=$n
     sleep 2
 done
-wait
-[ "$peak" -gt 1 ] || fail "40 concurrent clients did not scale catalog-native beyond 1 pod (peak $peak)"
-ok "40 concurrent clients: up to $peak pods (target 10 per pod)"
+k delete pod burst --ignore-not-found --wait=false >/dev/null
+[ "$peak" -gt 1 ] || fail "50 concurrent connections did not scale catalog-native beyond 1 pod (peak $peak)"
+ok "50 concurrent connections: up to $peak pods (target 10 per pod)"
 started=$(now)
 wait_zero catalog-native 300
 ok "back to zero $(( $(now) - started )) s after the burst"
@@ -65,11 +69,16 @@ wait_zero forge-inspector 300
 broker=$(k get brokers.eventing.knative.dev default -o jsonpath='{.status.address.url}')
 id="e2e-$(now)"
 sent=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-k run "send-$id" --rm -i --restart=Never --quiet --image=curlimages/curl:8.11.1 -- \
-    curl -s -o /dev/null -w '%{http_code}' -X POST "$broker" \
+# A pod that sends one event and exits; its log is the HTTP status (kubectl run -i is unreliable without a terminal)
+k run send-event --restart=Never --quiet --image=curlimages/curl:8.11.1 -- \
+    -s -o /dev/null -w '%{http_code}' -X POST "$broker" \
     -H 'ce-specversion: 1.0' -H "ce-id: $id" -H 'ce-source: /hephaestus/e2e' \
-    -H 'ce-type: de.ibikus.hephaestus.forge.maintenance' -H 'content-type: text/plain' -d 'furnace-7' \
-    | grep -q 202 || fail "the Broker did not accept the event"
+    -H 'ce-type: de.ibikus.hephaestus.forge.maintenance' -H 'content-type: text/plain' -d 'furnace-7' >/dev/null
+k wait --for=jsonpath='{.status.phase}'=Succeeded pod/send-event --timeout=120s >/dev/null \
+    || fail "the event sender did not finish: $(k logs send-event 2>&1 | tail -3)"
+code=$(k logs send-event)
+k delete pod send-event --wait=false >/dev/null
+[ "$code" = 202 ] || fail "the Broker answered $code to the event"
 deadline=$(( $(now) + 180 ))
 until k logs -l serving.knative.dev/service=forge-inspector -c inspector --tail=50 2>/dev/null | grep -q "inspected id=$id"; do
     [ "$(now)" -lt "$deadline" ] || fail "forge-inspector did not log event $id"

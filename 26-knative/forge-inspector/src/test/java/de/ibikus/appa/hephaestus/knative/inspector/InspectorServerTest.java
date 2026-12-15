@@ -42,6 +42,21 @@ class InspectorServerTest {
     }
 
     @Test
+    void acceptedEventHasNoBody() throws Exception {
+        // A Knative Broker reads a non-empty 2xx answer as a reply event; plain text there turns delivery into a 502
+        HttpRequest request = HttpRequest.newBuilder(base.resolve("/"))
+                .header("ce-specversion", "1.0")
+                .header("ce-id", "b-2")
+                .header("ce-source", "/hephaestus/forge")
+                .header("ce-type", Inspector.INSPECTION)
+                .POST(HttpRequest.BodyPublishers.noBody())
+                .build();
+        HttpResponse<String> response = send(request);
+        assertThat(response.statusCode()).isEqualTo(202);
+        assertThat(response.body()).isEmpty();
+    }
+
+    @Test
     void structuredEventIs202() throws Exception {
         String json = """
                 {"specversion":"1.0","id":"s-1","source":"/hephaestus/forge",
