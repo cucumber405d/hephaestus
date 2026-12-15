@@ -21,3 +21,8 @@ spec:
       default-br-config: |
         clusterDefault:
           brokerClass: MTChannelBasedBroker
+          # The channel template of the MT broker; without it a Broker fails with "failed to find channelTemplate"
+          apiVersion: v1
+          kind: ConfigMap
+          name: config-br-default-channel
+          namespace: knative-eventing
