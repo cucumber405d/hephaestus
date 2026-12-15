@@ -25,6 +25,13 @@ class InspectorTest {
     }
 
     @Test
+    void pingSourceEventIsAnInspection() {
+        Inspector.Result result = inspector.handle(event(Inspector.PING));
+        assertThat(result.status()).isEqualTo(202);
+        assertThat(result.message()).contains("type=" + Inspector.PING);
+    }
+
+    @Test
     void unknownTypeIs400() {
         Inspector.Result result = inspector.handle(event("de.ibikus.hephaestus.forge.unknown"));
         assertThat(result.status()).isEqualTo(400);

@@ -56,3 +56,4 @@ components:
   # 26: Knative Operator, Serving and Eventing
   knativeOperator: true
   knative: true
+  knativeApps: true

@@ -1,0 +1,81 @@
+# Not under Argo CD: applied by scripts/e2e.sh. A split to a named revision needs that revision to exist first, and
+# selfHeal would undo the move to v2. The native catalog (image as in k8s/app, full name: no kustomize here); the
+# revision is visible without changing 18: GET /actuator/info -> {"app":{"revision":"..."}} (env only).
+# Step 2: revision v2 gets 20 % and its own tag route (candidate-catalog-rev...), v1 keeps 80 %.
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: catalog-rev
+  namespace: hephaestus-26
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/min-scale: '0'
+        autoscaling.knative.dev/target: '10'
+      name: catalog-rev-v2
+    spec:
+      timeoutSeconds: 120
+      containers:
+      - name: catalog
+        image: ghcr.io/cucumber405d/hephaestus/fs-catalog-native:sha-7f260f1
+        ports:
+        - containerPort: 8080
+        env:
+        - name: SPRING_DATASOURCE_URL
+          value: jdbc:postgresql://kn-db-rw:5432/catalog
+        - name: SPRING_DATASOURCE_USERNAME
+          valueFrom:
+            secretKeyRef:
+              name: kn-db-app
+              key: username
+        - name: SPRING_DATASOURCE_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: kn-db-app
+              key: password
+        - name: INFO_APP_REVISION
+          value: v2
+        - name: MANAGEMENT_INFO_ENV_ENABLED
+          value: 'true'
+        - name: MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE
+          value: health,info
+        resources:
+          requests:
+            cpu: 250m
+            memory: 64Mi
+          limits:
+            cpu: '2'
+            memory: 128Mi
+        startupProbe:
+          httpGet:
+            path: /actuator/health/liveness
+          periodSeconds: 1
+          failureThreshold: 30
+        readinessProbe:
+          httpGet:
+            path: /actuator/health/readiness
+          periodSeconds: 1
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+          runAsNonRoot: true
+          runAsUser: 1000
+          runAsGroup: 1000
+          seccompProfile:
+            type: RuntimeDefault
+        volumeMounts:
+        - name: tmp
+          mountPath: /tmp
+      volumes:
+      - name: tmp
+        emptyDir: {}
+  traffic:
+  - revisionName: catalog-rev-v1
+    percent: 80
+  - revisionName: catalog-rev-v2
+    percent: 20
+    tag: candidate

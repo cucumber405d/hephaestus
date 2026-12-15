@@ -1,0 +1,13 @@
+# 26 with the function built here (jib:dockerBuild) and loaded into kind by scripts/deploy-local.sh. The registry
+# dev.local is one Knative does not resolve to a digest (registries-skipping-tag-resolving): the image exists only
+# on the kind nodes.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../app
+
+images:
+  - name: forge-inspector
+    newName: dev.local/hephaestus/knative-forge-inspector
+    newTag: jib

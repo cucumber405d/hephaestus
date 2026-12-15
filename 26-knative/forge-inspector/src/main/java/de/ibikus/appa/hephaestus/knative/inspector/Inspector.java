@@ -13,7 +13,10 @@ public final class Inspector {
     /** A maintenance request, sent to the Broker on demand. */
     public static final String MAINTENANCE = "de.ibikus.hephaestus.forge.maintenance";
 
-    private static final Set<String> KNOWN = Set.of(INSPECTION, MAINTENANCE);
+    /** What a Knative PingSource sends: its type is fixed by Knative, so the schedule's ping counts as an inspection. */
+    public static final String PING = "dev.knative.sources.ping";
+
+    private static final Set<String> KNOWN = Set.of(INSPECTION, MAINTENANCE, PING);
 
     /** The outcome as an HTTP status and the line that was logged. */
     public record Result(int status, String message) {}

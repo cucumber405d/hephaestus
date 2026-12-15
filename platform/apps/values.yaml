@@ -108,9 +108,13 @@ components:
   # 26: Knative Operator, Serving and Eventing (net-gateway-api on the platform Gateway); on in profiles full and knative
   knativeOperator: false
   knative: false
+  knativeApps: false
 
 # 23: which kustomization Argo CD deploys; profile "flags" uses the local overlay (images loaded into kind)
 featureFlagsPath: 23-feature-flags/k8s
 
 # 24: which kustomization Argo CD deploys; profile "chaos" uses the local overlay (images loaded into kind)
 chaosEngineeringPath: 24-chaos-engineering/k8s
+
+# 26: which kustomization Argo CD deploys; profile "knative" uses the local overlay (the function image loaded into kind)
+knativeAppsPath: 26-knative/k8s
