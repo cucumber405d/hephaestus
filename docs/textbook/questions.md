@@ -174,6 +174,16 @@ Client — поды, ресурсы Knative/Chaos Mesh как generic-ресур
 `Scenario Outline` с таблицей подходит для «четырёх вариантов старта», теги `@ci`/`@laptop` делят наборы, отчёты из
 коробки. Цена — модуль, glue-код и его сопровождение. Рядом: Karate (Gherkin-подобный DSL, HTTP без Java-кода).
 
+**Q: Что такое Backstage?**
+Фреймворк для внутреннего портала разработчика (IDP), открыт Spotify в 2020, проект CNCF. Четыре опоры: Software
+Catalog (сущности `Component`, `API`, `System`, `Domain`, `Resource`, `Group`, `User` в YAML, граф связей и
+владельцев), Software Templates (scaffolder: форма → код/конфиг → PR, golden path), TechDocs (Markdown из репо через
+MkDocs в карточке компонента), плагины (Kubernetes, Argo CD, CI, мониторинг). Устройство: React-фронтенд + Node/TypeScript
+бэкенд + PostgreSQL; это каркас, не продукт — своё приложение из `create-app`, свои плагины и образ (27). Критика:
+нужна команда на сопровождение, каталог врёт без автоматических проверок, ценность — только если через портал идёт
+работа. Альтернативы: Port, Cortex, OpsLevel (SaaS), Roadie (управляемый Backstage), Red Hat Developer Hub. В
+Hephaestus — витрина платформы: каталог подпроектов, TechDocs из `docs/`, шаблон → `App` из 25 → PR → Argo CD → Crossplane.
+
 ### Разработка через тесты
 
 **Q: Почему после первой сборки столько ошибок — не многовато ли?**

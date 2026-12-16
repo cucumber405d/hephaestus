@@ -5,7 +5,9 @@ app:
 
 backend:
   baseUrl: http://backstage.localtest.me
-  listen: ':7007'
+  # An object, not ':7007': the chart sets APP_CONFIG_backend_listen_port, and a string cannot merge with it
+  listen:
+    port: 7007
   cors:
     origin: http://backstage.localtest.me
   database:
