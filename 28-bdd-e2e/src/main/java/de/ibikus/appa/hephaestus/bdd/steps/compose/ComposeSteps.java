@@ -48,7 +48,8 @@ public class ComposeSteps {
         return compose(args.toArray(String[]::new));
     }
 
-    String compose(String... args) {
+    /** {@code docker compose -f <file> -p <project> <args>}; fails with the output on a non-zero exit. */
+    public String compose(String... args) {
         List<String> argv = new ArrayList<>(List.of("docker", "compose"));
         argv.addAll(List.of("-f", settings.composeFileOrDefault().toString()));
         argv.addAll(List.of("-p", settings.composeProject()));

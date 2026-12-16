@@ -144,3 +144,17 @@ BDD печатает историю саги только при падении 
 | logout: session gone, API 401 | 05: POST /logout 200, затем 401 |
 
 BDD логинит пользователя в каждом сценарии заново (сценарии независимы; вход ~1 с); bash — один раз на весь скрипт.
+
+### 09-events-kafka
+
+| `e2e.sh` (`ok …`) | Сценарий (`09-events-kafka/e2e/features`) |
+|---|---|
+| stack ready | `scripts/stack-up.sh` |
+| order -> OrderPlaced -> notification | 01: alice уведомлена 1 раз ≤ 30 с |
+| 5 orders of one customer notified in order | 01: 5 уведомлений erin в порядке заказов |
+| notified after retries in ≥ 3 s | 02: 2 сбоя, уведомление ≤ 30 с и не раньше 3 с после заказа |
+| retries -> DLT -> fixed -> replayed -> notified; carol was not blocked | 02: carol уведомлена, bob — нет через 9 с; после исправления и replay (≥ 1) bob уведомлён |
+| same eventId twice: one notification, duplicate counted | 02: dora, повторная публикация, счётчик дубликатов растёт, уведомление одно (свой клиент, без зависимости от сценария 1) |
+| 3 instances, partitions one each | 03: 3 экземпляра, 3 разные партиции |
+| 5 instances: 2 idle | 03: 2 экземпляра без партиций; группа возвращается к 1 и при падении |
+| share group: ≥ 30 events over ≥ 4 of 5 members | 03: те же границы; share-группа удаляется после сценария |
