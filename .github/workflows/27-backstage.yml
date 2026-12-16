@@ -112,7 +112,11 @@ jobs:
         run: |
           kubectl -n argocd get applications -o wide || true
           kubectl -n backstage get pods,svc,httproute -o wide || true
-          kubectl -n backstage logs deploy/backstage --tail=120 || true
+          # the probes flood the log: show the start of the portal log without them, then its tail
+          kubectl -n backstage logs deploy/backstage | grep -v 'health/v1' | head -150 || true
+          kubectl -n backstage logs deploy/backstage | grep -v 'health/v1' | tail -60 || true
+          kubectl -n backstage describe pod -l app.kubernetes.io/name=backstage | tail -40 || true
+          kubectl -n backstage get secret bs-db-app -o jsonpath='{.data.host}' | base64 -d; echo || true
           kubectl get events -A --sort-by=.metadata.creationTimestamp | tail -60 || true
 
   publish:
