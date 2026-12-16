@@ -1,7 +1,8 @@
 {{- if .Values.components.backstage }}
 # Backstage (27): the Hephaestus portal — our own app image (27-backstage) on the official chart; database, route and
-# the read-only RBAC of the Kubernetes plugin in platform/components/backstage (wave 0, before the chart).
-{{ include "platform.componentApp" (dict "root" . "name" "backstage-base" "path" "backstage" "namespace" "backstage" "wave" "0") }}
+# the read-only RBAC of the Kubernetes plugin in platform/components/backstage. Same wave as the chart: the route
+# points at the chart's Service, and in an earlier wave it stays Degraded and blocks the chart for ever.
+{{ include "platform.componentApp" (dict "root" . "name" "backstage-base" "path" "backstage" "namespace" "backstage" "wave" "1") }}
 ---
 apiVersion: argoproj.io/v1alpha1
 kind: Application
