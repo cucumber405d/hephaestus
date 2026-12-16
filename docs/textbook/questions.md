@@ -467,6 +467,8 @@ Forge: в режиме `debezium` через таблицу `ordering.outbox` и
 - Как Kustomize собирает манифесты (base/overlays, images, configMapGenerator, patches)?
 
 ### GitHub Actions и CI/CD
+- Что такое draft pull request, чем он отличается от обычного, и почему у нас каждый PR сначала draft (CI идёт, merge закрыт до «Ready for review»)?
+- Нужен ли после зелёного draft отдельный «нормальный» PR? (Нет: тот же PR переводится в ready — `gh pr ready` / «Ready for review»; история, CI и обсуждение остаются.)
 - Что такое reusable workflow (`workflow_call`) и как передаются inputs и permissions?
 - Почему публикация образов запускается только на main, и как проверить её до merge?
 - Как Jib собирает образ без Dockerfile, и почему ему нужны зависимости в `~/.m2`?
