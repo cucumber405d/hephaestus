@@ -27,14 +27,15 @@
 [![24-chaos-engineering](https://github.com/cucumber405d/hephaestus/actions/workflows/24-chaos-engineering.yml/badge.svg)](https://github.com/cucumber405d/hephaestus/actions/workflows/24-chaos-engineering.yml)
 [![25-crossplane](https://github.com/cucumber405d/hephaestus/actions/workflows/25-crossplane.yml/badge.svg)](https://github.com/cucumber405d/hephaestus/actions/workflows/25-crossplane.yml)
 [![26-knative](https://github.com/cucumber405d/hephaestus/actions/workflows/26-knative.yml/badge.svg)](https://github.com/cucumber405d/hephaestus/actions/workflows/26-knative.yml)
+[![27-backstage](https://github.com/cucumber405d/hephaestus/actions/workflows/27-backstage.yml/badge.svg)](https://github.com/cucumber405d/hephaestus/actions/workflows/27-backstage.yml)
 
 Учебный монорепозиторий: микросервисы на современной Java (25 LTS, Spring Boot 4) в Kubernetes по принципам Twelve-Factor App.
 Набор независимых подпроектов, пронумерованных как учебный маршрут; общий домен — «Мастерская Гефеста».
 
 **EN.** Learning monorepo and reference architecture for cloud-native Java: microservices on Java 25 and
-Spring Boot 4, running on Kubernetes, following Twelve-Factor App and DDD. 26 self-contained, numbered
+Spring Boot 4, running on Kubernetes, following Twelve-Factor App and DDD. 27 self-contained, numbered
 subprojects cover event-driven architecture (Kafka, Saga, Outbox), CQRS/Event Sourcing, OAuth2/Keycloak,
-GitOps (Argo CD), service mesh, observability (OpenTelemetry), supply-chain security, feature flags (OpenFeature), chaos engineering (Chaos Mesh), platform APIs (Crossplane) and serverless (Knative).
+GitOps (Argo CD), service mesh, observability (OpenTelemetry), supply-chain security, feature flags (OpenFeature), chaos engineering (Chaos Mesh), platform APIs (Crossplane), serverless (Knative) and a developer portal (Backstage).
 Shared domain: "Hephaestus' Workshop" (orders, inventory, forge, payment, delivery).
 
 - Спецификация: [docs/superpowers/specs/2026-11-05-hephaestus-root-design.md](docs/superpowers/specs/2026-11-05-hephaestus-root-design.md)
@@ -42,6 +43,7 @@ Shared domain: "Hephaestus' Workshop" (orders, inventory, forge, payment, delive
 - Каталог технологий: [docs/technology-catalog.md](docs/technology-catalog.md)
 - Решения: [docs/adr/](docs/adr/)
 - Старт: [docs/start.md](docs/start.md)
+- Дальше: [docs/follow-ups.md](docs/follow-ups.md)
 
 ## License
 

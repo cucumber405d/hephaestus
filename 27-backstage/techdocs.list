@@ -1,0 +1,6 @@
+# Directories whose docs the portal renders as TechDocs (scripts/build-image.sh stages them into the image;
+# scripts/catalog_check.py checks that exactly these components carry backstage.io/techdocs-ref). "." = repo root.
+.
+25-crossplane
+26-knative
+27-backstage

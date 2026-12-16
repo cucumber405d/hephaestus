@@ -1,0 +1,406 @@
+# One Component per subproject directory (checked by scripts/catalog_check.py), plus the repository itself
+# Components with TechDocs carry no backstage.io/source-location: TechDocs resolves a dir: reference against it
+# (GitHub), not against this file in the image; their GitHub link is in links instead.
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: hephaestus
+  title: Hephaestus
+  description: 'Учебный монорепозиторий: микросервисы на Java 25 в Kubernetes'
+  annotations:
+    backstage.io/techdocs-ref: dir:./techdocs/root
+  links:
+  - url: https://github.com/cucumber405d/hephaestus/tree/main/
+    title: Код на GitHub
+spec:
+  type: repository
+  lifecycle: production
+  owner: hephaestus
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: 01-modern-java
+  title: 01-modern-java
+  annotations:
+    backstage.io/source-location: url:https://github.com/cucumber405d/hephaestus/tree/main/01-modern-java/
+spec:
+  type: library
+  lifecycle: experimental
+  owner: hephaestus
+  system: foundations
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: 02-rest-service
+  title: 02-rest-service
+  annotations:
+    backstage.io/source-location: url:https://github.com/cucumber405d/hephaestus/tree/main/02-rest-service/
+    backstage.io/kubernetes-label-selector: app.kubernetes.io/name=catalog
+spec:
+  type: service
+  lifecycle: experimental
+  owner: hephaestus
+  system: foundations
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: 03-containers-ci
+  title: 03-containers-ci
+  annotations:
+    backstage.io/source-location: url:https://github.com/cucumber405d/hephaestus/tree/main/03-containers-ci/
+  description: образы и CI
+spec:
+  type: service
+  lifecycle: experimental
+  owner: hephaestus
+  system: foundations
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: 04-k8s-basics
+  title: 04-k8s-basics
+  annotations:
+    backstage.io/source-location: url:https://github.com/cucumber405d/hephaestus/tree/main/04-k8s-basics/
+  description: Kubernetes руками
+spec:
+  type: service
+  lifecycle: experimental
+  owner: hephaestus
+  system: foundations
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: 05-platform-gitops
+  title: 05-platform-gitops
+  annotations:
+    backstage.io/source-location: url:https://github.com/cucumber405d/hephaestus/tree/main/05-platform-gitops/
+  description: общая платформа
+spec:
+  type: service
+  lifecycle: experimental
+  owner: hephaestus
+  system: platform
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: 06-service-communication
+  title: 06-service-communication
+  annotations:
+    backstage.io/source-location: url:https://github.com/cucumber405d/hephaestus/tree/main/06-service-communication/
+  description: сервис ↔ сервис
+spec:
+  type: service
+  lifecycle: experimental
+  owner: hephaestus
+  system: services
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: 07-security
+  title: 07-security
+  annotations:
+    backstage.io/source-location: url:https://github.com/cucumber405d/hephaestus/tree/main/07-security/
+  description: вход, токены, роли
+spec:
+  type: service
+  lifecycle: experimental
+  owner: hephaestus
+  system: services
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: 08-resilience
+  title: 08-resilience
+  annotations:
+    backstage.io/source-location: url:https://github.com/cucumber405d/hephaestus/tree/main/08-resilience/
+  description: устойчивость к ненадёжному соседу
+spec:
+  type: service
+  lifecycle: experimental
+  owner: hephaestus
+  system: services
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: 09-events-kafka
+  title: 09-events-kafka
+  annotations:
+    backstage.io/source-location: url:https://github.com/cucumber405d/hephaestus/tree/main/09-events-kafka/
+  description: события через Kafka
+spec:
+  type: service
+  lifecycle: experimental
+  owner: hephaestus
+  system: events
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: 10-outbox-saga
+  title: 10-outbox-saga
+  annotations:
+    backstage.io/source-location: url:https://github.com/cucumber405d/hephaestus/tree/main/10-outbox-saga/
+  description: outbox и сага в двух стилях
+spec:
+  type: service
+  lifecycle: experimental
+  owner: hephaestus
+  system: events
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: 11-observability
+  title: 11-observability
+  annotations:
+    backstage.io/source-location: url:https://github.com/cucumber405d/hephaestus/tree/main/11-observability/
+  description: сага из 10, видимая насквозь
+spec:
+  type: service
+  lifecycle: experimental
+  owner: hephaestus
+  system: operations
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: 12-scaling-operations
+  title: 12-scaling-operations
+  annotations:
+    backstage.io/source-location: url:https://github.com/cucumber405d/hephaestus/tree/main/12-scaling-operations/
+  description: пиковая распродажа
+spec:
+  type: service
+  lifecycle: experimental
+  owner: hephaestus
+  system: operations
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: 13-modular-monolith
+  title: 13-modular-monolith
+  annotations:
+    backstage.io/source-location: url:https://github.com/cucumber405d/hephaestus/tree/main/13-modular-monolith/
+  description: от монолита к сервисам
+spec:
+  type: service
+  lifecycle: experimental
+  owner: hephaestus
+  system: services
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: 14-contracts-grpc
+  title: 14-contracts-grpc
+  annotations:
+    backstage.io/source-location: url:https://github.com/cucumber405d/hephaestus/tree/main/14-contracts-grpc/
+  description: как перестать ломать соседей
+spec:
+  type: service
+  lifecycle: experimental
+  owner: hephaestus
+  system: services
+  providesApis:
+  - forge-quote-grpc
+  - forge-events-asyncapi
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: 15-cdc-debezium
+  title: 15-cdc-debezium
+  annotations:
+    backstage.io/source-location: url:https://github.com/cucumber405d/hephaestus/tree/main/15-cdc-debezium/
+  description: доставку отдаёт база
+spec:
+  type: service
+  lifecycle: experimental
+  owner: hephaestus
+  system: events
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: 16-cqrs-event-sourcing
+  title: 16-cqrs-event-sourcing
+  annotations:
+    backstage.io/source-location: url:https://github.com/cucumber405d/hephaestus/tree/main/16-cqrs-event-sourcing/
+  description: состояние Forge = журнал событий
+spec:
+  type: service
+  lifecycle: experimental
+  owner: hephaestus
+  system: events
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: 17-workflow-orchestration
+  title: 17-workflow-orchestration
+  annotations:
+    backstage.io/source-location: url:https://github.com/cucumber405d/hephaestus/tree/main/17-workflow-orchestration/
+  description: сага 10 как durable workflow в Temporal
+spec:
+  type: service
+  lifecycle: experimental
+  owner: hephaestus
+  system: events
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: 18-fast-startup
+  title: 18-fast-startup
+  annotations:
+    backstage.io/source-location: url:https://github.com/cucumber405d/hephaestus/tree/main/18-fast-startup/
+  description: откуда берётся быстрый старт Java-сервиса
+spec:
+  type: service
+  lifecycle: experimental
+  owner: hephaestus
+  system: operations
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: 19-service-mesh
+  title: 19-service-mesh
+  annotations:
+    backstage.io/source-location: url:https://github.com/cucumber405d/hephaestus/tree/main/19-service-mesh/
+  description: что mesh берёт на себя вместо приложения
+spec:
+  type: service
+  lifecycle: experimental
+  owner: hephaestus
+  system: services
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: 20-progressive-delivery
+  title: 20-progressive-delivery
+  annotations:
+    backstage.io/source-location: url:https://github.com/cucumber405d/hephaestus/tree/main/20-progressive-delivery/
+  description: релиз, который откатывается сам
+spec:
+  type: service
+  lifecycle: experimental
+  owner: hephaestus
+  system: operations
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: 21-supply-chain-secrets
+  title: 21-supply-chain-secrets
+  annotations:
+    backstage.io/source-location: url:https://github.com/cucumber405d/hephaestus/tree/main/21-supply-chain-secrets/
+  description: что именно запущено в кластере и чем оно пользуется
+spec:
+  type: service
+  lifecycle: experimental
+  owner: hephaestus
+  system: operations
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: 22-quality-gates
+  title: 22-quality-gates
+  annotations:
+    backstage.io/source-location: url:https://github.com/cucumber405d/hephaestus/tree/main/22-quality-gates/
+  description: проверки, которые валят сборку, и что они находят в монорепо
+spec:
+  type: service
+  lifecycle: experimental
+  owner: hephaestus
+  system: operations
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: 23-feature-flags
+  title: 23-feature-flags
+  annotations:
+    backstage.io/source-location: url:https://github.com/cucumber405d/hephaestus/tree/main/23-feature-flags/
+  description: включить поведение, не выкатывая код
+spec:
+  type: service
+  lifecycle: experimental
+  owner: hephaestus
+  system: services
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: 24-chaos-engineering
+  title: 24-chaos-engineering
+  annotations:
+    backstage.io/source-location: url:https://github.com/cucumber405d/hephaestus/tree/main/24-chaos-engineering/
+  description: устойчивость, проверенная Chaos Mesh
+spec:
+  type: service
+  lifecycle: experimental
+  owner: hephaestus
+  system: operations
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: 25-crossplane
+  title: 25-crossplane
+  annotations:
+    backstage.io/techdocs-ref: dir:./techdocs/25-crossplane
+  description: платформа как API
+  links:
+  - url: https://github.com/cucumber405d/hephaestus/tree/main/25-crossplane/
+    title: Код на GitHub
+spec:
+  type: service
+  lifecycle: experimental
+  owner: hephaestus
+  system: platform
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: 26-knative
+  title: 26-knative
+  annotations:
+    backstage.io/techdocs-ref: dir:./techdocs/26-knative
+  description: serverless на Kubernetes
+  links:
+  - url: https://github.com/cucumber405d/hephaestus/tree/main/26-knative/
+    title: Код на GitHub
+spec:
+  type: service
+  lifecycle: experimental
+  owner: hephaestus
+  system: platform
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: 27-backstage
+  title: 27-backstage
+  annotations:
+    backstage.io/techdocs-ref: dir:./techdocs/27-backstage
+  links:
+  - url: https://github.com/cucumber405d/hephaestus/tree/main/27-backstage/
+    title: Код на GitHub
+spec:
+  type: website
+  lifecycle: experimental
+  owner: hephaestus
+  system: platform

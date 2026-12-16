@@ -1,0 +1,42 @@
+# Subprojects grouped by theme
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: foundations
+  description: 'Основы: язык, REST, контейнеры, Kubernetes руками'
+spec:
+  owner: hephaestus
+---
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: services
+  description: 'Сервисы и их взаимодействие: связь, безопасность, устойчивость, контракты,
+    mesh, флаги'
+spec:
+  owner: hephaestus
+---
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: events
+  description: 'События: Kafka, outbox и саги, CDC, event sourcing, workflow-оркестрация'
+spec:
+  owner: hephaestus
+---
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: operations
+  description: 'Эксплуатация: наблюдаемость, масштаб, старт, доставка, поставки, качество,
+    хаос'
+spec:
+  owner: hephaestus
+---
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: platform
+  description: 'Платформа: GitOps, платформенные API, serverless, портал'
+spec:
+  owner: hephaestus

@@ -1,0 +1,67 @@
+# The portal on the platform (27): http://backstage.localtest.me through the platform Gateway, PostgreSQL from CNPG,
+# the Hephaestus catalog and templates baked into the image, the GitHub token for pull requests from the environment.
+app:
+  baseUrl: http://backstage.localtest.me
+
+backend:
+  baseUrl: http://backstage.localtest.me
+  # An object, not ':7007': the chart sets APP_CONFIG_backend_listen_port, and a string cannot merge with it
+  listen:
+    port: 7007
+  cors:
+    origin: http://backstage.localtest.me
+  # The platform serves plain http: Backstage's default CSP has upgrade-insecure-requests, and the browser would
+  # fetch every script over https (nothing listens on 443) — a black page
+  csp:
+    upgrade-insecure-requests: false
+  database:
+    client: pg
+    connection:
+      host: ${POSTGRES_HOST}
+      port: ${POSTGRES_PORT}
+      user: ${POSTGRES_USER}
+      password: ${POSTGRES_PASSWORD}
+
+# Guest only (no external identity provider in 27); outside development Backstage requires the explicit flag
+auth:
+  providers:
+    guest:
+      dangerouslyAllowOutsideDevelopment: true
+
+# Without GITHUB_TOKEN the key drops out: the portal starts, only the template's publish step fails
+integrations:
+  github:
+    - host: github.com
+      token: ${GITHUB_TOKEN}
+
+catalog:
+  rules:
+    - allow: [Component, System, API, Resource, Location, Group, User, Template]
+  locations:
+    - type: file
+      target: ./hephaestus/catalog/all.yaml
+    # Apps ordered through the template: their Components come from GitHub (main), not from the image — the
+    # catalog re-reads the location by itself, so a merged order shows up minutes later without a rebuild
+    - type: url
+      target: https://github.com/cucumber405d/hephaestus/blob/main/27-backstage/catalog-team/*.yaml
+      rules:
+        - allow: [Component]
+
+techdocs:
+  builder: local
+  generator:
+    runIn: local
+  publisher:
+    type: local
+
+kubernetes:
+  serviceLocatorMethod:
+    type: multiTenant
+  clusterLocatorMethods:
+    - type: config
+      clusters:
+        - name: kind-hephaestus
+          url: https://kubernetes.default.svc
+          authProvider: serviceAccount
+          # no serviceAccountToken: the backend uses the token mounted into its pod
+          caFile: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt

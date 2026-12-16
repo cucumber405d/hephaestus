@@ -174,6 +174,16 @@ Client — поды, ресурсы Knative/Chaos Mesh как generic-ресур
 `Scenario Outline` с таблицей подходит для «четырёх вариантов старта», теги `@ci`/`@laptop` делят наборы, отчёты из
 коробки. Цена — модуль, glue-код и его сопровождение. Рядом: Karate (Gherkin-подобный DSL, HTTP без Java-кода).
 
+**Q: Что такое Backstage?**
+Фреймворк для внутреннего портала разработчика (IDP), открыт Spotify в 2020, проект CNCF. Четыре опоры: Software
+Catalog (сущности `Component`, `API`, `System`, `Domain`, `Resource`, `Group`, `User` в YAML, граф связей и
+владельцев), Software Templates (scaffolder: форма → код/конфиг → PR, golden path), TechDocs (Markdown из репо через
+MkDocs в карточке компонента), плагины (Kubernetes, Argo CD, CI, мониторинг). Устройство: React-фронтенд + Node/TypeScript
+бэкенд + PostgreSQL; это каркас, не продукт — своё приложение из `create-app`, свои плагины и образ (27). Критика:
+нужна команда на сопровождение, каталог врёт без автоматических проверок, ценность — только если через портал идёт
+работа. Альтернативы: Port, Cortex, OpsLevel (SaaS), Roadie (управляемый Backstage), Red Hat Developer Hub. В
+Hephaestus — витрина платформы: каталог подпроектов, TechDocs из `docs/`, шаблон → `App` из 25 → PR → Argo CD → Crossplane.
+
 ### Разработка через тесты
 
 **Q: Почему после первой сборки столько ошибок — не многовато ли?**
@@ -420,6 +430,20 @@ Forge: в режиме `debezium` через таблицу `ordering.outbox` и
 - Почему в native-образе Spring нет `EnvironmentInfoContributor`, хотя свойство включено переменной окружения (AOT и `@Conditional` при сборке)?
 - Почему Knative превращает тег образа в digest, и что делать с образом, загруженным в kind (`dev.local`)?
 - Knative против KEDA против серверлесс облака (Cloud Run построен на Knative API, AWS Lambda): что переносимо?
+
+### Backstage
+- Что такое внутренний портал разработчика (IDP), и чем портал отличается от платформы? Почему Backstage — каркас, а не продукт?
+- Сущности каталога: `Component`, `API`, `System`, `Domain`, `Resource`, `Group`, `User`, `Location`, `Template`; как они связаны и кто владелец?
+- Откуда каталог берёт сущности: файлы, URL-локации с маской, GitHub discovery, `catalog-info.yaml` в репо; как часто перечитывает и почему сразу после старта пусто?
+- Как не дать каталогу врать (проверка «каждый подпроект ↔ Component» в CI)?
+- Software Templates: параметры с JSON Schema, шаги (`fetch:template`, `publish:github:pull-request`), вывод; dry-run в CI. Почему golden path — это «всё, что положено» (App, запись каталога, impact-файл), а не один ресурс?
+- PR из портала против `kubectl apply` из портала: почему GitOps; кто автор PR (токен портала, GitHub App, токен пользователя)?
+- TechDocs: Docs as Code, mkdocs, builder local против external (CI собирает, портал читает из хранилища); почему `dir:` считается от `source-location` и не может выйти выше файла сущности?
+- Плагин Kubernetes: как карточка находит поды (`kubernetes-id`, `kubernetes-label-selector`), какие права нужны (read-only ClusterRole)?
+- Своё приложение Backstage: `create-app`, новая фронтенд-система, backend-модули; почему Node-сборку держать в контейнере?
+- Конфиг Backstage: слои `app-config*.yaml` и `APP_CONFIG_*`, как сливаются объекты и массивы?
+- Безопасный контекст браузера: почему портал на `http` ломается (`upgrade-insecure-requests`, `crypto.randomUUID`), и почему правильный ответ — HTTPS?
+- Backstage против Red Hat Developer Hub, Port, Cortex, OpsLevel, Roadie: что выбирают и почему?
 
 ### Kubernetes и платформа
 - Что такое operator и CRD (Custom Resource Definition) на примере Strimzi и CloudNativePG?

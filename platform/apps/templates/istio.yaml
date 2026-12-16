@@ -4,11 +4,14 @@
 # nothing else in the cluster is affected. Gateway API CRDs come from Envoy Gateway (wave -2). istiod runs without its
 # HorizontalPodAutoscaler: one replica is enough on kind, and without metrics-server (profile mesh) Argo CD reports
 # the HPA, and so istiod, as Degraded.
+# Images come from Docker Hub: the 1.30 charts default to registry.istio.io, which Istio retired on 2026-12-16 (its
+# token endpoint answers 403); docker.io/istio is the only registry Istio keeps publishing to.
+{{- $hub := "hub: docker.io/istio\nglobal:\n  hub: docker.io/istio" }}
 {{- range $app := list
   (dict "name" "istio-base" "chart" "base" "wave" "-2" "values" "")
-  (dict "name" "istiod" "chart" "istiod" "wave" "-1" "values" "profile: ambient\nautoscaleEnabled: false")
-  (dict "name" "istio-cni" "chart" "cni" "wave" "-1" "values" "profile: ambient")
-  (dict "name" "ztunnel" "chart" "ztunnel" "wave" "-1" "values" "") }}
+  (dict "name" "istiod" "chart" "istiod" "wave" "-1" "values" (printf "profile: ambient\nautoscaleEnabled: false\n%s" $hub))
+  (dict "name" "istio-cni" "chart" "cni" "wave" "-1" "values" (printf "profile: ambient\n%s" $hub))
+  (dict "name" "ztunnel" "chart" "ztunnel" "wave" "-1" "values" $hub) }}
 ---
 apiVersion: argoproj.io/v1alpha1
 kind: Application

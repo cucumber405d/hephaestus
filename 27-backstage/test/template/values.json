@@ -1,0 +1,1 @@
+{"name": "smithy", "image": "ghcr.io/cucumber405d/hephaestus/containers-ci-catalog:sha-d730159", "replicas": 2, "size": "small"}

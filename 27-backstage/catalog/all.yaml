@@ -1,0 +1,12 @@
+# The Hephaestus catalog (27): the entry point the portal reads (app-config.production.yaml).
+apiVersion: backstage.io/v1alpha1
+kind: Location
+metadata:
+  name: hephaestus
+spec:
+  targets:
+    - ./groups.yaml
+    - ./systems.yaml
+    - ./components.yaml
+    - ./apis.yaml
+    - ../templates/new-app/template.yaml

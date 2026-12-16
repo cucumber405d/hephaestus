@@ -1,0 +1,94 @@
+{{- if .Values.components.backstage }}
+# Backstage (27): the Hephaestus portal — our own app image (27-backstage) on the official chart; database, route and
+# the read-only RBAC of the Kubernetes plugin in platform/components/backstage. Same wave as the chart: the route
+# points at the chart's Service, and in an earlier wave it stays Degraded and blocks the chart for ever.
+{{ include "platform.componentApp" (dict "root" . "name" "backstage-base" "path" "backstage" "namespace" "backstage" "wave" "1") }}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: backstage
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://backstage.github.io/charts
+    chart: backstage
+    targetRevision: {{ .Values.versions.backstageChart | quote }}
+    helm:
+      releaseName: backstage
+      valuesObject:
+        backstage:
+          image:
+            registry: {{ .Values.backstage.registry | quote }}
+            repository: {{ .Values.backstage.repository | quote }}
+            tag: {{ .Values.backstage.tag | quote }}
+            pullPolicy: {{ .Values.backstage.pullPolicy }}
+          # The chart replaces the image's CMD: the production config must be named again
+          args: ["--config", "app-config.yaml", "--config", "app-config.production.yaml"]
+          extraEnvVars:
+            - name: POSTGRES_HOST
+              value: bs-db-rw
+            - name: POSTGRES_PORT
+              value: "5432"
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: bs-db-app
+                  key: username
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: bs-db-app
+                  key: password
+            # Created by hand from an environment variable (27-backstage/docs/start.md); optional: without it the
+            # portal runs and only the template's pull request step fails
+            - name: GITHUB_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: backstage-github
+                  key: token
+                  optional: true
+          resources:
+            requests:
+              cpu: 250m
+              memory: 768Mi
+            limits:
+              memory: 1536Mi
+        postgresql:
+          enabled: false
+        serviceAccount:
+          create: false
+          name: backstage
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: backstage
+  {{- include "platform.syncPolicy" . | nindent 2 }}
+{{- end }}
+{{- if .Values.components.backstageTeam }}
+---
+# 27: the Apps ordered through the portal's template (merged pull requests), realized by Crossplane (25)
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: backstage-team
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: {{ .Values.repoURL }}
+    targetRevision: {{ .Values.targetRevision | quote }}
+    path: 27-backstage/team
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: hephaestus-27
+  {{- include "platform.syncPolicy" . | nindent 2 }}
+{{- end }}
