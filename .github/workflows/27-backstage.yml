@@ -1,0 +1,142 @@
+# 27-backstage: checks (scripts, the catalog against the repository, the platform render of the profile "backstage") ->
+# e2e on kind: the portal image built like on a laptop (scripts/build-image.sh: Node in a node:24 container, then
+# docker build), loaded into kind, the platform profile "backstage", scripts/e2e.sh -> publish of the image on main.
+# No Maven: the portal is a Node app.
+name: 27-backstage
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "27-backstage/**"
+      - "platform/**"
+      - ".gitattributes"
+      - ".github/workflows/27-backstage.yml"
+  pull_request:
+    paths:
+      - "27-backstage/**"
+      - "platform/**"
+      - ".gitattributes"
+      - ".github/workflows/27-backstage.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Scripts are executable in git
+        run: |
+          for f in $(git ls-files '27-backstage/scripts/*.sh' '27-backstage/scripts/*.py' '27-backstage/scripts/test/*.sh'); do
+            mode=$(git ls-files -s "$f" | cut -d' ' -f1)
+            echo "$mode $f"
+            [ "$mode" = 100755 ]
+          done
+
+      - name: The catalog tells the truth about the repository
+        run: 27-backstage/scripts/test/catalog-check.sh
+
+      - name: The platform renders the portal and the ordered Apps
+        run: |
+          helm template platform platform/apps -f platform/apps/values-backstage.yaml > /tmp/apps-backstage.yaml
+          for name in backstage backstage-base backstage-team crossplane platform-apis; do
+            grep -q "^  name: $name\$" /tmp/apps-backstage.yaml || { echo "missing Application $name"; exit 1; }
+          done
+          grep -q 'tag: "local"' /tmp/apps-backstage.yaml
+          helm template platform platform/apps -f platform/apps/values-full.yaml | grep -q '^  name: backstage$'
+          [ "$(helm template platform platform/apps | grep -cE '^  name: (backstage|backstage-base|backstage-team)$' || true)" = 0 ]
+
+  e2e-kind:
+    needs: [checks]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      # Before kind: the image build needs the runner's memory and disk more than the cluster does
+      - name: Build the portal image
+        run: 27-backstage/scripts/build-image.sh
+
+      - name: Raise inotify limits
+        run: sudo sysctl fs.inotify.max_user_instances=1024 fs.inotify.max_user_watches=524288
+
+      # Diagnostic (2026-12-14): kind once failed with "bind host port 0.0.0.0:443: address already in use"
+      - name: Who listens on the host ports 80 and 443
+        run: sudo ss -ltnp '( sport = :80 or sport = :443 )' || true
+
+      - uses: helm/kind-action@v1
+        with:
+          config: platform/kind/cluster.yaml
+          cluster_name: hephaestus
+
+      # Loaded before the chart: the Deployment uses pullPolicy Never
+      - name: The portal image into kind
+        run: kind load docker-image hephaestus/backstage:local --name hephaestus
+
+      - name: Bootstrap platform (profile backstage)
+        env:
+          REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: platform/bootstrap.sh backstage "$REVISION"
+
+      # backstage-team is not waited for: the Apps ordered there are built by Crossplane at their own pace
+      - name: Wait for the portal, Crossplane and the gateway
+        run: |
+          deadline=$(( $(date +%s) + 1500 ))
+          apps="backstage backstage-base crossplane crossplane-functions platform-apis cnpg envoy-gateway gateway"
+          while true; do
+            pending=""
+            for a in $apps; do
+              h=$(kubectl -n argocd get application "$a" -o jsonpath='{.status.health.status}' 2>/dev/null || true)
+              [ "$h" = Healthy ] || pending="$pending $a=${h:-absent}"
+            done
+            [ -z "$pending" ] && break
+            echo "waiting:$pending"
+            [ "$(date +%s)" -ge "$deadline" ] && exit 1
+            sleep 20
+          done
+
+      - name: The portal on kind
+        run: 27-backstage/scripts/e2e.sh
+
+      - name: Diagnostics
+        if: failure()
+        run: |
+          kubectl -n argocd get applications -o wide || true
+          kubectl -n backstage get pods,svc,httproute -o wide || true
+          kubectl -n backstage logs deploy/backstage --tail=120 || true
+          kubectl get events -A --sort-by=.metadata.creationTimestamp | tail -60 || true
+
+  publish:
+    needs: [e2e-kind]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Build the portal image
+        run: 27-backstage/scripts/build-image.sh
+
+      - name: Push to GHCR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          image=ghcr.io/cucumber405d/hephaestus/backstage
+          tag="sha-${GITHUB_SHA::7}"
+          docker tag hephaestus/backstage:local "$image:$tag"
+          docker tag hephaestus/backstage:local "$image:latest"
+          docker push "$image:$tag"
+          docker push "$image:latest"
