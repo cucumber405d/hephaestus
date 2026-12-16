@@ -122,3 +122,25 @@ BDD печатает историю саги только при падении 
 Таблицу времени и числа вызовов по механизмам bash печатает в конце; BDD — нет (HTML-отчёт показывает шаги).
 Сценарии 08 зависят от порядка (кэш → сбой → восстановление) — это свойство эксперимента, а не BDD; описание
 фичи говорит об этом явно.
+
+### 07-security
+
+| `e2e.sh` (`ok …`) | Сценарий (`07-security/e2e/features`) |
+|---|---|
+| stack ready (Keycloak healthy, services ready) | `scripts/stack-up.sh` (готовность Ordering/Inventory — изнутри сети Compose) |
+| anonymous /api/stock: 401 | 01: 401 |
+| anonymous /me as a page: 302; as a fetch: 401 | 01: `Accept: text/html` → 302, без него → 401 |
+| login alice/bob/admin via Keycloak form (PKCE S256), /me shows the user | 02 Outline × 3: редирект на Keycloak с `code_challenge_method=S256`, форма, код обратно в gateway, без `error`, `/me` = user, cookie `XSRF-TOKEN` |
+| v1: available only, Deprecation; v2; v3: 400 | 02 «API versions…» как в 06, но с сессией alice |
+| POST without CSRF header: 403 | 02: 403 |
+| POST /api/orders 201, own order CONFIRMED | 02: 201, заказ CONFIRMED для alice |
+| availability 10 -> 8 | 02: 8 для alice |
+| out of stock: 409; unknown SKU: 422; internal API: 404 | 02 «Business errors…»: 409 с SKU, 422, 404 |
+| bob POST 403; bob GET alice's order 404; admin GET 200; admin POST 403 | 03: те же четыре кода в одном сценарии |
+| Inventory without token: 401 | 04: 401 (curl в сети Compose) |
+| alice's token at /api/reservations: 403 | 04: токен `shop-cli` (password grant) → 403 |
+| service token at /api/reservations: 201; at Ordering: 401 | 04: client credentials → 201 у Inventory, 401 у Ordering (audience) |
+| 503 with Retry-After in ≤ 5 s | 05: 503, `Retry-After: 5`, ≤ 5 с; Inventory запускается и при падении |
+| logout: session gone, API 401 | 05: POST /logout 200, затем 401 |
+
+BDD логинит пользователя в каждом сценарии заново (сценарии независимы; вход ~1 с); bash — один раз на весь скрипт.
