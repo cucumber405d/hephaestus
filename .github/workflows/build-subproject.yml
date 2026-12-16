@@ -24,6 +24,9 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      # Testcontainers pulls its images (ryuk, postgres, kafka, ...) from Docker Hub
+      - uses: ./.github/actions/docker-hub-mirror
+
       - uses: actions/setup-java@v5
         with:
           distribution: temurin

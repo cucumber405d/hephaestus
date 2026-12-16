@@ -1,0 +1,19 @@
+# Docker Hub through Google's pull-through cache: anonymous pulls from the runner's shared IP hit Docker Hub's limits
+# and its auth outages ("authentication required", 429 at auth.docker.io - 2026-12-16 broke every e2e for hours).
+# mirror.gcr.io serves the popular Docker Hub images without a Docker Hub account; the Docker daemon falls back to
+# Docker Hub itself for an image the mirror does not have. Restarts the daemon (a few seconds): run it first.
+name: Docker Hub mirror
+description: Pull Docker Hub images through mirror.gcr.io (no account), falling back to Docker Hub
+
+runs:
+  using: composite
+  steps:
+    - name: Docker daemon with mirror.gcr.io
+      shell: bash
+      run: |
+        f=/etc/docker/daemon.json
+        current=$( [ -s "$f" ] && sudo cat "$f" || echo '{}' )
+        echo "$current" | jq '. + {"registry-mirrors": ["https://mirror.gcr.io"]}' | sudo tee "$f" >/dev/null
+        sudo systemctl restart docker
+        for _ in $(seq 1 30); do docker info >/dev/null 2>&1 && break; sleep 1; done
+        docker info --format '{{.RegistryConfig.Mirrors}}'
