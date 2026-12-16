@@ -1,0 +1,41 @@
+# The kind cluster for every e2e workflow. kind publishes the gateway on the host ports 80 and 443; on some GitHub
+# runners something already holds 443 for a while ("failed to bind host port 0.0.0.0:443/tcp: address already in
+# use"), and helm/kind-action fails the job at once. Here: kind and kubectl from helm/kind-action (install only), the
+# listeners on 80/443 printed before each attempt, and up to three attempts 30 s apart.
+name: kind cluster
+description: Create a kind cluster, showing who holds the host ports 80/443 and retrying while 443 is taken
+
+inputs:
+  config:
+    description: "kind cluster config, e.g. platform/kind/cluster.yaml"
+    required: true
+  cluster_name:
+    description: "Cluster name"
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: helm/kind-action@v1
+      with:
+        install_only: true
+
+    - name: Create the cluster (up to three attempts)
+      shell: bash
+      env:
+        KIND_CONFIG: ${{ inputs.config }}
+        KIND_NAME: ${{ inputs.cluster_name }}
+      run: |
+        for attempt in 1 2 3; do
+          echo "attempt $attempt: listeners on the host ports 80 and 443"
+          sudo ss -ltnp '( sport = :80 or sport = :443 )' || true
+          for p in 80 443; do sudo lsof -nP -iTCP:$p -sTCP:LISTEN || true; done
+          if kind create cluster --config "$KIND_CONFIG" --name "$KIND_NAME" --wait 120s; then
+            kubectl cluster-info --context "kind-$KIND_NAME"
+            exit 0
+          fi
+          kind delete cluster --name "$KIND_NAME" || true
+          [ "$attempt" = 3 ] || sleep 30
+        done
+        echo "kind: no cluster after three attempts" >&2
+        exit 1

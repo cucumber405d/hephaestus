@@ -10,12 +10,14 @@ on:
       - "25-crossplane/**"
       - "platform/**"
       - ".gitattributes"
+      - ".github/actions/kind-cluster/**"
       - ".github/workflows/25-crossplane.yml"
   pull_request:
     paths:
       - "25-crossplane/**"
       - "platform/**"
       - ".gitattributes"
+      - ".github/actions/kind-cluster/**"
       - ".github/workflows/25-crossplane.yml"
   workflow_dispatch:
 
@@ -87,14 +89,7 @@ jobs:
       - name: Raise inotify limits
         run: sudo sysctl fs.inotify.max_user_instances=1024 fs.inotify.max_user_watches=524288
 
-      # Diagnostic (2026-12-14): kind failed with "bind host port 0.0.0.0:443: address already in use" on the runner
-      - name: Who listens on the host ports 80 and 443
-        run: |
-          sudo ss -ltnp '( sport = :80 or sport = :443 )' || true
-          for p in 80 443; do sudo lsof -nP -iTCP:$p -sTCP:LISTEN || true; done
-          grep -E '^(NAME|VERSION)=' /etc/os-release; echo "ImageVersion=${ImageVersion:-?}"
-
-      - uses: helm/kind-action@v1
+      - uses: ./.github/actions/kind-cluster
         with:
           config: platform/kind/cluster.yaml
           cluster_name: hephaestus

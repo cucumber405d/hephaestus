@@ -1,4 +1,4 @@
-# 26 with the function image from GHCR (published by CI on main; the tag is set after the first publish).
+# 26 with the function image from GHCR (published by CI on main).
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
@@ -8,4 +8,4 @@ resources:
 images:
   - name: forge-inspector
     newName: ghcr.io/cucumber405d/hephaestus/knative-forge-inspector
-    newTag: latest
+    newTag: sha-9842389

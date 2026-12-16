@@ -16,6 +16,7 @@ on:
       - "mvnw"
       - "mvnw.cmd"
       - ".gitattributes"
+      - ".github/actions/kind-cluster/**"
       - ".github/workflows/24-chaos-engineering.yml"
   pull_request:
     paths:
@@ -27,6 +28,7 @@ on:
       - "mvnw"
       - "mvnw.cmd"
       - ".gitattributes"
+      - ".github/actions/kind-cluster/**"
       - ".github/workflows/24-chaos-engineering.yml"
   workflow_dispatch:
 
@@ -125,7 +127,7 @@ jobs:
       - name: Raise inotify limits
         run: sudo sysctl fs.inotify.max_user_instances=1024 fs.inotify.max_user_watches=524288
 
-      - uses: helm/kind-action@v1
+      - uses: ./.github/actions/kind-cluster
         with:
           config: platform/kind/cluster.yaml
           cluster_name: hephaestus

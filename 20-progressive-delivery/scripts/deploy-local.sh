@@ -27,6 +27,15 @@ done
 kubectl apply -f k8s/mesh/enrol.yaml
 # Migration jobs are immutable once created: replace them
 k delete job ordering-migrate inventory-migrate --ignore-not-found >/dev/null
+# The CNPG Clusters go through the operator's webhook: right after the platform comes up its pod may not serve yet
+# ("connection refused" on apply). Wait for the operator and for a ready endpoint behind the webhook Service.
+kubectl -n cnpg-system rollout status deploy/cnpg-cloudnative-pg --timeout=300s >/dev/null
+deadline=$(( $(date +%s) + 120 ))
+until kubectl -n cnpg-system get endpointslices -l kubernetes.io/service-name=cnpg-webhook-service \
+        -o jsonpath='{.items[*].endpoints[?(@.conditions.ready==true)].addresses[0]}' 2>/dev/null | grep -q .; do
+    [ "$(date +%s)" -lt "$deadline" ] || fail "the CNPG webhook has no ready endpoint"
+    sleep 3
+done
 kubectl apply -k k8s/overlays/local
 k wait --for=condition=Ready cluster/ordering-db cluster/inventory-db --timeout=300s
 k wait --for=condition=Complete job/ordering-migrate job/inventory-migrate --timeout=300s

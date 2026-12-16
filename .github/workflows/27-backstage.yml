@@ -11,12 +11,14 @@ on:
       - "27-backstage/**"
       - "platform/**"
       - ".gitattributes"
+      - ".github/actions/kind-cluster/**"
       - ".github/workflows/27-backstage.yml"
   pull_request:
     paths:
       - "27-backstage/**"
       - "platform/**"
       - ".gitattributes"
+      - ".github/actions/kind-cluster/**"
       - ".github/workflows/27-backstage.yml"
   workflow_dispatch:
 
@@ -73,11 +75,7 @@ jobs:
       - name: Raise inotify limits
         run: sudo sysctl fs.inotify.max_user_instances=1024 fs.inotify.max_user_watches=524288
 
-      # Diagnostic (2026-12-14): kind once failed with "bind host port 0.0.0.0:443: address already in use"
-      - name: Who listens on the host ports 80 and 443
-        run: sudo ss -ltnp '( sport = :80 or sport = :443 )' || true
-
-      - uses: helm/kind-action@v1
+      - uses: ./.github/actions/kind-cluster
         with:
           config: platform/kind/cluster.yaml
           cluster_name: hephaestus

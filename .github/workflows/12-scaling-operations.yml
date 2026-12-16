@@ -11,6 +11,7 @@ on:
       - "mvnw"
       - ".mvn/**"
       - ".github/actions/maven-cache/**"
+      - ".github/actions/kind-cluster/**"
       - ".github/workflows/12-scaling-operations.yml"
   pull_request:
     paths:
@@ -19,6 +20,7 @@ on:
       - "mvnw"
       - ".mvn/**"
       - ".github/actions/maven-cache/**"
+      - ".github/actions/kind-cluster/**"
       - ".github/workflows/12-scaling-operations.yml"
   workflow_dispatch:
 
@@ -88,7 +90,7 @@ jobs:
       - name: Hosts
         run: echo "127.0.0.1 orders.localtest.me grafana.localtest.me argocd.localtest.me" | sudo tee -a /etc/hosts
 
-      - uses: helm/kind-action@v1
+      - uses: ./.github/actions/kind-cluster
         with:
           config: platform/kind/cluster.yaml
           cluster_name: hephaestus

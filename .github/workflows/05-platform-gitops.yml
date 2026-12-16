@@ -8,11 +8,13 @@ on:
     paths:
       - "platform/**"
       - "05-platform-gitops/**"
+      - ".github/actions/kind-cluster/**"
       - ".github/workflows/05-platform-gitops.yml"
   pull_request:
     paths:
       - "platform/**"
       - "05-platform-gitops/**"
+      - ".github/actions/kind-cluster/**"
       - ".github/workflows/05-platform-gitops.yml"
   workflow_dispatch:
 
@@ -49,7 +51,7 @@ jobs:
       - name: Raise inotify limits
         run: sudo sysctl fs.inotify.max_user_instances=1024 fs.inotify.max_user_watches=524288
 
-      - uses: helm/kind-action@v1
+      - uses: ./.github/actions/kind-cluster
         with:
           config: platform/kind/cluster.yaml
           cluster_name: hephaestus
