@@ -10,6 +10,10 @@ backend:
     port: 7007
   cors:
     origin: http://backstage.localtest.me
+  # The platform serves plain http: Backstage's default CSP has upgrade-insecure-requests, and the browser would
+  # fetch every script over https (nothing listens on 443) — a black page
+  csp:
+    upgrade-insecure-requests: false
   database:
     client: pg
     connection:
