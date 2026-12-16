@@ -1,0 +1,67 @@
+# 28-bdd-e2e: the shared Cucumber-JVM steps — unit tests and the self-check of the steps against stubs (WireMock, the
+# Kubernetes mock server), no environment. The Gherkin e2e of 06, 10, 19 and 26 runs in their own workflows, after
+# their e2e.sh, on the same environment.
+name: 28-bdd-e2e
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "28-bdd-e2e/**"
+      - "pom.xml"
+      - ".mvn/**"
+      - ".github/actions/maven-cache/**"
+      - "mvnw"
+      - ".github/workflows/28-bdd-e2e.yml"
+  pull_request:
+    paths:
+      - "28-bdd-e2e/**"
+      - "pom.xml"
+      - ".mvn/**"
+      - ".github/actions/maven-cache/**"
+      - "mvnw"
+      - ".github/workflows/28-bdd-e2e.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Scripts are executable in git
+        run: |
+          for f in $(git ls-files '28-bdd-e2e/scripts/*.sh' '*/scripts/stack-up.sh'); do
+            mode=$(git ls-files -s "$f" | cut -d' ' -f1)
+            echo "$mode $f"
+            [ "$mode" = 100755 ]
+          done
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - uses: ./.github/actions/maven-cache
+        with:
+          subproject: 28-bdd-e2e
+          save: "true"
+
+      - name: Steps, unit tests and the self-check
+        run: ./mvnw -B -ntp -f 28-bdd-e2e/pom.xml verify
+
+      - name: Every feature file parses and every step has a definition (dry run)
+        run: |
+          for s in 06-service-communication 10-outbox-saga 19-service-mesh 26-knative; do
+            ./mvnw -B -ntp -q -f 28-bdd-e2e/pom.xml verify -Pbdd -Dsubproject=$s -Dcucumber.execution.dry-run=true \
+                || exit 1
+            echo "ok    $s: dry run"
+          done

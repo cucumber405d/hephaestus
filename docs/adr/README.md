@@ -44,3 +44,4 @@
 | [0035](0035-crossplane-platform-apis.md) | Платформа как API — Crossplane v2, namespaced `Database` и `App` над ресурсами кластера, композиции на go-templating | accepted | 25, платформа |
 | [0036](0036-knative-serverless.md) | Serverless — Knative через Operator, net-gateway-api на Envoy Gateway, каталоги 18 и функция на чистом Java | accepted | 26, платформа |
 | [0037](0037-backstage-portal.md) | Портал разработчика — своё приложение Backstage, каталог Hephaestus, golden path через pull request | accepted | 27, платформа |
+| [0038](0038-bdd-e2e-cucumber.md) | e2e на Gherkin — Cucumber-JVM, общий модуль шагов в 28, сценарии в подпроектах, bash-путь остаётся | accepted | 28; 06, 10, 19, 26 |

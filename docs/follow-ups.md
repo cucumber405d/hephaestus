@@ -4,7 +4,8 @@
 
 | Что | Откуда | Решение |
 |---|---|---|
-| Подпроект BDD e2e на **Cucumber-JVM**: общий модуль шагов (Gherkin, шаги на Java, fabric8, Awaitility), перевод e2e подпроектов, bash-скрипты остаются; потом Cucumber — основной путь, в учебнике — сравнение | 2026-12-15 | Dmitry: отдельный подпроект после 27 |
+| Перевод остальных 14 e2e на Gherkin (28), партиями по 4–5: 07–09, 11–18, 20, 21, 25, 27 | 28 | партии отдельными PR |
+| CI зависит от анонимных запросов к Docker Hub (`kindest/node`, Istio, Prometheus): вход по токену в secrets или зеркало `mirror.gcr.io` | 2026-12-16 | решение Dmitry |
 | **Spring Cloud Contract** рядом с Pact в 14 — один контракт Ordering → forge-service двумя способами | 2026-12-15 | Dmitry: отдельный пункт |
 | Общий composite action для kind во всех workflow: кто держит порты 80/443, повтор при `address already in use` | CI 25, 26 | маленький PR |
 | 20 `deploy-local.sh`: ждать вебхук CNPG перед apply (гонка, `connection refused`) | CI 25 | маленький PR |

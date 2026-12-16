@@ -445,6 +445,19 @@ Forge: в режиме `debezium` через таблицу `ordering.outbox` и
 - Безопасный контекст браузера: почему портал на `http` ломается (`upgrade-insecure-requests`, `crypto.randomUUID`), и почему правильный ответ — HTTPS?
 - Backstage против Red Hat Developer Hub, Port, Cortex, OpsLevel, Roadie: что выбирают и почему?
 
+### BDD и Cucumber
+- Что такое BDD, и чем сценарий на Gherkin отличается от теста? Given/When/Then, Background, Scenario Outline, теги.
+- Cucumber-JVM: glue, step definitions, Cucumber expressions (`{int}`, `{string}`, `{word}`), hooks (`@Before`,
+  `@After`, `@BeforeAll`), DI через picocontainer, контекст сценария.
+- Как запускать Cucumber на JUnit Platform (Suite, `cucumber.features`, `failIfNoTests`), dry run, отчёты?
+- Какие шаги писать: техника против предметной области; почему сценарий «пересказ curl» — анти-паттерн?
+- Как сделать сценарии независимыми: откат, зарегистрированный до поломки, и очистка после упавшего сценария.
+- Как не ослабить проверку при переводе с bash (таблица соответствия)?
+- bash `e2e.sh` против BDD: читаемость, диагностика падения, стоимость, когда что выбрать?
+- Cucumber против Karate, Spock, JBehave, Serenity; Gherkin против «просто JUnit + REST Assured».
+- Почему окружение поднимают скрипты, а не шаги; как BDD живёт с Docker Compose и kind?
+- Сколько BDD нужно проекту: кто пишет сценарии (разработчик, аналитик, тестировщик) и кто их читает?
+
 ### Kubernetes и платформа
 - Что такое operator и CRD (Custom Resource Definition) на примере Strimzi и CloudNativePG?
 - Чем API Strimzi v1 отличается от v1beta2 для `KafkaConnect`?

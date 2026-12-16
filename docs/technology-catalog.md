@@ -195,6 +195,7 @@
 | Нагрузочное: **Gatling** (Java DSL) / k6 | ◆ | |
 | Chaos engineering: **Chaos Mesh** (24) / LitmusChaos, Toxiproxy (08) | ◆ | Сбои как ресурсы, гипотезы как проверки (24) |
 | E2E в кластере: kind в CI | ◆ | |
+| BDD: **Cucumber-JVM** (Gherkin), шаги на Java | ◆ | e2e 06, 10, 19, 26 как сценарии рядом с bash-путём (28) |
 
 ## 14. Документация и архитектура (Documentation as Code)
 
