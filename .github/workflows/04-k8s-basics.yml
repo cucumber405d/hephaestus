@@ -7,10 +7,12 @@ on:
     branches: [main]
     paths:
       - "04-k8s-basics/**"
+      - ".github/actions/kind-cluster/**"
       - ".github/workflows/04-k8s-basics.yml"
   pull_request:
     paths:
       - "04-k8s-basics/**"
+      - ".github/actions/kind-cluster/**"
       - ".github/workflows/04-k8s-basics.yml"
   workflow_dispatch:
 
@@ -47,7 +49,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - uses: helm/kind-action@v1
+      - uses: ./.github/actions/kind-cluster
         with:
           config: 04-k8s-basics/kind/cluster.yaml
           cluster_name: hephaestus-04

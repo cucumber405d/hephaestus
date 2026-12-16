@@ -16,6 +16,7 @@ on:
       - "mvnw"
       - "mvnw.cmd"
       - ".gitattributes"
+      - ".github/actions/kind-cluster/**"
       - ".github/workflows/26-knative.yml"
   pull_request:
     paths:
@@ -27,6 +28,7 @@ on:
       - "mvnw"
       - "mvnw.cmd"
       - ".gitattributes"
+      - ".github/actions/kind-cluster/**"
       - ".github/workflows/26-knative.yml"
   workflow_dispatch:
 
@@ -102,13 +104,7 @@ jobs:
       - name: Raise inotify limits
         run: sudo sysctl fs.inotify.max_user_instances=1024 fs.inotify.max_user_watches=524288
 
-      # Diagnostic (2026-12-14): kind once failed with "bind host port 0.0.0.0:443: address already in use"
-      - name: Who listens on the host ports 80 and 443
-        run: |
-          sudo ss -ltnp '( sport = :80 or sport = :443 )' || true
-          grep -E '^(NAME|VERSION)=' /etc/os-release
-
-      - uses: helm/kind-action@v1
+      - uses: ./.github/actions/kind-cluster
         with:
           config: platform/kind/cluster.yaml
           cluster_name: hephaestus
@@ -154,6 +150,10 @@ jobs:
           kubectl -n hephaestus-26 get brokers.eventing.knative.dev,triggers.eventing.knative.dev -o wide || true
           kubectl get events -A --sort-by=.metadata.creationTimestamp | tail -80 || true
           kubectl -n knative-eventing logs deploy/mt-broker-ingress --tail=40 || true
+          # the filter delivers the event to the function: a lost wake-up shows here (2026-12-16 flake)
+          kubectl -n knative-eventing logs deploy/mt-broker-filter --tail=60 || true
+          kubectl -n hephaestus-26 logs -l serving.knative.dev/service=forge-inspector -c inspector --tail=40 || true
+          kubectl -n knative-serving logs deploy/activator --tail=40 || true
           kubectl -n knative-serving logs deploy/controller --tail=60 || true
 
   publish:
