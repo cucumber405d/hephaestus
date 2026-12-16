@@ -68,6 +68,12 @@ public class OrderSteps {
         http.answerFieldIs("available", Integer.toString(available));
     }
 
+    @Then("the availability of {string} is answered")
+    public void availabilityAnswered(String sku) {
+        http.call(http.request(), "GET", "/api/orders/availability/" + sku);
+        http.answerIs(200);
+    }
+
     @Given("the inventory service is stopped")
     public void inventoryStopped() {
         compose.serviceStopped("inventory");

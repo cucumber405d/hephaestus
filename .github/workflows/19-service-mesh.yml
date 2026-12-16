@@ -17,6 +17,7 @@ on:
       - "mvnw.cmd"
       - ".gitattributes"
       - ".github/workflows/publish-image.yml"
+      - "28-bdd-e2e/**"
       - ".github/workflows/19-service-mesh.yml"
   pull_request:
     paths:
@@ -29,6 +30,7 @@ on:
       - "mvnw.cmd"
       - ".gitattributes"
       - ".github/workflows/publish-image.yml"
+      - "28-bdd-e2e/**"
       - ".github/workflows/19-service-mesh.yml"
   workflow_dispatch:
 
@@ -165,6 +167,18 @@ jobs:
 
       - name: Mesh end to end
         run: 19-service-mesh/scripts/e2e.sh
+
+      # 28: the same checks as Gherkin scenarios
+      - name: Mesh end to end (Gherkin, 28-bdd-e2e)
+        run: 28-bdd-e2e/scripts/run.sh 19-service-mesh -DbaseUrl=http://mesh.localtest.me -Dnamespace=hephaestus-19
+
+      - name: Gherkin report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bdd-report-19
+          path: 28-bdd-e2e/target/cucumber/
+          if-no-files-found: ignore
 
       - name: Diagnostics
         if: failure()

@@ -38,3 +38,33 @@
 | choreography completed late; late delivery cancelled | 05: хореография CONFIRMED ≤ 60 с, у оркестрации в истории DeliveryCancelled |
 
 BDD печатает историю саги только при падении (в сообщении ожидания), bash — всегда.
+
+### 19-service-mesh
+
+| `e2e.sh` (`ok …`) | Сценарий (`19-service-mesh/e2e/features`) |
+|---|---|
+| probe pods as gateway, ordering, drill; one outside the mesh | Background «the probes run as …» (поды с service account; вне mesh — свой namespace) |
+| stock 200, availability 200, order 201, out of stock 409, internal API 404 | 01: те же пять кодов через ingress (`mesh.localtest.me`) |
+| gateway, ordering, inventory pods: ambient redirection enabled | 02 «Every pod is in the mesh»: аннотация `ambient.istio.io/redirection=enabled` у всех |
+| outside the mesh -> ordering: connection reset (STRICT) | 02: curl из пода вне mesh — `000` |
+| outside the mesh -> gateway: 200 (PERMISSIVE edge) | 02: 200 |
+| gateway GET stock (L7 allows): 200 | 03: 200 |
+| gateway POST reservation (L7 denies): 403 | 03: 403 |
+| drill GET stock via the Service (L7 denies): 403 | 03: 403 |
+| drill -> pod:8081 faults (L4 allows): 200 | 03: 200 (`{inventory-v1}` — IP пода v1) |
+| ordering -> pod:8081 (L4 denies): 000 | 03: `000` |
+| ordering -> pod:8080, bypassing the waypoint (L4 denies): 000 | 03: `000` |
+| route 100/0, 0/100, 100/0: v1 100 / v2 100 / v1 100 of 100 | 04: те же три шага через `scripts/route.sh`, ожидание до 30 с; маршрут возвращается 100/0 и при падении |
+| GATE: retry attempts = 2 | 05: `spec.rules[0].retry.attempts` = 2 (сообщение GATE то же) |
+| 100 reservations at 30 % faults: < 10 failed, ≥ 115 reached Inventory, waypoint retries > 0 | 05: те же три границы; сбои снимаются и при падении |
+
+### 26-knative
+
+| `e2e.sh` (`ok …`) | Сценарий (`26-knative/e2e/features`) |
+|---|---|
+| catalog-jvm / catalog-native from zero: cold s, then warm: warm s (warm < cold) | 01 Outline × 2: ноль подов ≤ 300 с, первый ответ 200, второй 200 и быстрее; времена печатаются |
+| 50 concurrent connections: up to N pods (N > 1) | 02: fortio изнутри кластера, пик подов за 40 с > 1 |
+| back to zero N s after the burst | 02: ноль подов ≤ 300 с |
+| v2 got N of 100 requests (10–30) | 03: от 10 до 30 из 100 ответов с `"revision":"v2"`; сервис удаляется и при падении |
+| candidate-catalog-rev… answers with v2 only | 03: тег-маршрут отвечает v2 |
+| event e2e-…: forge-inspector woke from zero and logged it (Broker 202, pod created after the send) | 04: 202 от Broker, лог `inspected id=…` ≤ 180 с, под создан после отправки; при падении сообщение несёт хвост `mt-broker-filter` |
