@@ -9,3 +9,4 @@ spec:
     - ./systems.yaml
     - ./components.yaml
     - ./apis.yaml
+    - ../templates/new-app/template.yaml

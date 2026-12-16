@@ -1,0 +1,12 @@
+# Ordered through the Backstage template new-app (27)
+apiVersion: platform.hephaestus.ibikus.de/v1alpha1
+kind: App
+metadata:
+  name: ${{ values.name }}
+  namespace: hephaestus-27
+spec:
+  image: ${{ values.image }}
+  replicas: ${{ values.replicas }}
+  host: ${{ values.name }}.backstage.localtest.me
+  database:
+    size: ${{ values.size }}

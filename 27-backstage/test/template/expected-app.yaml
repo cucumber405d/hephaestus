@@ -1,0 +1,11 @@
+apiVersion: platform.hephaestus.ibikus.de/v1alpha1
+kind: App
+metadata:
+  name: smithy
+  namespace: hephaestus-27
+spec:
+  image: ghcr.io/cucumber405d/hephaestus/containers-ci-catalog:sha-d730159
+  replicas: 2
+  host: smithy.backstage.localtest.me
+  database:
+    size: small

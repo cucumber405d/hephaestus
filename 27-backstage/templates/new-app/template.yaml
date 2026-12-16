@@ -1,0 +1,67 @@
+# The golden path of 27: a team orders an application with its own database. The form becomes an App (the platform
+# API of 25) in 27-backstage/team/, proposed as a pull request; after the merge Argo CD (Application backstage-team)
+# applies it and Crossplane builds the database, the migration Job, the Deployment and the route.
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: new-app
+  title: Новое приложение на платформе
+  description: App с собственной базой PostgreSQL — через pull request, Argo CD и Crossplane
+  tags: [platform, crossplane, gitops]
+spec:
+  owner: hephaestus
+  type: service
+  parameters:
+    - title: Приложение
+      required: [name, image, size]
+      properties:
+        name:
+          title: Имя
+          description: Строчные буквы, цифры и дефис; станет именем App, базы и хоста
+          type: string
+          pattern: '^[a-z][a-z0-9-]{1,30}$'
+        image:
+          title: Образ
+          description: Опубликованный образ Spring Boot с Flyway (как каталог 02)
+          type: string
+          default: ghcr.io/cucumber405d/hephaestus/containers-ci-catalog:sha-d730159
+        replicas:
+          title: Реплики
+          type: integer
+          minimum: 1
+          maximum: 5
+          default: 1
+        size:
+          title: Размер базы
+          type: string
+          enum: [small, medium]
+          enumNames: ['small — 1 инстанс, 1 Gi', 'medium — 2 инстанса, 2 Gi']
+          default: small
+  steps:
+    - id: render
+      name: App из шаблона
+      action: fetch:template
+      input:
+        url: ./skeleton
+        targetPath: ./out
+        values:
+          name: ${{ parameters.name }}
+          image: ${{ parameters.image }}
+          replicas: ${{ parameters.replicas }}
+          size: ${{ parameters.size }}
+    - id: pr
+      name: Pull request в Hephaestus
+      action: publish:github:pull-request
+      input:
+        repoUrl: github.com?owner=cucumber405d&repo=hephaestus
+        branchName: backstage/new-app-${{ parameters.name }}
+        title: 'feat(27): order the app ${{ parameters.name }}'
+        description: |
+          Ordered through the Backstage template `new-app`: an App (platform API of 25) with a ${{ parameters.size }}
+          database. After the merge Argo CD (Application backstage-team) applies it and Crossplane builds it.
+        sourcePath: ./out
+        targetPath: 27-backstage/team
+  output:
+    links:
+      - title: Pull request
+        url: ${{ steps.pr.output.remoteUrl }}
