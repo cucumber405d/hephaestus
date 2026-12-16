@@ -14,6 +14,7 @@ on:
       - ".gitattributes"
       - ".github/workflows/build-subproject.yml"
       - ".github/workflows/publish-image.yml"
+      - "28-bdd-e2e/**"
       - ".github/workflows/06-service-communication.yml"
   pull_request:
     paths:
@@ -26,6 +27,7 @@ on:
       - ".gitattributes"
       - ".github/workflows/build-subproject.yml"
       - ".github/workflows/publish-image.yml"
+      - "28-bdd-e2e/**"
       - ".github/workflows/06-service-communication.yml"
   workflow_dispatch:
 
@@ -47,7 +49,7 @@ jobs:
   e2e:
     needs: verify
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
 
@@ -62,6 +64,24 @@ jobs:
 
       - name: End-to-end test
         run: 06-service-communication/scripts/e2e.sh
+
+      # 28: the same checks as Gherkin scenarios, on a fresh stack from the images e2e.sh built
+      - name: End-to-end test (Gherkin, 28-bdd-e2e)
+        run: |
+          SKIP_BUILD=true 06-service-communication/scripts/stack-up.sh
+          28-bdd-e2e/scripts/run.sh 06-service-communication
+
+      - name: Gherkin report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bdd-report-06
+          path: 28-bdd-e2e/target/cucumber/
+          if-no-files-found: ignore
+
+      - name: Stop the stack
+        if: always()
+        run: docker compose -p hephaestus-06 down -v || true
 
   publish:
     needs: e2e

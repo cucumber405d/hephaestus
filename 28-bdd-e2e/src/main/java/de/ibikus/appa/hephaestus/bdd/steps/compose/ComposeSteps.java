@@ -3,6 +3,7 @@ package de.ibikus.appa.hephaestus.bdd.steps.compose;
 import de.ibikus.appa.hephaestus.bdd.ScenarioContext;
 import de.ibikus.appa.hephaestus.bdd.Settings;
 import io.cucumber.java.en.Given;
+import io.cucumber.java.en.When;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
