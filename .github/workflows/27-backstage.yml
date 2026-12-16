@@ -86,6 +86,17 @@ jobs:
       - name: The portal image into kind
         run: kind load docker-image hephaestus/backstage:local --name hephaestus
 
+      # The template's publish step needs a GitHub token even for a dry-run. The job token (contents: read) is
+      # enough: the dry-run writes nothing. It goes in before the portal starts, which reads it once at start.
+      - name: The portal's GitHub token
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          kubectl create namespace backstage --dry-run=client -o yaml | kubectl apply -f -
+          kubectl -n backstage create secret generic backstage-github --from-literal=token="$GH_TOKEN" \
+              --dry-run=client -o yaml | kubectl apply -f - >/dev/null
+          echo "secret backstage/backstage-github created"
+
       - name: Bootstrap platform (profile backstage)
         env:
           REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
