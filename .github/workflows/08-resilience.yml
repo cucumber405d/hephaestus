@@ -14,6 +14,7 @@ on:
       - ".gitattributes"
       - ".github/workflows/build-subproject.yml"
       - ".github/workflows/publish-image.yml"
+      - "28-bdd-e2e/**"
       - ".github/workflows/08-resilience.yml"
   pull_request:
     paths:
@@ -26,6 +27,7 @@ on:
       - ".gitattributes"
       - ".github/workflows/build-subproject.yml"
       - ".github/workflows/publish-image.yml"
+      - "28-bdd-e2e/**"
       - ".github/workflows/08-resilience.yml"
   workflow_dispatch:
 
@@ -47,7 +49,7 @@ jobs:
   e2e:
     needs: verify
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
 
@@ -62,6 +64,29 @@ jobs:
 
       - name: End-to-end test
         run: 08-resilience/scripts/e2e.sh
+
+      # the dependencies of 28 (saved by the 28 workflow; restore only)
+      - uses: ./.github/actions/maven-cache
+        with:
+          subproject: 28-bdd-e2e
+
+      # 28: the same checks as Gherkin scenarios, on a fresh stack from the images e2e.sh built
+      - name: End-to-end test (Gherkin, 28-bdd-e2e)
+        run: |
+          SKIP_BUILD=true 08-resilience/scripts/stack-up.sh
+          28-bdd-e2e/scripts/run.sh 08-resilience
+
+      - name: Gherkin report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bdd-report-08
+          path: 28-bdd-e2e/target/cucumber/
+          if-no-files-found: ignore
+
+      - name: Stop the stack
+        if: always()
+        run: docker compose -p hephaestus-08 down -v || true
 
   publish:
     needs: e2e

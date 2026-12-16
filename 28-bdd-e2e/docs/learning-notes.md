@@ -105,3 +105,20 @@ BDD печатает историю саги только при падении 
 | v2 got N of 100 requests (10–30) | 03: от 10 до 30 из 100 ответов с `"revision":"v2"`; сервис удаляется и при падении |
 | candidate-catalog-rev… answers with v2 only | 03: тег-маршрут отвечает v2 |
 | event e2e-…: forge-inspector woke from zero and logged it (Broker 202, pod created after the send) | 04: 202 от Broker, лог `inspected id=…` ≤ 180 с, под создан после отправки; при падении сообщение несёт хвост `mt-broker-filter` |
+
+### 08-resilience
+
+| `e2e.sh` (`ok …`) | Сценарий (`08-resilience/e2e/features/01-resilience.feature`) |
+|---|---|
+| stack ready: inventory -> toxiproxy -> supplier, redis | `scripts/stack-up.sh` |
+| all live | Outline × 3 механизма: 200, source `live` |
+| unknown offer: 404 everywhere | там же: 404 |
+| latency: answered from the cache | Outline × 3: латентность 1500 мс → 200, source `cache`; toxic снимается после сценария |
+| outage: breakers stopped calling the supplier (r4j ≤ 12, sccb ≤ 10, spring = 36) | Outline × 3: 12 запросов, каждый 200 из кэша; те же границы вызовов поставщика (колонки `bound`, `calls`) |
+| nothing cached during the outage: 503 | там же: TONGS-01 → 503 |
+| connection reset: answered from the cache | Outline × 3: reset_peer → 200 из кэша |
+| recovered: live again | Outline × 3: поставщик здоров, 11 с, 200 `live` |
+
+Таблицу времени и числа вызовов по механизмам bash печатает в конце; BDD — нет (HTML-отчёт показывает шаги).
+Сценарии 08 зависят от порядка (кэш → сбой → восстановление) — это свойство эксперимента, а не BDD; описание
+фичи говорит об этом явно.
