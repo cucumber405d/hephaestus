@@ -147,6 +147,11 @@ jobs:
       - name: Life cycle on kind
         run: 26-knative/scripts/e2e.sh
 
+      # the dependencies of 28 (saved by the 28 workflow; restore only)
+      - uses: ./.github/actions/maven-cache
+        with:
+          subproject: 28-bdd-e2e
+
       # 28: the same checks as Gherkin scenarios
       - name: Life cycle on kind (Gherkin, 28-bdd-e2e)
         run: 28-bdd-e2e/scripts/run.sh 26-knative -Dnamespace=hephaestus-26

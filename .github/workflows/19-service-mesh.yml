@@ -168,6 +168,11 @@ jobs:
       - name: Mesh end to end
         run: 19-service-mesh/scripts/e2e.sh
 
+      # the dependencies of 28 (saved by the 28 workflow; restore only)
+      - uses: ./.github/actions/maven-cache
+        with:
+          subproject: 28-bdd-e2e
+
       # 28: the same checks as Gherkin scenarios
       - name: Mesh end to end (Gherkin, 28-bdd-e2e)
         run: 28-bdd-e2e/scripts/run.sh 19-service-mesh -DbaseUrl=http://mesh.localtest.me -Dnamespace=hephaestus-19

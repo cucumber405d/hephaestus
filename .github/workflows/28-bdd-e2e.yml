@@ -56,7 +56,7 @@ jobs:
           save: "true"
 
       - name: Steps, unit tests and the self-check
-        run: ./mvnw -B -ntp -f 28-bdd-e2e/pom.xml verify
+        run: ./mvnw -B -ntp -f 28-bdd-e2e/pom.xml verify dependency:resolve-plugins
 
       - name: Every feature file parses and every step has a definition (dry run)
         run: |
