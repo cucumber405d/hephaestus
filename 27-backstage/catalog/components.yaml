@@ -404,3 +404,17 @@ spec:
   lifecycle: experimental
   owner: hephaestus
   system: platform
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: 28-bdd-e2e
+  title: 28-bdd-e2e
+  annotations:
+    backstage.io/source-location: url:https://github.com/cucumber405d/hephaestus/tree/main/28-bdd-e2e/
+  description: e2e на Gherkin — Cucumber-JVM, общий модуль шагов, сценарии 06, 10, 19, 26
+spec:
+  type: library
+  lifecycle: experimental
+  owner: hephaestus
+  system: operations
