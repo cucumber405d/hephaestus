@@ -1,0 +1,17 @@
+# Ordered through the Backstage template new-app (27) before the template wrote catalog entries (PR #70); added by hand
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: smithy
+  description: App с базой small, заказан через портал
+  annotations:
+    backstage.io/source-location: url:https://github.com/cucumber405d/hephaestus/blob/main/27-backstage/team/smithy.yaml
+    backstage.io/kubernetes-label-selector: app.kubernetes.io/name=smithy
+  links:
+    - url: http://smithy.backstage.localtest.me
+      title: Приложение
+spec:
+  type: service
+  lifecycle: experimental
+  owner: hephaestus
+  system: platform
