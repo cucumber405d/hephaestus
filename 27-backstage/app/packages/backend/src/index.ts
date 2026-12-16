@@ -69,4 +69,9 @@ backend.add(import('@backstage/plugin-signals-backend'));
 // mcp actions plugin
 backend.add(import('@backstage/plugin-mcp-actions-backend'));
 
-backend.start();
+// A failed start (e.g. the database not reachable yet) must end the process: Backstage only logs the rejection, the
+// liveness probe keeps answering 200, and the pod would never become ready. Exiting lets Kubernetes restart it.
+backend.start().catch(error => {
+  console.error('Backend startup failed, exiting', error);
+  process.exit(1);
+});

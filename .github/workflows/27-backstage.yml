@@ -66,6 +66,10 @@ jobs:
       - name: Build the portal image
         run: 27-backstage/scripts/build-image.sh
 
+      # A database that comes up late must not leave a pod that is alive but never ready (Docker, ~3 min)
+      - name: The portal survives a late database
+        run: 27-backstage/scripts/test/db-late.sh
+
       - name: Raise inotify limits
         run: sudo sysctl fs.inotify.max_user_instances=1024 fs.inotify.max_user_watches=524288
 
