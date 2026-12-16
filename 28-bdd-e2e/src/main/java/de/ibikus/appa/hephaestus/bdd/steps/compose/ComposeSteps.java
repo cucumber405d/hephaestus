@@ -36,14 +36,28 @@ public class ComposeSteps {
         compose("stop", service);
     }
 
-    void compose(String action, String service) {
+    @When("the compose service {string} is started")
+    public void serviceStarted(String service) {
+        compose("start", service);
+    }
+
+    /** Runs a command in a service's container ({@code docker compose exec -T}) and returns its output. */
+    public String exec(String service, String... command) {
+        List<String> args = new ArrayList<>(List.of("exec", "-T", service));
+        args.addAll(List.of(command));
+        return compose(args.toArray(String[]::new));
+    }
+
+    String compose(String... args) {
         List<String> argv = new ArrayList<>(List.of("docker", "compose"));
         argv.addAll(List.of("-f", settings.composeFileOrDefault().toString()));
-        argv.addAll(List.of("-p", settings.composeProject(), action, service));
+        argv.addAll(List.of("-p", settings.composeProject()));
+        argv.addAll(List.of(args));
         Commands.Result result = commands.run(argv, TIMEOUT);
         if (result.exit() != 0) {
             throw new IllegalStateException(
                     String.join(" ", argv) + " failed (" + result.exit() + "): " + result.out());
         }
+        return result.out();
     }
 }

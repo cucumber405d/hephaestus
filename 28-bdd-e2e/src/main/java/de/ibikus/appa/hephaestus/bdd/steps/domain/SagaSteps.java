@@ -44,7 +44,8 @@ public class SagaSteps {
     public void order(String customer, int quantity, String sku, String style) {
         String body = "{\"customerId\":\"%s\",\"saga\":\"%s\",\"lines\":[{\"sku\":\"%s\",\"quantity\":%d}]}"
                 .formatted(customer, style, sku, quantity);
-        Response response = http.call(http.request().contentType(ContentType.JSON).body(body), "POST", "/api/orders");
+        Response response =
+                http.call(http.request().contentType(ContentType.JSON).body(body), "POST", "/api/orders");
         http.answerIs(202);
         orders.put(style, response.jsonPath().getString("id"));
     }
@@ -67,7 +68,9 @@ public class SagaSteps {
 
     @Then("the {word} order's rejection reason is {string}")
     public void rejectionReason(String style, String reason) {
-        assertThat(order(style).getString("reason")).as("reason of the %s order", style).isEqualTo(reason);
+        assertThat(order(style).getString("reason"))
+                .as("reason of the %s order", style)
+                .isEqualTo(reason);
     }
 
     @Then("the {word} order's history contains {string} within {int} seconds")
@@ -117,7 +120,9 @@ public class SagaSteps {
                 "ordering",
                 "-tAc",
                 "select count(*) from event_publication where completion_date is null");
-        assertThat(Integer.parseInt(out.strip())).as("unsent outbox publications").isGreaterThanOrEqualTo(atLeast);
+        assertThat(Integer.parseInt(out.strip()))
+                .as("unsent outbox publications")
+                .isGreaterThanOrEqualTo(atLeast);
     }
 
     @When("the delivery service is back")
@@ -132,7 +137,9 @@ public class SagaSteps {
 
     private String id(String style) {
         String id = orders.get(style);
-        assertThat(id).as("an order with the %s saga was placed in this scenario", style).isNotNull();
+        assertThat(id)
+                .as("an order with the %s saga was placed in this scenario", style)
+                .isNotNull();
         return id;
     }
 
