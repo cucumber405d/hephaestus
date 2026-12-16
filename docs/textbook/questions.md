@@ -445,6 +445,19 @@ Forge: в режиме `debezium` через таблицу `ordering.outbox` и
 - Безопасный контекст браузера: почему портал на `http` ломается (`upgrade-insecure-requests`, `crypto.randomUUID`), и почему правильный ответ — HTTPS?
 - Backstage против Red Hat Developer Hub, Port, Cortex, OpsLevel, Roadie: что выбирают и почему?
 
+### BDD и Cucumber
+- Что такое BDD, и чем сценарий на Gherkin отличается от теста? Given/When/Then, Background, Scenario Outline, теги.
+- Cucumber-JVM: glue, step definitions, Cucumber expressions (`{int}`, `{string}`, `{word}`), hooks (`@Before`,
+  `@After`, `@BeforeAll`), DI через picocontainer, контекст сценария.
+- Как запускать Cucumber на JUnit Platform (Suite, `cucumber.features`, `failIfNoTests`), dry run, отчёты?
+- Какие шаги писать: техника против предметной области; почему сценарий «пересказ curl» — анти-паттерн?
+- Как сделать сценарии независимыми: откат, зарегистрированный до поломки, и очистка после упавшего сценария.
+- Как не ослабить проверку при переводе с bash (таблица соответствия)?
+- bash `e2e.sh` против BDD: читаемость, диагностика падения, стоимость, когда что выбрать?
+- Cucumber против Karate, Spock, JBehave, Serenity; Gherkin против «просто JUnit + REST Assured».
+- Почему окружение поднимают скрипты, а не шаги; как BDD живёт с Docker Compose и kind?
+- Сколько BDD нужно проекту: кто пишет сценарии (разработчик, аналитик, тестировщик) и кто их читает?
+
 ### Kubernetes и платформа
 - Что такое operator и CRD (Custom Resource Definition) на примере Strimzi и CloudNativePG?
 - Чем API Strimzi v1 отличается от v1beta2 для `KafkaConnect`?
@@ -454,6 +467,8 @@ Forge: в режиме `debezium` через таблицу `ordering.outbox` и
 - Как Kustomize собирает манифесты (base/overlays, images, configMapGenerator, patches)?
 
 ### GitHub Actions и CI/CD
+- Что такое draft pull request, чем он отличается от обычного, и почему у нас каждый PR сначала draft (CI идёт, merge закрыт до «Ready for review»)?
+- Нужен ли после зелёного draft отдельный «нормальный» PR? (Нет: тот же PR переводится в ready — `gh pr ready` / «Ready for review»; история, CI и обсуждение остаются.)
 - Что такое reusable workflow (`workflow_call`) и как передаются inputs и permissions?
 - Почему публикация образов запускается только на main, и как проверить её до merge?
 - Как Jib собирает образ без Dockerfile, и почему ему нужны зависимости в `~/.m2`?

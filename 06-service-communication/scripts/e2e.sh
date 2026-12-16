@@ -25,24 +25,8 @@ cleanup() {
 code() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
 order() { curl -s -D - -o /tmp/06-e2e-body.json -H 'Content-Type: application/json' -d "$1" "$BASE/api/orders"; }
 
-if [ "${SKIP_BUILD:-false}" != "true" ]; then
-    echo "==> images"
-    ../mvnw -B -ntp -f pom.xml package jib:dockerBuild -DskipTests -Dspotless.check.skip=true
-fi
-
-echo "==> stack"
-compose down -v >/dev/null 2>&1 || true
 trap cleanup EXIT
-compose up -d
-for _ in $(seq 1 90); do
-    if [ "$(code -H 'API-Version: 2' "$BASE/api/stock/ANVIL-01")" = "200" ] \
-        && [ "$(code "$BASE/api/orders/availability/ANVIL-01")" = "200" ]; then
-        break
-    fi
-    sleep 2
-done
-[ "$(code "$BASE/api/orders/availability/ANVIL-01")" = "200" ] || fail "stack did not become ready"
-ok "stack ready behind the gateway"
+scripts/stack-up.sh
 
 echo "==> API versions (Inventory, through the gateway)"
 headers=$(curl -s -D - -o /tmp/06-e2e-body.json -H 'API-Version: 1' "$BASE/api/stock/ANVIL-01")
