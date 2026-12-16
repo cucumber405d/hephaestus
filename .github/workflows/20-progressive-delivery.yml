@@ -53,6 +53,9 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      # promtool runs from the prom/prometheus image on Docker Hub
+      - uses: ./.github/actions/docker-hub-mirror
+
       - name: Scripts are executable in git
         run: |
           for f in $(git ls-files '20-progressive-delivery/scripts/*.sh' '20-progressive-delivery/scripts/test/*.sh' '20-progressive-delivery/scripts/*.py'); do
