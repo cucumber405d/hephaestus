@@ -1,0 +1,9 @@
+# The owner of everything in the catalog
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
+  name: hephaestus
+  description: Everyone who builds Hephaestus
+spec:
+  type: team
+  children: []

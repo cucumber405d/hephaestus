@@ -1,9 +1,11 @@
-# The Hephaestus catalog (27): the entry point the portal reads; Task 2 adds systems, components and APIs.
+# The Hephaestus catalog (27): the entry point the portal reads (app-config.production.yaml).
 apiVersion: backstage.io/v1alpha1
-kind: Group
+kind: Location
 metadata:
   name: hephaestus
-  description: Everyone who builds Hephaestus
 spec:
-  type: team
-  children: []
+  targets:
+    - ./groups.yaml
+    - ./systems.yaml
+    - ./components.yaml
+    - ./apis.yaml

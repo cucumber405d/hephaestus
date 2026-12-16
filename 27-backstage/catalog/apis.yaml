@@ -1,0 +1,26 @@
+# APIs with a definition in the repository (the catalog OpenAPI is generated at run time by springdoc, no file)
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata:
+  name: forge-quote-grpc
+  description: 'Forge: предложение по заказу (gRPC, 14)'
+spec:
+  type: grpc
+  lifecycle: production
+  owner: hephaestus
+  system: services
+  definition:
+    $text: https://github.com/cucumber405d/hephaestus/blob/main/14-contracts-grpc/contracts/src/main/proto/hephaestus/forge/v1/quote.proto
+---
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata:
+  name: forge-events-asyncapi
+  description: 'Forge: события заказов (Avro в Kafka, AsyncAPI, 14)'
+spec:
+  type: asyncapi
+  lifecycle: production
+  owner: hephaestus
+  system: events
+  definition:
+    $text: https://github.com/cucumber405d/hephaestus/blob/main/14-contracts-grpc/contracts/asyncapi.yaml

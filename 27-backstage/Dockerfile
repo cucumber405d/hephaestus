@@ -27,4 +27,5 @@ COPY --chown=node:node app/packages/backend/dist/bundle.tar.gz app/app-config*.y
 RUN tar xzf bundle.tar.gz && rm bundle.tar.gz
 COPY --chown=node:node catalog ./hephaestus/catalog
 COPY --chown=node:node templates ./hephaestus/templates
+COPY --chown=node:node .build/techdocs ./hephaestus/techdocs
 CMD ["node", "packages/backend", "--config", "app-config.yaml", "--config", "app-config.production.yaml"]
