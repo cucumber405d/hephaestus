@@ -1,4 +1,6 @@
 # One Component per subproject directory (checked by scripts/catalog_check.py), plus the repository itself
+# Components with TechDocs carry no backstage.io/source-location: TechDocs resolves a dir: reference against it
+# (GitHub), not against this file in the image; their GitHub link is in links instead.
 apiVersion: backstage.io/v1alpha1
 kind: Component
 metadata:
@@ -6,8 +8,10 @@ metadata:
   title: Hephaestus
   description: 'Учебный монорепозиторий: микросервисы на Java 25 в Kubernetes'
   annotations:
-    backstage.io/source-location: url:https://github.com/cucumber405d/hephaestus/tree/main/
-    backstage.io/techdocs-ref: dir:../techdocs/root
+    backstage.io/techdocs-ref: dir:./techdocs/root
+  links:
+  - url: https://github.com/cucumber405d/hephaestus/tree/main/
+    title: Код на GitHub
 spec:
   type: repository
   lifecycle: production
@@ -357,9 +361,11 @@ metadata:
   name: 25-crossplane
   title: 25-crossplane
   annotations:
-    backstage.io/source-location: url:https://github.com/cucumber405d/hephaestus/tree/main/25-crossplane/
-    backstage.io/techdocs-ref: dir:../techdocs/25-crossplane
+    backstage.io/techdocs-ref: dir:./techdocs/25-crossplane
   description: платформа как API
+  links:
+  - url: https://github.com/cucumber405d/hephaestus/tree/main/25-crossplane/
+    title: Код на GitHub
 spec:
   type: service
   lifecycle: experimental
@@ -372,9 +378,11 @@ metadata:
   name: 26-knative
   title: 26-knative
   annotations:
-    backstage.io/source-location: url:https://github.com/cucumber405d/hephaestus/tree/main/26-knative/
-    backstage.io/techdocs-ref: dir:../techdocs/26-knative
+    backstage.io/techdocs-ref: dir:./techdocs/26-knative
   description: serverless на Kubernetes
+  links:
+  - url: https://github.com/cucumber405d/hephaestus/tree/main/26-knative/
+    title: Код на GitHub
 spec:
   type: service
   lifecycle: experimental
@@ -387,8 +395,10 @@ metadata:
   name: 27-backstage
   title: 27-backstage
   annotations:
-    backstage.io/source-location: url:https://github.com/cucumber405d/hephaestus/tree/main/27-backstage/
-    backstage.io/techdocs-ref: dir:../techdocs/27-backstage
+    backstage.io/techdocs-ref: dir:./techdocs/27-backstage
+  links:
+  - url: https://github.com/cucumber405d/hephaestus/tree/main/27-backstage/
+    title: Код на GitHub
 spec:
   type: website
   lifecycle: experimental

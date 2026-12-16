@@ -27,7 +27,8 @@ COPY --chown=node:node app/packages/backend/dist/bundle.tar.gz app/app-config*.y
 RUN tar xzf bundle.tar.gz && rm bundle.tar.gz
 COPY --chown=node:node catalog ./hephaestus/catalog
 COPY --chown=node:node templates ./hephaestus/templates
-COPY --chown=node:node .build/techdocs ./hephaestus/techdocs
+# Inside the catalog directory: a dir: techdocs-ref may not leave the directory of the file that holds the entity
+COPY --chown=node:node .build/techdocs ./hephaestus/catalog/techdocs
 # Files copied from a Windows checkout arrive executable; the template copies modes into its pull requests
 RUN find hephaestus -type f -exec chmod 0644 {} +
 CMD ["node", "packages/backend", "--config", "app-config.yaml", "--config", "app-config.production.yaml"]
