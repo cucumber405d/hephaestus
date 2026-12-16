@@ -28,4 +28,6 @@ RUN tar xzf bundle.tar.gz && rm bundle.tar.gz
 COPY --chown=node:node catalog ./hephaestus/catalog
 COPY --chown=node:node templates ./hephaestus/templates
 COPY --chown=node:node .build/techdocs ./hephaestus/techdocs
+# Files copied from a Windows checkout arrive executable; the template copies modes into its pull requests
+RUN find hephaestus -type f -exec chmod 0644 {} +
 CMD ["node", "packages/backend", "--config", "app-config.yaml", "--config", "app-config.production.yaml"]

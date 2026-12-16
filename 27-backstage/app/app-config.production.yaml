@@ -40,6 +40,12 @@ catalog:
   locations:
     - type: file
       target: ./hephaestus/catalog/all.yaml
+    # Apps ordered through the template: their Components come from GitHub (main), not from the image — the
+    # catalog re-reads the location by itself, so a merged order shows up minutes later without a rebuild
+    - type: url
+      target: https://github.com/cucumber405d/hephaestus/blob/main/27-backstage/catalog-team/*.yaml
+      rules:
+        - allow: [Component]
 
 techdocs:
   builder: local

@@ -1,0 +1,18 @@
+# Ordered through the Backstage template new-app (27): the App in 27-backstage/team, built by Crossplane
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: ${{ values.name }}
+  description: App с базой ${{ values.size }}, заказан через портал
+  annotations:
+    backstage.io/source-location: url:https://github.com/cucumber405d/hephaestus/blob/main/27-backstage/team/${{ values.name }}.yaml
+    # The Kubernetes plugin: the pods Crossplane composed for this App
+    backstage.io/kubernetes-label-selector: app.kubernetes.io/name=${{ values.name }}
+  links:
+    - url: http://${{ values.name }}.backstage.localtest.me
+      title: Приложение
+spec:
+  type: service
+  lifecycle: experimental
+  owner: hephaestus
+  system: platform

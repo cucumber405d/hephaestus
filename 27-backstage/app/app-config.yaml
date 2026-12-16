@@ -1,5 +1,5 @@
 app:
-  title: Scaffolded Backstage App
+  title: Hephaestus Portal
   baseUrl: http://localhost:3000
 
   # Enable all packages by default, this will discover packages from packages/app/package.json
@@ -19,6 +19,8 @@ app:
     # Visit data is stored via UserSettings storage if available, otherwise browser localStorage.
     # - api:home/visits: true
     # - app-root-element:home/visit-listener: true
+    # Off in 27: the random joke widget calls an external API that the browser blocks (CORS) — a red toast
+    - home-page-widget:home/random-joke: false
     - home-page-widget:home/toolkit:
         config:
           tools:
@@ -95,7 +97,7 @@ app:
               height: 4
 
 organization:
-  name: My Company
+  name: Hephaestus
 
 backend:
   # Used for enabling authentication, secret is shared by all backend plugins
