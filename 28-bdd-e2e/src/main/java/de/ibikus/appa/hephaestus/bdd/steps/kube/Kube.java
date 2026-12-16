@@ -22,22 +22,30 @@ public class Kube {
      * without carriage returns. A non-zero exit is not an error: curl exits non-zero on a reset connection.
      */
     public String exec(String namespace, String pod, String container, String command, Duration timeout) {
+        return execArgv(namespace, pod, container, timeout, "sh", "-c", command);
+    }
+
+    /**
+     * Runs a program in a pod without a shell — for distroless images such as the Istio proxy (waypoint), which have
+     * no {@code sh}. Returns stdout without carriage returns.
+     */
+    public String execArgv(String namespace, String pod, String container, Duration timeout, String... argv) {
         var out = new java.io.ByteArrayOutputStream();
         var err = new java.io.ByteArrayOutputStream();
         var resource = client().pods().inNamespace(namespace).withName(pod);
         var exec = container == null
                 ? resource.writingOutput(out).writingError(err)
                 : resource.inContainer(container).writingOutput(out).writingError(err);
-        try (var watch = exec.exec("sh", "-c", command)) {
+        try (var watch = exec.exec(argv)) {
             watch.exitCode().get(timeout.toMillis(), java.util.concurrent.TimeUnit.MILLISECONDS);
         } catch (java.util.concurrent.TimeoutException e) {
             throw new IllegalStateException(
-                    "exec in " + pod + " timed out after " + timeout.toSeconds() + " s: " + command);
+                    "exec in " + pod + " timed out after " + timeout.toSeconds() + " s: " + String.join(" ", argv));
         } catch (java.util.concurrent.ExecutionException e) {
-            throw new IllegalStateException("exec in " + pod + " failed: " + command + "; " + err, e);
+            throw new IllegalStateException("exec in " + pod + " failed: " + String.join(" ", argv) + "; " + err, e);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new IllegalStateException("interrupted: " + command, e);
+            throw new IllegalStateException("interrupted: " + String.join(" ", argv), e);
         }
         return out.toString(java.nio.charset.StandardCharsets.UTF_8).replace("\r", "");
     }

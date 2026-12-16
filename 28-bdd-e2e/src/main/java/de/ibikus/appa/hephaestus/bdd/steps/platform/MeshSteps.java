@@ -291,8 +291,9 @@ public class MeshSteps {
                 .list()
                 .getItems()
                 .getFirst();
-        String stats = kube.exec(
-                NS, waypoint.getMetadata().getName(), null, "pilot-agent request GET stats 2>/dev/null", CALL);
+        // the proxy image is distroless: no shell, so the program is run directly
+        String stats = kube.execArgv(
+                NS, waypoint.getMetadata().getName(), null, CALL, "pilot-agent", "request", "GET", "stats");
         return stats.lines()
                 .filter(l -> l.contains("inventory"))
                 .map(l -> l.split(": ", 2))
