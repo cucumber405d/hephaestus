@@ -69,19 +69,8 @@ wait_ready() {
     done
 }
 
-if [ "${SKIP_BUILD:-false}" != "true" ]; then
-    echo "==> images"
-    ../mvnw -B -ntp -f pom.xml package jib:dockerBuild -DskipTests -Dspotless.check.skip=true
-fi
-
-echo "==> stack"
-compose down -v >/dev/null 2>&1 || true
 trap cleanup EXIT
-# 60 s step timeout: scenario 5 restarts Kafka, which with the outbox resubmission takes longer than 30 s
-export SAGA_STEP_TIMEOUT=60s
-compose up -d
-wait_ready "$ORDERING" "$PAYMENT" "$INVENTORY" "$DELIVERY"
-ok "stack ready (Kafka UI: http://localhost:8085)"
+scripts/stack-up.sh
 
 for style in $STYLES; do
     echo "==> [$style] 1. happy path"

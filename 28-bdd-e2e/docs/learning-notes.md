@@ -1,0 +1,107 @@
+# 28-bdd-e2e — заметки
+
+## bash против BDD — на одних и тех же проверках
+
+| | 06 | 10 | 19 | 26 |
+|---|---|---|---|---|
+| Строк bash (`e2e.sh` + `lib.sh`) | 76 | 151 | 215 | 116 |
+| Строк Gherkin (`e2e/features`) | 54 | 87 | 92 | 35 |
+| Проверок (`ok` в bash) | 10 | 14 | 14 | 7 |
+
+Общий Java-код шагов — ~1650 строк на все четыре подпроекта (и дальше на остальные); bash-путь пишет свои
+`ok`/`fail`, ожидания и разбор JSON в каждом подпроекте заново.
+
+- **Читаемость.** Сценарий читается как требование («Orchestration times out, choreography waits»); bash — как
+  программа (`wait_status "$orch" REJECTED 90 || fail …`). Gherkin-файл — документ для учебника и для ревью
+  поведения без чтения кода.
+- **Что печатает падение.** bash — одну строку `FAIL` (и хвост логов Compose); BDD — шаг сценария, ожидание с
+  **последним увиденным значением** (статус, причина и история саги; последние строки лога; хвост
+  `mt-broker-filter`) и HTML-отчёт с каждым шагом.
+- **Очистка.** bash — `trap … EXIT` на весь скрипт; BDD — откат регистрируется в каждом шаге до поломки и
+  выполняется после каждого сценария, даже упавшего: сценарии независимы и запускаются по одному (`--tags`, имя).
+- **Стоимость.** Для bash нужен только `curl`/`kubectl`; BDD — JDK, Maven и первый прогон с загрузкой зависимостей
+  (минута-две). Простые проверки (06, 26) на bash короче по коду, но не по чтению.
+- **Повторное использование.** Шаги «Мастерской» (`OrderSteps`) общие для 06 и 19; `ComposeSteps`/`KubeSteps` —
+  для всех. Остальные 14 подпроектов переводятся в основном фразами, а не кодом.
+- **Чего BDD не делает.** Не поднимает окружение (это делают скрипты подпроекта), не заменяет unit- и
+  интеграционные тесты, не ускоряет e2e: время прогона определяет окружение, а не язык.
+
+## Уроки
+
+- **REST Assured 5 не работает с Groovy 5** (Spring Boot 4): NPE в `RequestSpecificationImpl`; REST Assured 6.
+- **JSON-отчёт Cucumber требует Jackson** (2 или 3) — без него раннер падает до первого сценария.
+- **«Зелёный» пустой прогон хуже красного**: опечатка в имени подпроекта давала бы 0 из 0; `BddPreflight` и
+  `failIfNoTests` Suite превращают её в ошибку с путём.
+- **Время меряется вокруг вызова**, а не шага: иначе граница «503 за 5 с» включала бы инициализацию REST Assured.
+- **Подъём стенда — общий скрипт** (`stack-up.sh`): иначе bash- и BDD-путь проверяли бы разные стенды.
+- **Spotless переписывает код**: правка «по образцу текста» после форматирования может молча не примениться —
+  правки проверяются (assert), а не надеются на совпадение.
+
+## Соответствие: строка `ok` в bash ↔ сценарий
+
+Правило: каждая проверка старого `e2e.sh` есть в Gherkin с той же силой (тот же код, заголовок, число, граница
+времени). Где BDD проверяет больше — отмечено.
+
+### 06-service-communication
+
+| `e2e.sh` (`ok …`) | Сценарий (`06-service-communication/e2e/features`) |
+|---|---|
+| stack ready behind the gateway | `scripts/stack-up.sh` (общий для обоих путей) |
+| v1: available only, Deprecation header (+ `X-Gateway: hephaestus`) | 01 «Version 1 is deprecated…»: 200, `available`=10, нет `onHand`, `Deprecation`, `X-Gateway: hephaestus` |
+| v2: onHand/reserved/available (`grep onHand:10`) | 01 «Version 2 shows the whole stock»: 200, `onHand`=10 |
+| v3: 400 | 01 «An unsupported version is refused»: 400 |
+| POST /api/orders 201, GET … CONFIRMED | 02 «An order is confirmed…»: 201, GET по `Location` 200, `status`=CONFIRMED |
+| availability 10 -> 8 | 02 там же: 10 до заказа (в bash — неявно), 8 после |
+| out of stock: 409 insufficient-stock (назван SKU) | 02 «An article out of stock»: 409, в теле `"sku":"TONGS-01"` |
+| unknown SKU: 422 | 02 «An unknown article»: 422 |
+| internal reservation API: 404 at the gateway | 02 «The internal reservation API is hidden»: 404 |
+| 503 inventory-unavailable with Retry-After in Ns (≤ 5) | 03: 503, `Retry-After: 5`, вызов ≤ 5 с; Inventory запускается обратно и при падении сценария |
+
+### 10-outbox-saga
+
+| `e2e.sh` (`ok …`) | Сценарий (`10-outbox-saga/e2e/features`) |
+|---|---|
+| stack ready | `scripts/stack-up.sh` (общий для обоих путей) |
+| `<style>`: CONFIRMED | 01 Outline × 2 стиля: CONFIRMED ≤ 30 с |
+| `<style>`: REJECTED at payment, no compensation needed | 02 «Over the credit limit…» × 2: REJECTED ≤ 30 с, reason «credit limit exceeded» |
+| `<style>`: REJECTED at stock, payment refunded | 02 «Out of stock…» × 2: REJECTED, история содержит PaymentRefunded |
+| `<style>`: REJECTED at delivery, stock released and payment refunded | 02 «Delivery fails…» × 2: REJECTED, StockReleased, PaymentRefunded; сбои снимаются и при падении |
+| `<style>`: re-sent first message recognised as duplicate | 03 Outline × 2: счётчик дубликатов Payment растёт ≤ 15 с, заказ остаётся CONFIRMED |
+| orders accepted (202) while Kafka is down | 04: оба заказа 202 (шаг заказа требует 202) |
+| outbox holds N unsent publication(s) (≥ 2) | 04: ≥ 2 неотправленных публикаций в `event_publication` |
+| both sagas completed after Kafka came back | 04: оба CONFIRMED ≤ 120 с; Kafka запускается и при падении сценария |
+| orchestration: timeout at delivery -> REJECTED | 05: REJECTED ≤ 90 с, reason «timeout at step delivery» |
+| choreography: still PENDING | 05: заказ хореографии всё ещё PENDING |
+| choreography completed late; late delivery cancelled | 05: хореография CONFIRMED ≤ 60 с, у оркестрации в истории DeliveryCancelled |
+
+BDD печатает историю саги только при падении (в сообщении ожидания), bash — всегда.
+
+### 19-service-mesh
+
+| `e2e.sh` (`ok …`) | Сценарий (`19-service-mesh/e2e/features`) |
+|---|---|
+| probe pods as gateway, ordering, drill; one outside the mesh | Background «the probes run as …» (поды с service account; вне mesh — свой namespace) |
+| stock 200, availability 200, order 201, out of stock 409, internal API 404 | 01: те же пять кодов через ingress (`mesh.localtest.me`) |
+| gateway, ordering, inventory pods: ambient redirection enabled | 02 «Every pod is in the mesh»: аннотация `ambient.istio.io/redirection=enabled` у всех |
+| outside the mesh -> ordering: connection reset (STRICT) | 02: curl из пода вне mesh — `000` |
+| outside the mesh -> gateway: 200 (PERMISSIVE edge) | 02: 200 |
+| gateway GET stock (L7 allows): 200 | 03: 200 |
+| gateway POST reservation (L7 denies): 403 | 03: 403 |
+| drill GET stock via the Service (L7 denies): 403 | 03: 403 |
+| drill -> pod:8081 faults (L4 allows): 200 | 03: 200 (`{inventory-v1}` — IP пода v1) |
+| ordering -> pod:8081 (L4 denies): 000 | 03: `000` |
+| ordering -> pod:8080, bypassing the waypoint (L4 denies): 000 | 03: `000` |
+| route 100/0, 0/100, 100/0: v1 100 / v2 100 / v1 100 of 100 | 04: те же три шага через `scripts/route.sh`, ожидание до 30 с; маршрут возвращается 100/0 и при падении |
+| GATE: retry attempts = 2 | 05: `spec.rules[0].retry.attempts` = 2 (сообщение GATE то же) |
+| 100 reservations at 30 % faults: < 10 failed, ≥ 115 reached Inventory, waypoint retries > 0 | 05: те же три границы; сбои снимаются и при падении |
+
+### 26-knative
+
+| `e2e.sh` (`ok …`) | Сценарий (`26-knative/e2e/features`) |
+|---|---|
+| catalog-jvm / catalog-native from zero: cold s, then warm: warm s (warm < cold) | 01 Outline × 2: ноль подов ≤ 300 с, первый ответ 200, второй 200 и быстрее; времена печатаются |
+| 50 concurrent connections: up to N pods (N > 1) | 02: fortio изнутри кластера, пик подов за 40 с > 1 |
+| back to zero N s after the burst | 02: ноль подов ≤ 300 с |
+| v2 got N of 100 requests (10–30) | 03: от 10 до 30 из 100 ответов с `"revision":"v2"`; сервис удаляется и при падении |
+| candidate-catalog-rev… answers with v2 only | 03: тег-маршрут отвечает v2 |
+| event e2e-…: forge-inspector woke from zero and logged it (Broker 202, pod created after the send) | 04: 202 от Broker, лог `inspected id=…` ≤ 180 с, под создан после отправки; при падении сообщение несёт хвост `mt-broker-filter` |

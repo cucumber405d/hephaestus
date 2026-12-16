@@ -17,6 +17,7 @@ on:
       - "mvnw.cmd"
       - ".gitattributes"
       - ".github/actions/kind-cluster/**"
+      - "28-bdd-e2e/**"
       - ".github/workflows/26-knative.yml"
   pull_request:
     paths:
@@ -29,6 +30,7 @@ on:
       - "mvnw.cmd"
       - ".gitattributes"
       - ".github/actions/kind-cluster/**"
+      - "28-bdd-e2e/**"
       - ".github/workflows/26-knative.yml"
   workflow_dispatch:
 
@@ -87,7 +89,7 @@ jobs:
   e2e-kind:
     needs: [verify, checks]
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 80
     steps:
       - uses: actions/checkout@v5
 
@@ -140,6 +142,23 @@ jobs:
 
       - name: Life cycle on kind
         run: 26-knative/scripts/e2e.sh
+
+      # the dependencies of 28 (saved by the 28 workflow; restore only)
+      - uses: ./.github/actions/maven-cache
+        with:
+          subproject: 28-bdd-e2e
+
+      # 28: the same checks as Gherkin scenarios
+      - name: Life cycle on kind (Gherkin, 28-bdd-e2e)
+        run: 28-bdd-e2e/scripts/run.sh 26-knative -Dnamespace=hephaestus-26
+
+      - name: Gherkin report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bdd-report-26
+          path: 28-bdd-e2e/target/cucumber/
+          if-no-files-found: ignore
 
       - name: Diagnostics
         if: failure()
