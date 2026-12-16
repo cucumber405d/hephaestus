@@ -1,0 +1,9 @@
+# The Hephaestus catalog (27): the entry point the portal reads; Task 2 adds systems, components and APIs.
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
+  name: hephaestus
+  description: Everyone who builds Hephaestus
+spec:
+  type: team
+  children: []

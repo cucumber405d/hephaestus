@@ -1,0 +1,27 @@
+# 27 on a laptop and in CI: the minimal profile plus Crossplane and the platform APIs (25), the Backstage portal and the
+# Apps ordered through its template.
+components:
+  argocd: true
+  gateway: true
+  cnpg: true
+  observability: true
+  catalog: true
+  strimzi: false
+  kafka: false
+  keycloak: false
+  redis: false
+  # Subproject services (their images must be in GHCR: enabled after the first publish on main)
+  serviceCommunication: true
+  # 07: needs keycloak (full profile only); off until its images are published
+  security: false
+  # 25: Crossplane and the platform APIs (the template orders App)
+  crossplane: true
+  platformApis: true
+  # 27: the portal (image loaded into kind) and the ordered Apps
+  backstage: true
+  backstageTeam: true
+backstage:
+  registry: docker.io
+  repository: hephaestus/backstage
+  tag: local
+  pullPolicy: Never

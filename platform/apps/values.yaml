@@ -25,6 +25,8 @@ versions:
   # renovate: datasource=helm registryUrl=https://knative.github.io/operator depName=knative-operator
   # (the GitHub release can be ahead of the chart index: v1.24.2 released, chart v1.24.0)
   knativeOperator: v1.24.0
+  # renovate: datasource=helm registryUrl=https://backstage.github.io/charts depName=backstage
+  backstageChart: 2.13.0
   # renovate: datasource=helm registryUrl=https://kubernetes-sigs.github.io/metrics-server depName=metrics-server
   metricsServer: 3.13.0
   # 17: Temporal's Helm chart 1.8.0 = server 1.32.2 (no database sub-charts)
@@ -109,6 +111,10 @@ components:
   knativeOperator: false
   knative: false
   knativeApps: false
+  # 27: the Backstage portal and the Apps ordered through its template (needs crossplane, platformApis);
+  # on in profiles full and backstage
+  backstage: false
+  backstageTeam: false
 
 # 23: which kustomization Argo CD deploys; profile "flags" uses the local overlay (images loaded into kind)
 featureFlagsPath: 23-feature-flags/k8s
@@ -118,3 +124,10 @@ chaosEngineeringPath: 24-chaos-engineering/k8s
 
 # 26: which kustomization Argo CD deploys; profile "knative" uses the local overlay (the function image loaded into kind)
 knativeAppsPath: 26-knative/k8s
+
+# 27: the portal image — GHCR (published by CI on main); profile "backstage" uses the image loaded into kind
+backstage:
+  registry: ghcr.io
+  repository: cucumber405d/hephaestus/backstage
+  tag: latest
+  pullPolicy: IfNotPresent

@@ -1,0 +1,22 @@
+# The portal's PostgreSQL (27); CNPG makes Secret bs-db-app and Service bs-db-rw
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: bs-db
+spec:
+  instances: 1
+  storage:
+    size: 1Gi
+  bootstrap:
+    initdb:
+      database: backstage
+      owner: backstage
+      # Backstage creates one database per plugin: its user needs CREATEDB
+      postInitSQL:
+        - ALTER ROLE backstage CREATEDB
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 512Mi
