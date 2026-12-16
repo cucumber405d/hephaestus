@@ -431,6 +431,20 @@ Forge: в режиме `debezium` через таблицу `ordering.outbox` и
 - Почему Knative превращает тег образа в digest, и что делать с образом, загруженным в kind (`dev.local`)?
 - Knative против KEDA против серверлесс облака (Cloud Run построен на Knative API, AWS Lambda): что переносимо?
 
+### Backstage
+- Что такое внутренний портал разработчика (IDP), и чем портал отличается от платформы? Почему Backstage — каркас, а не продукт?
+- Сущности каталога: `Component`, `API`, `System`, `Domain`, `Resource`, `Group`, `User`, `Location`, `Template`; как они связаны и кто владелец?
+- Откуда каталог берёт сущности: файлы, URL-локации с маской, GitHub discovery, `catalog-info.yaml` в репо; как часто перечитывает и почему сразу после старта пусто?
+- Как не дать каталогу врать (проверка «каждый подпроект ↔ Component» в CI)?
+- Software Templates: параметры с JSON Schema, шаги (`fetch:template`, `publish:github:pull-request`), вывод; dry-run в CI. Почему golden path — это «всё, что положено» (App, запись каталога, impact-файл), а не один ресурс?
+- PR из портала против `kubectl apply` из портала: почему GitOps; кто автор PR (токен портала, GitHub App, токен пользователя)?
+- TechDocs: Docs as Code, mkdocs, builder local против external (CI собирает, портал читает из хранилища); почему `dir:` считается от `source-location` и не может выйти выше файла сущности?
+- Плагин Kubernetes: как карточка находит поды (`kubernetes-id`, `kubernetes-label-selector`), какие права нужны (read-only ClusterRole)?
+- Своё приложение Backstage: `create-app`, новая фронтенд-система, backend-модули; почему Node-сборку держать в контейнере?
+- Конфиг Backstage: слои `app-config*.yaml` и `APP_CONFIG_*`, как сливаются объекты и массивы?
+- Безопасный контекст браузера: почему портал на `http` ломается (`upgrade-insecure-requests`, `crypto.randomUUID`), и почему правильный ответ — HTTPS?
+- Backstage против Red Hat Developer Hub, Port, Cortex, OpsLevel, Roadie: что выбирают и почему?
+
 ### Kubernetes и платформа
 - Что такое operator и CRD (Custom Resource Definition) на примере Strimzi и CloudNativePG?
 - Чем API Strimzi v1 отличается от v1beta2 для `KafkaConnect`?

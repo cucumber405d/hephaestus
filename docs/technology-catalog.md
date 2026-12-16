@@ -204,7 +204,7 @@
 | **ADR** (Architecture Decision Records, MADR) | ★ | Фиксация решений |
 | **C4 model** + Structurizr DSL / PlantUML / Mermaid | ★ | Диаграммы как код |
 | OpenAPI / AsyncAPI → сгенерированная документация | ◆ | |
-| Backstage (developer portal, catalog-info.yaml) | ○ | Platform engineering |
+| **Backstage**: каталог, Software Templates (golden path), TechDocs, плагин Kubernetes | ◆ | Портал Hephaestus: заказ App через PR (27) |
 
 ## 15. Облако и платформа (опционально)
 
