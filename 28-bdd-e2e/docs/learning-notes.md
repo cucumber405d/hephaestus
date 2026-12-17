@@ -297,3 +297,32 @@ BDD логинит пользователя в каждом сценарии з�
 
 YAML шаблона и фикстур читает `snakeyaml-engine`, который уже приходит с fabric8: `jackson-dataformat-yaml` тянет
 вторую мажорную версию (3.x против 2.10), и enforcer `DependencyConvergence` её не пропускает.
+
+### 20-progressive-delivery и 21-supply-chain-secrets: частичный перевод
+
+Dmitry решил переводить частично: в Gherkin — поведение системы, в bash — устройство стенда. Bash-e2e остаётся
+полным, в CI оба пути идут подряд. Механика (probe-поды, сбои, k6, Prometheus, alert-sink, OpenBao, Kyverno) не
+дублируется в Java: шаги вызывают функции `scripts/lib.sh` подпроекта через `SubprojectLib` — функция и аргументы
+передаются позиционными параметрами `bash -c`, без кавычек. Проверки 21, нужные обоим путям, вынесены из `e2e.sh` в
+`lib.sh` (`client_credentials_code`, `order_as_alice`, `https_check`, `audit_report_fails`, `bao_restart`, …).
+
+| 20: `e2e.sh` (`ok …`) | Сценарий |
+|---|---|
+| stock, availability, order; Rollouts Healthy; route 100 % stable | 01: «The service answers …» |
+| v2 stable; canary 10/30/60; analysis Successful | 01: «A good Inventory release …» |
+| v3 aborted; route stable; v2 answers | 01: «A bad Inventory release …» |
+| preview Job passed, active Service switched | 01: «An Ordering release …» |
+| page alert fired and resolved | 02: «The page alert fires and resolves» |
+| waypoint metrics in Prometheus; inner loop | только bash (инфраструктура, замер цикла разработки) |
+
+| 21: `e2e.sh` (`ok …`) | Сценарий |
+|---|---|
+| client credentials 200; alice ordered 201; HTTPS 200 | 01 |
+| signed admitted; unsigned, foreign key, CRITICAL, foreign registry denied; tag pinned / moved | 02 |
+| Audit in supply-audit + policy report | 02: «Outside 21 …» |
+| OpenBao restarted, unsealed, same values | 03 |
+| init, digests, ExternalSecrets Ready, init container, kubectl debug, re-sync IfNotExists/CreatedOnce, gate-declarative a–f | только bash (устройство стенда) |
+
+`bao_restart` в `e2e.sh` вызывается не в `$( )`: функция меняет port-forward, и вызывающая оболочка должна знать новый.
+Релизы 20, оставленные сценариями, возвращаются к манифестам один раз — в `@AfterAll`.
+
