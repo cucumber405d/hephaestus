@@ -249,3 +249,51 @@ BDD логинит пользователя в каждом сценарии з�
 
 Часы БД читаются как epoch (`extract(epoch …)`), а не `to_char` с кавычками: кавычки в командной строке Windows
 теряются (урок партии 1).
+
+### 17-workflow-orchestration
+
+| `e2e.sh` (`ok …`) | Сценарий (`17-workflow-orchestration/e2e/features`) |
+|---|---|
+| CONFIRMED; RESERVED, SCHEDULED; waits at step receipt | 01: счастливый путь, live-вид CONFIRMED на шаге receipt |
+| REJECTED: credit limit / out of stock TONGS-01 / no courier | 01: три отказа с компенсациями |
+| one order for one key | 01: дважды с одним Idempotency-Key |
+| timeout at step delivery; cancel, release, refund | 02: Delivery остановлен → PENDING, после старта — REJECTED (`02-…` с остановкой сервиса) |
+| CANCELLED while the payment was in flight | 02: отмена при Payment, отвечающем через 6000 мс |
+| RECEIVED; reminders 10/15 s, CLOSED at 20 s; digest | 03: получение, напоминания, автозакрытие, дайджест по расписанию |
+
+Короткие интервалы напоминаний задаёт `scripts/stack-up.sh` (`ORDERS_RECEIPT_*`, `ORDERS_DIGEST_OLDER_THAN`).
+
+### 18-fast-startup
+
+| `e2e.sh` | Сценарий (`18-fast-startup/e2e/features/01-catalog-api.feature`) |
+|---|---|
+| E2E OK для jvm, aot, aot-spring, native | тот же feature-файл на каждый вариант: CI-цикл `stack-up.sh <variant>` + `run.sh` |
+| поток API: категория, Idempotency-Key, ETag/304, merge patch, поиск | 01: «The catalog API» |
+| ошибки — problem+json; `/catalog-api.yaml` | 01: неизвестный товар 404, спецификация 200 |
+
+### 25-crossplane
+
+На kind, `kubectl` из шагов (`PlatformApiSteps`); манифесты — через stdin, без JSON в командной строке.
+
+| `e2e.sh` (`ok …`) | Сценарий (`25-crossplane/e2e/features/01-platform-apis.feature`) |
+|---|---|
+| XRDs Database and App established; App catalog Ready; ingress 200 | «The team's App from Git …» |
+| second App Ready; replicas 2; drift; delete → всё убрано | «An App made here …» (App удаляется и в `@After`) |
+| huge / medium + 16 rejected | «Invalid input never reaches a composition» (`--dry-run=server`) |
+
+Масштабирование — повторный `apply` с новым `replicas`, а не `patch` с JSON (урок 07 про кавычки).
+
+### 27-backstage
+
+Порт `scripts/e2e.py` в `PortalSteps`: Gateway с заголовком Host, гостевой токен.
+
+| `e2e.py` (`ok …`) | Сценарий (`27-backstage/e2e/features/01-portal.feature`) |
+|---|---|
+| healthcheck | Background |
+| все Components подпроектов | «The catalog knows every subproject» |
+| TechDocs 26-knative | «TechDocs are built …» |
+| dry-run: App = фикстура, Component, impact-файл; Bad_Name отклонён | два сценария шаблона `new-app` |
+| Kubernetes plugin видит поды 02 | «The Kubernetes tab …» |
+
+YAML шаблона и фикстур читает `snakeyaml-engine`, который уже приходит с fabric8: `jackson-dataformat-yaml` тянет
+вторую мажорную версию (3.x против 2.10), и enforcer `DependencyConvergence` её не пропускает.

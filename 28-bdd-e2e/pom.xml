@@ -79,12 +79,14 @@
             <artifactId>cucumber-picocontainer</artifactId>
             <scope>test</scope>
         </dependency>
-        <!-- the json report plugin of Cucumber needs a JSON library; Jackson 3 comes with Spring Boot 4 -->
+        <!-- the json report plugin of Cucumber needs a JSON library; Jackson 3 comes with Spring Boot 4. The portal
+             steps (27) read YAML with snakeyaml-engine, which comes with fabric8 (jackson-dataformat-yaml would bring a
+             second, non-converging major of it). -->
         <dependency>
             <groupId>tools.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>
-            <scope>test</scope>
         </dependency>
+
         <dependency>
             <groupId>org.junit.platform</groupId>
             <artifactId>junit-platform-suite</artifactId>

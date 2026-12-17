@@ -18,8 +18,8 @@ bash и `curl`. Шаги — общий модуль на Java: HTTP (REST Assur
 
 Переведены: **06** (REST через gateway), **07** (Keycloak, PKCE, роли), **08** (resilience, Toxiproxy), **09** (Kafka:
 ретраи, DLT, consumer и share group), **10** (сага, outbox), **11** (трассы, метрики, логи), **13** (Strangler Fig), **14** (gRPC, Avro), **15**
-(Debezium), **16** (журнал событий), **19** (Istio ambient),
-**26** (Knative). Bash-путь
+(Debezium), **16** (журнал событий), **17** (оркестрация workflow), **18** (каталог в четырёх вариантах запуска),
+**19** (Istio ambient), **25** (Crossplane), **26** (Knative), **27** (Backstage). Bash-путь
 остаётся; в CI оба пути идут один за другим на одном окружении и оба должны быть зелёными.
 
 - Запуск: [docs/start.md](docs/start.md)

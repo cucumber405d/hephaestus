@@ -90,17 +90,7 @@ wait_ready() {
     done
 }
 
-if [ "${SKIP_BUILD:-false}" != "true" ]; then
-    echo "==> build (images)"
-    ../mvnw -B -ntp -f pom.xml package jib:dockerBuild -DskipTests -Dspotless.check.skip=true > "$RUN/build.log" 2>&1 \
-        || { tail -40 "$RUN/build.log"; fail "build"; }
-fi
-
-echo "==> stack"
-compose down -v > /dev/null 2>&1 || true
-compose up -d > "$RUN/up.log" 2>&1 || { cat "$RUN/up.log"; fail "compose up"; }
-wait_ready "$ORDERING" "$PAYMENT" "$INVENTORY" "$DELIVERY"
-ok "stack ready (Temporal UI http://localhost:18233)"
+scripts/stack-up.sh
 
 echo "==> 1 happy path"
 happy=$(place alice ANVIL-01 1)
