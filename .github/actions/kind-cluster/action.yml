@@ -1,7 +1,8 @@
 # The kind cluster for every e2e workflow. kind publishes the gateway on the host ports 80 and 443; on some GitHub
 # runners something already holds 443 for a while ("failed to bind host port 0.0.0.0:443/tcp: address already in
 # use"), and helm/kind-action fails the job at once. Here: kind and kubectl from helm/kind-action (install only), the
-# listeners on 80/443 printed before each attempt, and up to three attempts 30 s apart. Docker Hub images (the node
+# listeners on 80/443 printed before each attempt, and up to three attempts 30 s apart. A listener that stays for
+# the whole job (the runner's outbound-proxy on 127.0.0.2:443) is avoided by binding 127.0.0.1 in cluster.yaml. Docker Hub images (the node
 # image on the host, the cluster's images in the nodes) come through mirror.gcr.io (see docker-hub-mirror).
 name: kind cluster
 description: Create a kind cluster, showing who holds the host ports 80/443 and retrying while 443 is taken
