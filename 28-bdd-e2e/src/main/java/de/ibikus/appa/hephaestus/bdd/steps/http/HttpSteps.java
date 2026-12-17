@@ -8,6 +8,8 @@ import io.cucumber.java.BeforeAll;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 import io.restassured.RestAssured;
+import io.restassured.config.HttpClientConfig;
+import io.restassured.config.RestAssuredConfig;
 import io.restassured.http.ContentType;
 import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
@@ -23,10 +25,22 @@ public class HttpSteps {
         this.context = context;
     }
 
-    /** Loads REST Assured once, so the first timed call does not pay for class loading. */
+    /**
+     * Loads REST Assured once, so the first timed call does not pay for class loading, and sets the timeouts of every
+     * call made through {@code RestAssured.given()} (steps with longer calls set their own).
+     */
     @BeforeAll
     public static void warmUp() {
+        RestAssured.config = defaultConfig();
         RestAssured.given().baseUri("http://localhost").relaxedHTTPSValidation();
+    }
+
+    /** 10 s to connect, 120 s for an answer: a server that accepts and never answers fails the step, naming the call. */
+    static RestAssuredConfig defaultConfig() {
+        return RestAssuredConfig.config()
+                .httpClient(HttpClientConfig.httpClientConfig()
+                        .setParam("http.connection.timeout", 10_000)
+                        .setParam("http.socket.timeout", 120_000));
     }
 
     @When("I call GET {string}")

@@ -469,6 +469,9 @@ Forge: в режиме `debezium` через таблицу `ordering.outbox` и
 ### GitHub Actions и CI/CD
 - Что такое draft pull request, чем он отличается от обычного, и почему у нас каждый PR сначала draft (CI идёт, merge закрыт до «Ready for review»)?
 - Нужен ли после зелёного draft отдельный «нормальный» PR? (Нет: тот же PR переводится в ready — `gh pr ready` / «Ready for review»; история, CI и обсуждение остаются.)
+- PR смержен раньше, чем прошёл CI: что делают? (Смотрят прогон на `main` после merge; красный — fix-forward новым PR, а если `main` сломан надолго — `git revert` merge-коммита тоже через PR. Защита на будущее — branch protection с обязательной проверкой и `gh pr merge --auto`.)
+- Где смотреть прогресс CI на `main`, и почему прогон стоит в «Waiting … for #60 to complete» (concurrency-группа: один прогон workflow на ветку за раз)?
+- Почему фильтр `paths` в `pull_request` смотрит на все файлы PR, а не на последний коммит, и почему с ним нельзя просто сделать проверку обязательной?
 - Что такое reusable workflow (`workflow_call`) и как передаются inputs и permissions?
 - Почему публикация образов запускается только на main, и как проверить её до merge?
 - Как Jib собирает образ без Dockerfile, и почему ему нужны зависимости в `~/.m2`?
