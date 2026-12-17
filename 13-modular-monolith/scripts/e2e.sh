@@ -36,22 +36,7 @@ cleanup() {
 trap cleanup EXIT
 mkdir -p "$RUN"
 
-if [ "${SKIP_BUILD:-false}" != "true" ]; then
-    echo "==> build (images, traffic jar)"
-    ../mvnw -B -ntp -f pom.xml package jib:dockerBuild -DskipTests -Dspotless.check.skip=true > "$RUN/build.log" 2>&1 \
-        || { tail -40 "$RUN/build.log"; fail "build"; }
-fi
-
-echo "==> stack"
-# A fresh stack: KEEP_STACK=true keeps the last run's databases, and there the local forge is already decommissioned —
-# a second run could not start "before" (global review, item 14; as 16 and 17 do)
-compose down -v > /dev/null 2>&1 || true
-compose up -d --wait > "$RUN/compose.log" 2>&1 || { cat "$RUN/compose.log"; fail "compose up"; }
-for url in "$MONOLITH/actuator/health/readiness" "$SERVICE/actuator/health/readiness"; do
-    for _ in $(seq 1 60); do [ "$(code "$url")" = "200" ] && break; sleep 2; done
-    [ "$(code "$url")" = "200" ] || fail "$url not ready"
-done
-ok "monolith, forge-service, supplier, Kafka, two databases up"
+scripts/stack-up.sh
 
 echo "==> before: work orders in the monolith"
 scripts/cutover.sh before > /dev/null

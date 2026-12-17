@@ -56,25 +56,7 @@ wait_status() {
     fail "order $1 is $(order "$1" | json status), not $2 (reason: $(order "$1" | json reason))"
 }
 
-if [ "${SKIP_BUILD:-false}" != "true" ]; then
-    echo "==> build (images)"
-    ../mvnw -B -ntp -f pom.xml package jib:dockerBuild -DskipTests -Dspotless.check.skip=true > "$RUN/build.log" 2>&1 \
-        || { tail -40 "$RUN/build.log"; fail "build"; }
-fi
-
-echo "==> stack"
-compose up -d --wait > "$RUN/compose.log" 2>&1 || { cat "$RUN/compose.log"; fail "compose up"; }
-for url in "$ORDERING/actuator/health/readiness" "$FORGE/actuator/health/readiness"; do
-    for _ in $(seq 1 60); do [ "$(code "$url")" = "200" ] && break; sleep 2; done
-    [ "$(code "$url")" = "200" ] || fail "$url not ready"
-done
-ok "ordering, forge-service, supplier, Kafka, Apicurio, Kafka Connect, two databases up (mode $OUTBOX_MODE)"
-
-echo "==> connector"
-# From the host, after Ordering is ready (its Flyway migration creates the outbox and the publication)
-scripts/register-connector.sh "$CONNECT" connect/ordering-outbox.json "$ORDERING/actuator/health/readiness" \
-    > "$RUN/connector.log" 2>&1 || { cat "$RUN/connector.log"; fail "connector"; }
-ok "Debezium connector ordering-outbox RUNNING (registered in both modes)"
+scripts/stack-up.sh
 # The Debezium image rewrites CONNECT_OFFSET_FLUSH_INTERVAL_MS from OFFSET_FLUSH_INTERVAL_MS: check what Connect got
 flush=$(compose exec -T connect sh -c 'grep "^offset.flush.interval.ms=" "$KAFKA_HOME/config/connect-distributed.properties"' \
     | cut -d= -f2 | tr -d '\r')

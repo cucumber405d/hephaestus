@@ -13,6 +13,7 @@ on:
       - "mvnw"
       - "mvnw.cmd"
       - ".gitattributes"
+      - "28-bdd-e2e/**"
       - ".github/workflows/14-contracts-grpc.yml"
   pull_request:
     paths:
@@ -23,6 +24,7 @@ on:
       - "mvnw"
       - "mvnw.cmd"
       - ".gitattributes"
+      - "28-bdd-e2e/**"
       - ".github/workflows/14-contracts-grpc.yml"
   workflow_dispatch:
 
@@ -114,7 +116,7 @@ jobs:
   e2e:
     needs: verify
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v5
 
@@ -129,6 +131,29 @@ jobs:
 
       - name: Quote over gRPC, Avro through Apicurio, rejections — end to end
         run: 14-contracts-grpc/scripts/e2e.sh
+
+      # the dependencies of 28 (saved by the 28 workflow; restore only)
+      - uses: ./.github/actions/maven-cache
+        with:
+          subproject: 28-bdd-e2e
+
+      # 28: the same checks as Gherkin scenarios, on a fresh stack from the images e2e.sh built
+      - name: End-to-end test (Gherkin, 28-bdd-e2e)
+        run: |
+          SKIP_BUILD=true 14-contracts-grpc/scripts/stack-up.sh
+          28-bdd-e2e/scripts/run.sh 14-contracts-grpc -DbaseUrl=http://localhost:18080
+
+      - name: Gherkin report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bdd-report-14
+          path: 28-bdd-e2e/target/cucumber/
+          if-no-files-found: ignore
+
+      - name: Stop the stack
+        if: always()
+        run: docker compose -f 14-contracts-grpc/compose.yaml -p hephaestus-14 down -v || true
 
       - name: Run files
         if: always()

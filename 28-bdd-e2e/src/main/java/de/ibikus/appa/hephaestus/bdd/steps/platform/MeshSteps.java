@@ -319,7 +319,7 @@ public class MeshSteps {
                 .resolve("19-service-mesh/scripts/route.sh")
                 .toString()
                 .replace('\\', '/');
-        Commands.Result result = commands.run(List.of("bash", script, v1, v2, mode), Duration.ofSeconds(60));
+        Commands.Result result = commands.run(List.of(Commands.bash(), script, v1, v2, mode), Duration.ofSeconds(60));
         if (result.exit() != 0) {
             throw new IllegalStateException("route.sh " + v1 + " " + v2 + " " + mode + " failed: " + result.out());
         }
