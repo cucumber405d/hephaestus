@@ -268,3 +268,88 @@ cosign() {
         --env-file "${COSIGN_ENV_FILE:-$PRIV/cosign.env}" -v "$(hostpath "$(dirname "${BASH_SOURCE[0]}")/..")":/w -w /w \
         "$COSIGN_IMAGE" "$@"
 }
+
+# --- checks shared by scripts/e2e.sh and the Gherkin scenarios of 28 ------------------------------------------
+# client_credentials_code: HTTP status of a client-credentials token for ordering at Keycloak, with the client
+# secret from OpenBao (Secret oauth2-clients, never printed: it goes into the pod as an env variable)
+client_credentials_code() {
+    pod_output token-check '{
+  "spec": {"containers": [{"name": "token-check", "image": "'"$CURL_IMAGE"'",
+    "env": [{"name": "SECRET", "valueFrom": {"secretKeyRef": {"name": "oauth2-clients", "key": "ordering-client-secret"}}}],
+    "command": ["sh", "-c", "curl -s -o /dev/null -w %{http_code} -d grant_type=client_credentials -d client_id=ordering --data-urlencode client_secret=$SECRET http://keycloak-service.keycloak:8080/realms/hephaestus-21/protocol/openid-connect/token"]}]}}' | tail -c 3
+}
+
+# order_as_alice: alice logs in through the BFF and orders one ANVIL-01; prints the status (answer in
+# target/e2e/order.json)
+order_as_alice() {
+    local jar="$PRIV/alice.jar" xsrf
+    mkdir -p target/e2e
+    login_alice "$jar"
+    xsrf=$(awk '$6 == "XSRF-TOKEN" { print $7 }' "$jar")
+    web -s -b "$jar" -c "$jar" -o target/e2e/order.json -w '%{http_code}' -H 'Content-Type: application/json' \
+        -H "X-XSRF-TOKEN: $xsrf" -d '{"lines":[{"sku":"ANVIL-01","quantity":1}]}' "$BASE/api/orders"
+}
+
+# https_check: readiness over HTTPS, the chain verified with the CA of cert-manager; prints "host <code>" when the
+# host port 443 answers, otherwise "pod <code>" (from a pod, through the gateway's Service)
+https_check() {
+    local code svc
+    if code=$(web -s -o /dev/null -w '%{http_code}' --cacert target/hephaestus-21-ca.crt "https://$HOST/actuator/health/readiness" 2>/dev/null) \
+            && [ "$code" = 200 ]; then
+        echo "host $code"; return 0
+    fi
+    svc=$(MSYS_NO_PATHCONV=1 kubectl -n envoy-gateway-system get svc \
+        -l gateway.envoyproxy.io/owning-gateway-name=supply-21,gateway.envoyproxy.io/owning-gateway-namespace=hephaestus-21 \
+        -o jsonpath='{.items[0].spec.clusterIP}')
+    code=$(pod_output tls-check '{
+      "spec": {"volumes": [{"name": "ca", "configMap": {"name": "hephaestus-21-ca"}}],
+        "containers": [{"name": "tls-check", "image": "'"$CURL_IMAGE"'", "volumeMounts": [{"name": "ca", "mountPath": "/ca"}],
+        "command": ["curl", "-s", "-o", "/dev/null", "-w", "%{http_code}", "--cacert", "/ca/ca.crt",
+          "--resolve", "'"$HOST"':443:'"$svc"'", "https://'"$HOST"'/actuator/health/readiness"]}]}}' | tail -c 3)
+    echo "pod $code"
+}
+
+# good_image: our signed, attested Inventory image (by digest)
+good_image() { sed -n 's/^inventory=//p' target/supply/images.txt | tr -d '\r'; }
+
+# audit_report_fails: 0 when a policy report in supply-audit records audit-supply-images as fail
+audit_report_fails() {
+    MSYS_NO_PATHCONV=1 kubectl -n supply-audit get policyreports -o json 2>/dev/null | python3 -c 'import json, sys
+items = json.load(sys.stdin)["items"]
+sys.exit(0 if any(r.get("policy") == "audit-supply-images" and r.get("result") == "fail" for i in items for r in i.get("results", [])) else 1)'
+}
+
+# secret_hash, seal_hash: short hashes of Secret oauth2-clients and of the seal key - compared, never printed
+secret_hash() { k get secret oauth2-clients -o jsonpath='{.data}' | sha256sum | cut -c1-16; }
+seal_hash() { MSYS_NO_PATHCONV=1 kubectl -n "$BAO_NS" get secret openbao-seal -o jsonpath='{.data.key}' | sha256sum | cut -c1-16; }
+
+# bao_restart: deletes the OpenBao pod, waits for the new one and for it to unseal itself (static seal); prints the
+# seconds from Ready to unsealed. Call it in the current shell, not in $( ): it replaces the port-forward
+bao_restart() {
+    local uid0 uid t0
+    uid0=$(MSYS_NO_PATHCONV=1 kubectl -n "$BAO_NS" get pod "$BAO_POD" -o jsonpath='{.metadata.uid}')
+    bao_forward_stop
+    MSYS_NO_PATHCONV=1 kubectl -n "$BAO_NS" delete pod "$BAO_POD" >/dev/null
+    # the new pod, not the old one while it terminates
+    for _ in $(seq 1 60); do
+        uid=$(MSYS_NO_PATHCONV=1 kubectl -n "$BAO_NS" get pod "$BAO_POD" -o jsonpath='{.metadata.uid}' 2>/dev/null || true)
+        [ -n "$uid" ] && [ "$uid" != "$uid0" ] && break
+        sleep 2
+    done
+    [ -n "$uid" ] && [ "$uid" != "$uid0" ] || fail "no new OpenBao pod after the delete"
+    MSYS_NO_PATHCONV=1 kubectl -n "$BAO_NS" wait --for=condition=Ready "pod/$BAO_POD" --timeout=300s >/dev/null
+    t0=$(now)
+    bao_forward
+    until [ "$(bao_api GET sys/seal-status none | json 'd["sealed"]')" = False ]; do
+        [ "$(( $(now) - t0 ))" -lt 180 ] || fail "OpenBao still sealed 180 s after its restart (static seal)"
+        sleep 2
+    done
+    echo $(( $(now) - t0 ))
+}
+
+# externalsecret_resync: forces a sync of ExternalSecret oauth2-clients and waits for Ready
+externalsecret_resync() {
+    k annotate externalsecret oauth2-clients force-sync="$(date +%s%N)" --overwrite >/dev/null
+    k wait --for=condition=Ready externalsecret/oauth2-clients --timeout=120s >/dev/null || fail "ExternalSecret oauth2-clients not Ready"
+}
+

@@ -50,41 +50,25 @@ MSYS_NO_PATHCONV=1 kubectl -n keycloak wait --for=condition=Ready externalsecret
 ok "Secrets oauth2-clients and realm-21-secrets made by External Secrets from OpenBao"
 
 echo "==> 2. Ordering's client secret from OpenBao works at Keycloak"
-code=$(pod_output token-check '{
-  "spec": {"containers": [{"name": "token-check", "image": "'"$CURL_IMAGE"'",
-    "env": [{"name": "SECRET", "valueFrom": {"secretKeyRef": {"name": "oauth2-clients", "key": "ordering-client-secret"}}}],
-    "command": ["sh", "-c", "curl -s -o /dev/null -w %{http_code} -d grant_type=client_credentials -d client_id=ordering --data-urlencode client_secret=$SECRET http://keycloak-service.keycloak:8080/realms/hephaestus-21/protocol/openid-connect/token"]}]}}' | tail -c 3)
+code=$(client_credentials_code)
 [ "$code" = 200 ] || fail "client credentials for ordering: $code"
 ok "client credentials for ordering with the secret from OpenBao: 200"
 
 echo "==> 3. alice through the BFF"
-jar="$PRIV/alice.jar"
-login_alice "$jar"
-xsrf=$(awk '$6 == "XSRF-TOKEN" { print $7 }' "$jar")
-status=$(web -s -b "$jar" -c "$jar" -o target/e2e/order.json -w '%{http_code}' -H 'Content-Type: application/json' \
-    -H "X-XSRF-TOKEN: $xsrf" -d '{"lines":[{"sku":"ANVIL-01","quantity":1}]}' "$BASE/api/orders")
+status=$(order_as_alice)
 [ "$status" = 201 ] || fail "order as alice: $status $(cat target/e2e/order.json)"
 ok "alice logged in (password from OpenBao), ordered: 201 (Ordering reserved at Inventory with its client credentials)"
 
 echo "==> 4. HTTPS with the CA of cert-manager"
-if code=$(web -s -o /dev/null -w '%{http_code}' --cacert target/hephaestus-21-ca.crt "https://$HOST/actuator/health/readiness" 2>/dev/null) \
-        && [ "$code" = 200 ]; then
-    ok "https://$HOST from the host: 200, chain verified with target/hephaestus-21-ca.crt"
-else
-    svc=$(MSYS_NO_PATHCONV=1 kubectl -n envoy-gateway-system get svc \
-        -l gateway.envoyproxy.io/owning-gateway-name=supply-21,gateway.envoyproxy.io/owning-gateway-namespace=hephaestus-21 \
-        -o jsonpath='{.items[0].spec.clusterIP}')
-    code=$(pod_output tls-check '{
-      "spec": {"volumes": [{"name": "ca", "configMap": {"name": "hephaestus-21-ca"}}],
-        "containers": [{"name": "tls-check", "image": "'"$CURL_IMAGE"'", "volumeMounts": [{"name": "ca", "mountPath": "/ca"}],
-        "command": ["curl", "-s", "-o", "/dev/null", "-w", "%{http_code}", "--cacert", "/ca/ca.crt",
-          "--resolve", "'"$HOST"':443:'"$svc"'", "https://'"$HOST"'/actuator/health/readiness"]}]}}' | tail -c 3)
-    [ "$code" = 200 ] || fail "https from a pod: $code"
-    ok "https://$HOST from a pod (no host port 443 on this cluster): 200, chain verified"
-fi
+where=$(https_check)
+case "$where" in
+    "host 200") ok "https://$HOST from the host: 200, chain verified with target/hephaestus-21-ca.crt" ;;
+    "pod 200") ok "https://$HOST from a pod (no host port 443 on this cluster): 200, chain verified" ;;
+    *) fail "https: $where" ;;
+esac
 
 echo "==> 5. admission in hephaestus-21"
-good=$(sed -n 's/^inventory=//p' target/supply/images.txt | tr -d '\r')
+good=$(good_image)
 answer=$(admit "$good"); case "$answer" in pod/*) ;; *) fail "our signed image denied: $answer" ;; esac
 ok "our signed, attested image: admitted"
 denied() {   # denied <label> <answer of the API server> <policy> <text in the message>
@@ -127,43 +111,16 @@ MSYS_NO_PATHCONV=1 kubectl create namespace supply-audit --dry-run=client -o yam
 MSYS_NO_PATHCONV=1 kubectl -n supply-audit run unsigned --image="$unsigned" --restart=Never -o name >/dev/null \
     || fail "the unsigned image was denied outside 21 (Audit must not block)"
 ok "unsigned image admitted in supply-audit (Audit only)"
-for _ in $(seq 1 30); do
-    MSYS_NO_PATHCONV=1 kubectl -n supply-audit get policyreports -o json 2>/dev/null \
-        | python3 -c 'import json, sys
-items = json.load(sys.stdin)["items"]
-sys.exit(0 if any(r.get("policy") == "audit-supply-images" and r.get("result") == "fail" for i in items for r in i.get("results", [])) else 1)' \
-        && { ok "policy report in supply-audit: audit-supply-images fail"; break; }
-    sleep 4
-done
-MSYS_NO_PATHCONV=1 kubectl -n supply-audit get policyreports -o json | python3 -c 'import json, sys
-items = json.load(sys.stdin)["items"]
-sys.exit(0 if any(r.get("policy") == "audit-supply-images" and r.get("result") == "fail" for i in items for r in i.get("results", [])) else 1)' \
-    || fail "no policy report with audit-supply-images fail in supply-audit"
+for _ in $(seq 1 30); do audit_report_fails && break; sleep 4; done
+audit_report_fails || fail "no policy report with audit-supply-images fail in supply-audit"
+ok "policy report in supply-audit: audit-supply-images fail"
 
 echo "==> 7. OpenBao restarts unsealed"
-secret_hash() { k get secret oauth2-clients -o jsonpath='{.data}' | sha256sum | cut -c1-16; }
-seal_hash() { MSYS_NO_PATHCONV=1 kubectl -n "$BAO_NS" get secret openbao-seal -o jsonpath='{.data.key}' | sha256sum | cut -c1-16; }
 before=$(secret_hash); seal0=$(seal_hash)
-uid0=$(MSYS_NO_PATHCONV=1 kubectl -n "$BAO_NS" get pod "$BAO_POD" -o jsonpath='{.metadata.uid}')
-bao_forward_stop
-MSYS_NO_PATHCONV=1 kubectl -n "$BAO_NS" delete pod "$BAO_POD" >/dev/null
-# the new pod, not the old one while it terminates
-for _ in $(seq 1 60); do
-    uid=$(MSYS_NO_PATHCONV=1 kubectl -n "$BAO_NS" get pod "$BAO_POD" -o jsonpath='{.metadata.uid}' 2>/dev/null || true)
-    [ -n "$uid" ] && [ "$uid" != "$uid0" ] && break
-    sleep 2
-done
-[ -n "$uid" ] && [ "$uid" != "$uid0" ] || fail "no new OpenBao pod after the delete"
-MSYS_NO_PATHCONV=1 kubectl -n "$BAO_NS" wait --for=condition=Ready "pod/$BAO_POD" --timeout=300s >/dev/null
-t0=$(now)
-bao_forward
-until [ "$(bao_api GET sys/seal-status none | json 'd["sealed"]')" = False ]; do
-    [ "$(( $(now) - t0 ))" -lt 180 ] || fail "OpenBao still sealed 180 s after its restart (static seal)"
-    sleep 2
-done
-ok "OpenBao restarted and unsealed itself in $(( $(now) - t0 )) s"
-k annotate externalsecret oauth2-clients force-sync="$(date +%s)" --overwrite >/dev/null
-k wait --for=condition=Ready externalsecret/oauth2-clients --timeout=120s >/dev/null || fail "ExternalSecret not Ready after the restart"
+# not in $( ): bao_restart replaces the port-forward to OpenBao, and this shell must know the new one
+bao_restart > "$PRIV/bao-restart"; seconds=$(cat "$PRIV/bao-restart")
+ok "OpenBao restarted and unsealed itself in $seconds s"
+externalsecret_resync
 [ "$(secret_hash)" = "$before" ] || fail "Secret oauth2-clients changed across the OpenBao restart"
 ok "ExternalSecrets synced again, same values"
 
