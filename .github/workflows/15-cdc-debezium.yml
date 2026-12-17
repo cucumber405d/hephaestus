@@ -14,6 +14,7 @@ on:
       - "mvnw.cmd"
       - ".gitattributes"
       - ".github/workflows/publish-image.yml"
+      - "28-bdd-e2e/**"
       - ".github/workflows/15-cdc-debezium.yml"
   pull_request:
     paths:
@@ -25,6 +26,7 @@ on:
       - "mvnw.cmd"
       - ".gitattributes"
       - ".github/workflows/publish-image.yml"
+      - "28-bdd-e2e/**"
       - ".github/workflows/15-cdc-debezium.yml"
   workflow_dispatch:
 
@@ -127,7 +129,7 @@ jobs:
   e2e:
     needs: verify
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 50
     strategy:
       fail-fast: false
       matrix:
@@ -148,6 +150,31 @@ jobs:
         env:
           OUTBOX_MODE: ${{ matrix.mode }}
         run: 15-cdc-debezium/scripts/e2e.sh
+
+      # the dependencies of 28 (saved by the 28 workflow; restore only)
+      - uses: ./.github/actions/maven-cache
+        with:
+          subproject: 28-bdd-e2e
+
+      # 28: the same checks as Gherkin scenarios, on a fresh stack from the images e2e.sh built
+      - name: End-to-end test (Gherkin, 28-bdd-e2e)
+        env:
+          OUTBOX_MODE: ${{ matrix.mode }}
+        run: |
+          SKIP_BUILD=true 15-cdc-debezium/scripts/stack-up.sh
+          28-bdd-e2e/scripts/run.sh 15-cdc-debezium -DbaseUrl=http://localhost:18080
+
+      - name: Gherkin report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bdd-report-15-${{ matrix.mode }}
+          path: 28-bdd-e2e/target/cucumber/
+          if-no-files-found: ignore
+
+      - name: Stop the stack
+        if: always()
+        run: docker compose -f 15-cdc-debezium/compose.yaml -p hephaestus-15 down -v || true
 
       - name: Run files
         if: always()

@@ -14,6 +14,7 @@ on:
       - ".gitattributes"
       - ".github/workflows/build-subproject.yml"
       - ".github/workflows/publish-image.yml"
+      - "28-bdd-e2e/**"
       - ".github/workflows/13-modular-monolith.yml"
   pull_request:
     paths:
@@ -26,6 +27,7 @@ on:
       - ".gitattributes"
       - ".github/workflows/build-subproject.yml"
       - ".github/workflows/publish-image.yml"
+      - "28-bdd-e2e/**"
       - ".github/workflows/13-modular-monolith.yml"
   workflow_dispatch:
 
@@ -68,7 +70,7 @@ jobs:
   e2e:
     needs: verify
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v5
 
@@ -83,6 +85,29 @@ jobs:
 
       - name: Strangler Fig end to end (before -> cutover -> drain -> decommission, reconciliation)
         run: 13-modular-monolith/scripts/e2e.sh
+
+      # the dependencies of 28 (saved by the 28 workflow; restore only)
+      - uses: ./.github/actions/maven-cache
+        with:
+          subproject: 28-bdd-e2e
+
+      # 28: the same checks as Gherkin scenarios, on a fresh stack from the images e2e.sh built
+      - name: End-to-end test (Gherkin, 28-bdd-e2e)
+        run: |
+          SKIP_BUILD=true 13-modular-monolith/scripts/stack-up.sh
+          28-bdd-e2e/scripts/run.sh 13-modular-monolith -DbaseUrl=http://localhost:18080
+
+      - name: Gherkin report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bdd-report-13
+          path: 28-bdd-e2e/target/cucumber/
+          if-no-files-found: ignore
+
+      - name: Stop the stack
+        if: always()
+        run: docker compose -f 13-modular-monolith/compose.yaml -p hephaestus-13 down -v || true
 
       - name: Run files
         if: always()

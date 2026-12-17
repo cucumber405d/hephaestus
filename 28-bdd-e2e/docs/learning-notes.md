@@ -48,6 +48,13 @@
 - **Сценарии независимы, кроме экспериментов.** 09 берёт для дубликата своего клиента вместо общего alice; 07
   логинит в каждом сценарии; 08 зависит от порядка (кэш → сбой → восстановление) — это свойство эксперимента, и
   фича говорит об этом явно.
+- **Windows: какой `bash`.** Из Java просто `bash` — это bash из WSL (System32), он не знает путей `C:/…`;
+  `Commands.bash()` берёт Git Bash (`EXEPATH`, `PATH`, `BDD_BASH`). И `\u` в комментарии Java — тоже escape
+  Unicode: путь `<git>\usr\bin` в комментарии ломает компиляцию.
+- **Вывод процесса — не в pipe.** Чтение вывода после `waitFor` вешает процесс, как только вывод больше буфера
+  pipe (конфиг Kafka Connect); вывод идёт во временный файл.
+- **Порядок сценариев с остановкой сервиса.** Остановленный сервис запускается после сценария, но готов не сразу:
+  сценарий «без Forge» вынесен в `99-…feature` и идёт последним (как в bash).
 - **Spotless переписывает код**: правка «по образцу текста» после форматирования может молча не примениться —
   правки проверяются (assert), а не надеются на совпадение.
 
@@ -188,3 +195,57 @@ BDD логинит пользователя в каждом сценарии з�
 | Loki finds ordering's logs by trace id | 02: логи ordering в Loki по trace id оркестрации |
 | saga and outbox metrics in Prometheus | 03: три запроса PromQL с непустым результатом |
 | Grafana: dashboard Saga and alert rule Outbox backlog | 03: uid `hephaestus-saga`, правило «Outbox backlog» |
+
+### 13-modular-monolith
+
+| `e2e.sh` (`ok …`) | Сценарий (`13-modular-monolith/e2e/features/01-strangler-fig.feature`) |
+|---|---|
+| monolith, forge-service, supplier, Kafka, two databases up | `scripts/stack-up.sh` |
+| cut over at …; generator finished | один сценарий: `before`, бот, генератор 2/с на 60 с, через 30 с `cutover`, генератор без ошибок |
+| (drain) | `drain` с тем же `DRAIN_TIMEOUT=180` |
+| local forge decommissioned (smith API 410) | `decommission`, `GET /api/work-orders` → 410 |
+| reconciliation; work orders on both sides > 0 | `reconcile.sh` (`WAIT_S=120`) с кодом 0; work orders в обеих базах > 0 |
+
+Шаги гоняют проектные `cutover.sh`/`reconcile.sh` и `traffic.jar` (бот и генератор — фоновые процессы, гасятся
+после сценария). Gherkin здесь — сценарий эксперимента, а не набор независимых проверок.
+
+### 14-contracts-grpc
+
+| `e2e.sh` (`ok …`) | Сценарий (`14-contracts-grpc/e2e/features`) |
+|---|---|
+| stack up | `scripts/stack-up.sh` |
+| schemas registered, rule BACKWARD | 01: правило `forge.requests-value` содержит BACKWARD |
+| IRON-01 x5 accepted at 6000 cents, 3 days | 01: ACCEPTED, 6000, 3 |
+| work order done, order READY | 01: work order найден, start/complete 200, READY ≤ 30 с |
+| MITHRIL-01 REJECTED: material not deliverable | 02: REJECTED ≤ 30 с с причиной |
+| FOO REJECTED at once: unknown material | 02: сразу REJECTED с причиной |
+| stock order HAMMER-01 READY | 02: сразу READY |
+| Forge stopped: REJECTED, quote unavailable | 02: forge-service остановлен (и запускается после), REJECTED с причиной |
+
+### 15-cdc-debezium
+
+Сценарии 14 (01, 02) плюс `03-cdc.feature`:
+
+| `e2e.sh` (`ok …`) | Сценарий |
+|---|---|
+| stack up; connector RUNNING | `scripts/stack-up.sh` регистрирует коннектор (оба режима) |
+| Connect flushes offsets every 10000 ms | 03: задача коннектора RUNNING, `offset.flush.interval.ms=10000` |
+| connector task still RUNNING after the traffic | 03: после двух заказов и 15 с — RUNNING |
+| each quoted order: exactly one record, no tombstone | 03: у каждого заказа сценария ровно одна запись на `cdc.forge.requests` |
+| outbox cleaned up / modulith: no outbox rows | 03: `ordering.outbox` пуста (в обоих режимах; CI — матрица режимов) |
+
+### 16-cqrs-event-sourcing
+
+| `e2e.sh` (`ok …`) | Сценарий (`16-cqrs-event-sourcing/e2e/features`) |
+|---|---|
+| stack up; schemas BACKWARD | `scripts/stack-up.sh`; 01: правило BACKWARD |
+| IRON-01 x5 accepted at 6000 cents, 3 days | 01: ACCEPTED, 6000, 3 |
+| work order done by anna (second smith: 409), READY | 01: без кузнеца 400, anna 200, brokk 409, complete, READY |
+| projections at the journal head, no errors | 01: workshop-board, smith-load, stock-ledger, lag 0, без ошибок |
+| smith-load: anna has 1 done | 01: `read.smith_load` — 1 |
+| ledger = journal fold; before the first order: 20 | 01: ledger = fold на «сейчас + 1 мин» по часам БД; до первого заказа 20 |
+| MITHRIL / FOO / HAMMER / without Forge | 02: как в 14 |
+| each quoted order: exactly one request record | 03: по одной записи на `es.forge.requests` |
+
+Часы БД читаются как epoch (`extract(epoch …)`), а не `to_char` с кавычками: кавычки в командной строке Windows
+теряются (урок партии 1).

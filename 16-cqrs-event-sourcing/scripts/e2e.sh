@@ -61,21 +61,7 @@ wait_status() {
     fail "order $1 is $(order "$1" | json status), not $2 (reason: $(order "$1" | json reason))"
 }
 
-if [ "${SKIP_BUILD:-false}" != "true" ]; then
-    echo "==> build (images)"
-    ../mvnw -B -ntp -f pom.xml package jib:dockerBuild -DskipTests -Dspotless.check.skip=true > "$RUN/build.log" 2>&1 \
-        || { tail -40 "$RUN/build.log"; fail "build"; }
-fi
-
-echo "==> stack"
-# a fresh stack: a failed drill leaves its stack and databases up as evidence
-compose down -v > /dev/null 2>&1 || true
-compose up -d --wait > "$RUN/compose.log" 2>&1 || { cat "$RUN/compose.log"; fail "compose up"; }
-for url in "$ORDERING/actuator/health/readiness" "$FORGE/actuator/health/readiness"; do
-    for _ in $(seq 1 60); do [ "$(code "$url")" = "200" ] && break; sleep 2; done
-    [ "$(code "$url")" = "200" ] || fail "$url not ready"
-done
-ok "ordering, forge-service, supplier, Kafka, Apicurio, two databases up"
+scripts/stack-up.sh
 
 echo "==> registry"
 rule=$(curl -sf "$REGISTRY/apis/registry/v3/groups/default/artifacts/es.forge.requests-value/rules/COMPATIBILITY")
