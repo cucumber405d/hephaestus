@@ -8,6 +8,14 @@
 | Строк Gherkin (`e2e/features`) | 54 | 87 | 92 | 35 |
 | Проверок (`ok` в bash) | 10 | 14 | 14 | 7 |
 
+Партия 1:
+
+| | 07 | 08 | 09 | 11 |
+|---|---|---|---|---|
+| Строк bash (`e2e.sh`) | 182 | 124 | 161 | 254 |
+| Строк Gherkin | 107 | 65 | 51 | 94 |
+| Прогон BDD локально | 14 с | 55 с | 103 с | 253 с |
+
 Общий Java-код шагов — ~1650 строк на все четыре подпроекта (и дальше на остальные); bash-путь пишет свои
 `ok`/`fail`, ожидания и разбор JSON в каждом подпроекте заново.
 
@@ -34,6 +42,12 @@
   `failIfNoTests` Suite превращают её в ошибку с путём.
 - **Время меряется вокруг вызова**, а не шага: иначе граница «503 за 5 с» включала бы инициализацию REST Assured.
 - **Подъём стенда — общий скрипт** (`stack-up.sh`): иначе bash- и BDD-путь проверяли бы разные стенды.
+- **Windows и командная строка.** JSON в аргументе `docker run curl` теряет кавычки (400 от сервиса) — тело идёт
+  через stdin (`-d @-`); URL из `Location` и формы Keycloak уже закодированы — повторное кодирование REST Assured
+  ломало вход (`urlEncodingEnabled(false)` в браузере шагов).
+- **Сценарии независимы, кроме экспериментов.** 09 берёт для дубликата своего клиента вместо общего alice; 07
+  логинит в каждом сценарии; 08 зависит от порядка (кэш → сбой → восстановление) — это свойство эксперимента, и
+  фича говорит об этом явно.
 - **Spotless переписывает код**: правка «по образцу текста» после форматирования может молча не примениться —
   правки проверяются (assert), а не надеются на совпадение.
 
@@ -105,3 +119,72 @@ BDD печатает историю саги только при падении 
 | v2 got N of 100 requests (10–30) | 03: от 10 до 30 из 100 ответов с `"revision":"v2"`; сервис удаляется и при падении |
 | candidate-catalog-rev… answers with v2 only | 03: тег-маршрут отвечает v2 |
 | event e2e-…: forge-inspector woke from zero and logged it (Broker 202, pod created after the send) | 04: 202 от Broker, лог `inspected id=…` ≤ 180 с, под создан после отправки; при падении сообщение несёт хвост `mt-broker-filter` |
+
+### 08-resilience
+
+| `e2e.sh` (`ok …`) | Сценарий (`08-resilience/e2e/features/01-resilience.feature`) |
+|---|---|
+| stack ready: inventory -> toxiproxy -> supplier, redis | `scripts/stack-up.sh` |
+| all live | Outline × 3 механизма: 200, source `live` |
+| unknown offer: 404 everywhere | там же: 404 |
+| latency: answered from the cache | Outline × 3: латентность 1500 мс → 200, source `cache`; toxic снимается после сценария |
+| outage: breakers stopped calling the supplier (r4j ≤ 12, sccb ≤ 10, spring = 36) | Outline × 3: 12 запросов, каждый 200 из кэша; те же границы вызовов поставщика (колонки `bound`, `calls`) |
+| nothing cached during the outage: 503 | там же: TONGS-01 → 503 |
+| connection reset: answered from the cache | Outline × 3: reset_peer → 200 из кэша |
+| recovered: live again | Outline × 3: поставщик здоров, 11 с, 200 `live` |
+
+Таблицу времени и числа вызовов по механизмам bash печатает в конце; BDD — нет (HTML-отчёт показывает шаги).
+Сценарии 08 зависят от порядка (кэш → сбой → восстановление) — это свойство эксперимента, а не BDD; описание
+фичи говорит об этом явно.
+
+### 07-security
+
+| `e2e.sh` (`ok …`) | Сценарий (`07-security/e2e/features`) |
+|---|---|
+| stack ready (Keycloak healthy, services ready) | `scripts/stack-up.sh` (готовность Ordering/Inventory — изнутри сети Compose) |
+| anonymous /api/stock: 401 | 01: 401 |
+| anonymous /me as a page: 302; as a fetch: 401 | 01: `Accept: text/html` → 302, без него → 401 |
+| login alice/bob/admin via Keycloak form (PKCE S256), /me shows the user | 02 Outline × 3: редирект на Keycloak с `code_challenge_method=S256`, форма, код обратно в gateway, без `error`, `/me` = user, cookie `XSRF-TOKEN` |
+| v1: available only, Deprecation; v2; v3: 400 | 02 «API versions…» как в 06, но с сессией alice |
+| POST without CSRF header: 403 | 02: 403 |
+| POST /api/orders 201, own order CONFIRMED | 02: 201, заказ CONFIRMED для alice |
+| availability 10 -> 8 | 02: 8 для alice |
+| out of stock: 409; unknown SKU: 422; internal API: 404 | 02 «Business errors…»: 409 с SKU, 422, 404 |
+| bob POST 403; bob GET alice's order 404; admin GET 200; admin POST 403 | 03: те же четыре кода в одном сценарии |
+| Inventory without token: 401 | 04: 401 (curl в сети Compose) |
+| alice's token at /api/reservations: 403 | 04: токен `shop-cli` (password grant) → 403 |
+| service token at /api/reservations: 201; at Ordering: 401 | 04: client credentials → 201 у Inventory, 401 у Ordering (audience) |
+| 503 with Retry-After in ≤ 5 s | 05: 503, `Retry-After: 5`, ≤ 5 с; Inventory запускается и при падении |
+| logout: session gone, API 401 | 05: POST /logout 200, затем 401 |
+
+BDD логинит пользователя в каждом сценарии заново (сценарии независимы; вход ~1 с); bash — один раз на весь скрипт.
+
+### 09-events-kafka
+
+| `e2e.sh` (`ok …`) | Сценарий (`09-events-kafka/e2e/features`) |
+|---|---|
+| stack ready | `scripts/stack-up.sh` |
+| order -> OrderPlaced -> notification | 01: alice уведомлена 1 раз ≤ 30 с |
+| 5 orders of one customer notified in order | 01: 5 уведомлений erin в порядке заказов |
+| notified after retries in ≥ 3 s | 02: 2 сбоя, уведомление ≤ 30 с и не раньше 3 с после заказа |
+| retries -> DLT -> fixed -> replayed -> notified; carol was not blocked | 02: carol уведомлена, bob — нет через 9 с; после исправления и replay (≥ 1) bob уведомлён |
+| same eventId twice: one notification, duplicate counted | 02: dora, повторная публикация, счётчик дубликатов растёт, уведомление одно (свой клиент, без зависимости от сценария 1) |
+| 3 instances, partitions one each | 03: 3 экземпляра, 3 разные партиции |
+| 5 instances: 2 idle | 03: 2 экземпляра без партиций; группа возвращается к 1 и при падении |
+| share group: ≥ 30 events over ≥ 4 of 5 members | 03: те же границы; share-группа удаляется после сценария |
+
+### 11-observability
+
+Сага — те же сценарии и шаги, что в 10 (`SagaSteps`); сверху `TelemetrySteps`.
+
+| `e2e.sh` (`ok …`) | Сценарий (`11-observability/e2e/features`) |
+|---|---|
+| stack ready (… Grafana) | `scripts/stack-up.sh` (четыре сервиса и Grafana) |
+| `<style>`: CONFIRMED; one trace with spans of all four | 01 Outline × 2: CONFIRMED, ровно одна трасса в Tempo, в ней delivery, inventory, ordering, payment |
+| REJECTED at payment; the rejection is one trace | 01 Outline × 2: причина, одна трасса (ordering, payment) |
+| REJECTED at stock / at delivery; duplicate | 01 Outline × 2 каждый — как в 10 |
+| orders accepted while Kafka is down; outbox ≥ 2; both completed; one trace each | 02: как в 10 и обе трассы целые после повторной отправки из outbox |
+| timeout at delivery → REJECTED; timeout inside the trace; choreography PENDING; late completion | 02: те же проверки; спан `saga timeout` в единственной трассе заказа |
+| Loki finds ordering's logs by trace id | 02: логи ordering в Loki по trace id оркестрации |
+| saga and outbox metrics in Prometheus | 03: три запроса PromQL с непустым результатом |
+| Grafana: dashboard Saga and alert rule Outbox backlog | 03: uid `hephaestus-saga`, правило «Outbox backlog» |

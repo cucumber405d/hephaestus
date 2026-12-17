@@ -47,23 +47,8 @@ ask() {
 TABLE=""
 row() { TABLE+=$(printf '%-22s %-7s %-6s %-6s %8s ms %8s\n' "$1" "$2" "$3" "$4" "$5" "$6")$'\n'; }
 
-if [ "${SKIP_BUILD:-false}" != "true" ]; then
-    echo "==> images"
-    ../mvnw -B -ntp -f pom.xml package jib:dockerBuild -DskipTests -Dspotless.check.skip=true
-fi
-
-echo "==> stack"
-compose down -v >/dev/null 2>&1 || true
 trap cleanup EXIT
-compose up -d
-for _ in $(seq 1 90); do
-    if [ "$(code "$BASE/actuator/health/readiness")" = "200" ] && [ "$(code "$SUPPLIER/actuator/health")" = "200" ]; then
-        break
-    fi
-    sleep 2
-done
-[ "$(code "$BASE/actuator/health/readiness")" = "200" ] || fail "inventory did not become ready"
-ok "stack ready: inventory -> toxiproxy -> supplier, redis"
+scripts/stack-up.sh
 
 echo "==> healthy supplier: every mechanism answers live (and fills the cache)"
 for m in $MECHANISMS; do

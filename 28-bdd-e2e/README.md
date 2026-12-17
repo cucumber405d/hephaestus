@@ -9,13 +9,16 @@ bash и `curl`. Шаги — общий модуль на Java: HTTP (REST Assur
           │
 28-bdd-e2e  BddRunner (JUnit Platform Suite + Cucumber)
           │   steps/http · wait · compose · kube        техника
-          │   steps/domain   OrderSteps, SagaSteps        «Мастерская»
-          │   steps/platform MeshSteps, KnativeSteps      платформа
+          │   steps/domain   Order-, Saga-, Supply-,       «Мастерская»
+          │                  Notification-, SecuritySteps
+          │   steps/platform Mesh-, Knative-, TelemetrySteps платформа
           ▼
 окружение подпроекта — поднимают его скрипты: stack-up.sh (Compose) / deploy-local.sh (kind)
 ```
 
-Переведены: **06** (REST через gateway), **10** (сага, outbox), **19** (Istio ambient), **26** (Knative). Bash-путь
+Переведены: **06** (REST через gateway), **07** (Keycloak, PKCE, роли), **08** (resilience, Toxiproxy), **09** (Kafka:
+ретраи, DLT, consumer и share group), **10** (сага, outbox), **11** (трассы, метрики, логи), **19** (Istio ambient),
+**26** (Knative). Bash-путь
 остаётся; в CI оба пути идут один за другим на одном окружении и оба должны быть зелёными.
 
 - Запуск: [docs/start.md](docs/start.md)

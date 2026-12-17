@@ -69,27 +69,8 @@ login() {
     ok "login $user via Keycloak form (PKCE S256), /me shows $user"
 }
 
-if [ "${SKIP_BUILD:-false}" != "true" ]; then
-    echo "==> images"
-    ../mvnw -B -ntp -f pom.xml package jib:dockerBuild -DskipTests -Dspotless.check.skip=true
-fi
-
-echo "==> stack"
-compose down -v >/dev/null 2>&1 || true
 trap cleanup EXIT
-compose up -d
-docker pull -q "$CURL_IMAGE" >/dev/null
-ready() {
-    [ "$(code "$BASE/actuator/health/readiness")" = "200" ] \
-        && [ "$(incluster -o /dev/null -w '%{http_code}' http://ordering:8080/actuator/health/readiness)" = "200" ] \
-        && [ "$(incluster -o /dev/null -w '%{http_code}' http://inventory:8080/actuator/health/readiness)" = "200" ]
-}
-for _ in $(seq 1 90); do
-    if ready; then break; fi
-    sleep 2
-done
-ready || fail "stack did not become ready"
-ok "stack ready (Keycloak healthy, services ready)"
+scripts/stack-up.sh
 
 echo "==> anonymous"
 [ "$(code "$BASE/api/stock/ANVIL-01")" = "401" ] || fail "anonymous API call must be 401"

@@ -64,23 +64,8 @@ wait_ready() {
     done
 }
 
-if [ "${SKIP_BUILD:-false}" != "true" ]; then
-    echo "==> images"
-    ../mvnw -B -ntp -f pom.xml package jib:dockerBuild -DskipTests -Dspotless.check.skip=true
-fi
-
-echo "==> stack"
-compose --profile share down -v >/dev/null 2>&1 || true
 trap cleanup EXIT
-compose up -d
-for _ in $(seq 1 90); do
-    if [ "$(code "$ORDERING/actuator/health/readiness")" = "200" ] && [ "$(code "$NOTIFY/actuator/health/readiness")" = "200" ]; then
-        break
-    fi
-    sleep 2
-done
-[ "$(code "$NOTIFY/actuator/health/readiness")" = "200" ] || fail "stack did not become ready"
-ok "stack ready (Kafka UI: http://localhost:8085)"
+scripts/stack-up.sh
 
 echo "==> 1. happy path"
 order alice >/dev/null
