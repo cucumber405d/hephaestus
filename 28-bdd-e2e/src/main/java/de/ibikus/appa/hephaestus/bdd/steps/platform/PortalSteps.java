@@ -194,11 +194,15 @@ public class PortalSteps {
 
     private RequestSpecification authorized() {
         if (token == null) {
-            token = request()
-                    .post(INGRESS + "/api/auth/guest/refresh")
-                    .jsonPath()
-                    .getString("backstageIdentity.token");
-            assertThat(token).as("a guest token from the portal").isNotBlank();
+            // An explicit JSON body: without one, REST Assured sends a POST as form data in ISO-8859-1, which the
+            // portal's body parser may refuse (e2e.py sends no Content-Type at all)
+            Response r = request().contentType(ContentType.JSON).body("{}").post(INGRESS + "/api/auth/guest/refresh");
+            String body = r.asString();
+            assertThat(r.statusCode())
+                    .as("guest token from the portal: %s", body)
+                    .isEqualTo(200);
+            token = r.jsonPath().getString("backstageIdentity.token");
+            assertThat(token).as("guest token in: %s", body).isNotBlank();
         }
         return request().header("Authorization", "Bearer " + token);
     }
