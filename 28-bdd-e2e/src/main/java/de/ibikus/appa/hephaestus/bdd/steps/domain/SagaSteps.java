@@ -135,7 +135,8 @@ public class SagaSteps {
                 code -> code == 200);
     }
 
-    private String id(String style) {
+    /** The id of the order placed with this saga style in this scenario. */
+    public String id(String style) {
         String id = orders.get(style);
         assertThat(id)
                 .as("an order with the %s saga was placed in this scenario", style)

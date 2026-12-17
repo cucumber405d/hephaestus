@@ -158,3 +158,19 @@ BDD логинит пользователя в каждом сценарии з�
 | 3 instances, partitions one each | 03: 3 экземпляра, 3 разные партиции |
 | 5 instances: 2 idle | 03: 2 экземпляра без партиций; группа возвращается к 1 и при падении |
 | share group: ≥ 30 events over ≥ 4 of 5 members | 03: те же границы; share-группа удаляется после сценария |
+
+### 11-observability
+
+Сага — те же сценарии и шаги, что в 10 (`SagaSteps`); сверху `TelemetrySteps`.
+
+| `e2e.sh` (`ok …`) | Сценарий (`11-observability/e2e/features`) |
+|---|---|
+| stack ready (… Grafana) | `scripts/stack-up.sh` (четыре сервиса и Grafana) |
+| `<style>`: CONFIRMED; one trace with spans of all four | 01 Outline × 2: CONFIRMED, ровно одна трасса в Tempo, в ней delivery, inventory, ordering, payment |
+| REJECTED at payment; the rejection is one trace | 01 Outline × 2: причина, одна трасса (ordering, payment) |
+| REJECTED at stock / at delivery; duplicate | 01 Outline × 2 каждый — как в 10 |
+| orders accepted while Kafka is down; outbox ≥ 2; both completed; one trace each | 02: как в 10 и обе трассы целые после повторной отправки из outbox |
+| timeout at delivery → REJECTED; timeout inside the trace; choreography PENDING; late completion | 02: те же проверки; спан `saga timeout` в единственной трассе заказа |
+| Loki finds ordering's logs by trace id | 02: логи ordering в Loki по trace id оркестрации |
+| saga and outbox metrics in Prometheus | 03: три запроса PromQL с непустым результатом |
+| Grafana: dashboard Saga and alert rule Outbox backlog | 03: uid `hephaestus-saga`, правило «Outbox backlog» |
