@@ -60,7 +60,8 @@ jobs:
 
       - name: Every feature file parses and every step has a definition (dry run)
         run: |
-          for s in 06-service-communication 10-outbox-saga 19-service-mesh 26-knative; do
+          for s in 06-service-communication 07-security 08-resilience 09-events-kafka 10-outbox-saga 11-observability \
+              19-service-mesh 26-knative; do
             ./mvnw -B -ntp -q -f 28-bdd-e2e/pom.xml verify -Pbdd -Dsubproject=$s -Dcucumber.execution.dry-run=true \
                 || exit 1
             echo "ok    $s: dry run"
