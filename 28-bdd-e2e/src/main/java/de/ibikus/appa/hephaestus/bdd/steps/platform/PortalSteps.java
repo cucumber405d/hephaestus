@@ -8,6 +8,8 @@ import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 import io.restassured.RestAssured;
+import io.restassured.config.HttpClientConfig;
+import io.restassured.config.RestAssuredConfig;
 import io.restassured.http.ContentType;
 import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
@@ -86,7 +88,12 @@ public class PortalSteps {
                 "TechDocs of " + component,
                 Duration.ofMinutes(minutes),
                 () -> {
-                    authorized().get(INGRESS + "/api/techdocs/sync/default/component/" + component);
+                    // the sync builds the docs before it answers: minutes, longer than the default read timeout
+                    authorized()
+                            .config(RestAssuredConfig.config()
+                                    .httpClient(HttpClientConfig.httpClientConfig()
+                                            .setParam("http.socket.timeout", 600_000)))
+                            .get(INGRESS + "/api/techdocs/sync/default/component/" + component);
                     Response page = authorized()
                             .get(INGRESS + "/api/techdocs/static/docs/default/component/" + component + "/index.html");
                     return page.statusCode() + " "

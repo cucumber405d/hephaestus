@@ -195,7 +195,13 @@ jobs:
           for variant in jvm aot aot-spring native; do
             echo "==> $variant"
             18-fast-startup/scripts/stack-up.sh "$variant"
-            28-bdd-e2e/scripts/run.sh 18-fast-startup -DbaseUrl=http://localhost:18080
+            28-bdd-e2e/scripts/run.sh 18-fast-startup -DbaseUrl=http://localhost:18080 || {
+              echo "==> $variant: container state and log"
+              docker inspect -f '{{.State.Status}} oom={{.State.OOMKilled}} exit={{.State.ExitCode}}' fs-e2e || true
+              docker stats --no-stream fs-e2e || true
+              docker logs fs-e2e 2>&1 | tail -80
+              exit 1
+            }
           done
 
       - name: Gherkin report
