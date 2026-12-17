@@ -11,6 +11,7 @@ on:
       - "platform/**"
       - ".gitattributes"
       - ".github/actions/kind-cluster/**"
+      - "28-bdd-e2e/**"
       - ".github/workflows/25-crossplane.yml"
   pull_request:
     paths:
@@ -18,6 +19,7 @@ on:
       - "platform/**"
       - ".gitattributes"
       - ".github/actions/kind-cluster/**"
+      - "28-bdd-e2e/**"
       - ".github/workflows/25-crossplane.yml"
   workflow_dispatch:
 
@@ -81,7 +83,7 @@ jobs:
   e2e-kind:
     needs: [checks]
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v5
 
@@ -118,6 +120,27 @@ jobs:
 
       - name: Life cycle on kind
         run: 25-crossplane/scripts/e2e.sh
+
+      # 28: the same checks as Gherkin scenarios (no Java in this job until here)
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - uses: ./.github/actions/maven-cache
+        with:
+          subproject: 28-bdd-e2e
+
+      - name: Life cycle on kind (Gherkin, 28-bdd-e2e)
+        run: 28-bdd-e2e/scripts/run.sh 25-crossplane -Dnamespace=hephaestus-25
+
+      - name: Gherkin report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bdd-report-25
+          path: 28-bdd-e2e/target/cucumber/
+          if-no-files-found: ignore
 
       - name: Diagnostics
         if: failure()

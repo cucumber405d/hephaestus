@@ -12,6 +12,7 @@ on:
       - "platform/**"
       - ".gitattributes"
       - ".github/actions/kind-cluster/**"
+      - "28-bdd-e2e/**"
       - ".github/workflows/27-backstage.yml"
   pull_request:
     paths:
@@ -19,6 +20,7 @@ on:
       - "platform/**"
       - ".gitattributes"
       - ".github/actions/kind-cluster/**"
+      - "28-bdd-e2e/**"
       - ".github/workflows/27-backstage.yml"
   workflow_dispatch:
 
@@ -60,7 +62,7 @@ jobs:
   e2e-kind:
     needs: [checks]
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 80
     steps:
       - uses: actions/checkout@v5
 
@@ -119,6 +121,27 @@ jobs:
 
       - name: The portal on kind
         run: 27-backstage/scripts/e2e.sh
+
+      # 28: the same checks as Gherkin scenarios
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - uses: ./.github/actions/maven-cache
+        with:
+          subproject: 28-bdd-e2e
+
+      - name: The portal on kind (Gherkin, 28-bdd-e2e)
+        run: 28-bdd-e2e/scripts/run.sh 27-backstage -Dnamespace=backstage
+
+      - name: Gherkin report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bdd-report-27
+          path: 28-bdd-e2e/target/cucumber/
+          if-no-files-found: ignore
 
       - name: Diagnostics
         if: failure()
