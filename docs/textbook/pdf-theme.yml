@@ -8,6 +8,12 @@ font:
       bold: NotoSerif-Bold.ttf
       italic: NotoSerif-Italic.ttf
       bold_italic: NotoSerif-BoldItalic.ttf
+    # Diagrams: Mermaid SVGs ask for "Noto Sans" (the PDF's SVG engine only knows fonts of this catalog)
+    Noto Sans:
+      normal: NotoSans-Regular.ttf
+      bold: NotoSans-Bold.ttf
+      italic: NotoSans-Italic.ttf
+      bold_italic: NotoSans-BoldItalic.ttf
     Noto Mono:
       normal: NotoMono-Regular.ttf
       bold: NotoMono-Regular.ttf

@@ -116,7 +116,7 @@ include::example$textbook/scripts/build.sh[]
 
 [mermaid]
 ....
-%%{init: {"flowchart": {"htmlLabels": false}}}%%
+%%{init: {"htmlLabels": false, "flowchart": {"htmlLabels": false}, "fontFamily": "Noto Sans, sans-serif"}}%%
 flowchart LR
   repo["Репозиторий:<br/>главы, код подпроектов"] --> collector["Collector:<br/>файлы с метками → examples"]
   collector --> antora["Antora +<br/>Asciidoctor"]
@@ -147,8 +147,18 @@ PDF. Читателю Kroki не нужен. Не поднялся Kroki — с�
 ====
 На сайте схема была правильной, а в PDF — пустые прямоугольники. Mermaid по умолчанию рисует подписи как HTML внутри
 SVG (`<foreignObject>`); браузер это показывает, а SVG-движок `asciidoctor-pdf` — нет. Первая строка диаграммы
-`%%{init: {"flowchart": {"htmlLabels": false}}}%%` заставляет Mermaid писать подписи обычным SVG-текстом — тогда
-они видны везде. Правило книги: в каждой Mermaid-диаграмме — эта строка.
+`%%{init: {"htmlLabels": false, …}}%%` заставляет Mermaid писать подписи обычным SVG-текстом — тогда
+они видны везде. Ключ нужен на верхнем уровне: в Mermaid 11 общий `htmlLabels` важнее `flowchart.htmlLabels`, и
+первая попытка с одним `flowchart` не изменила ничего. Проверка — в готовом SVG нет `<foreignObject>`.
+
+Вторая половина той же истории — шрифт. Mermaid по умолчанию пишет `font-family: "trebuchet ms", verdana, arial`;
+в PDF таких шрифтов нет, движок подставлял встроенный Helvetica без кириллицы — латиница видна, русские буквы
+превращаются в квадратики, а строки съезжают (ширины букв другие). Поэтому в той же строке `fontFamily: "Noto Sans"`,
+а тема PDF регистрирует Noto Sans из образа. Правило книги: в каждой Mermaid-диаграмме — строка
+
+----
+%%{init: {"htmlLabels": false, "flowchart": {"htmlLabels": false}, "fontFamily": "Noto Sans, sans-serif"}}%%
+----
 ====
 
 [WARNING]
