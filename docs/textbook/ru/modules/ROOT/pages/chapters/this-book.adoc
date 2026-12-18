@@ -111,6 +111,50 @@ include::example$textbook/compose.yaml[]
 include::example$textbook/scripts/build.sh[]
 ----
 
+== Как всё связано
+
+[mermaid]
+....
+flowchart LR
+  repo["Репозиторий:<br/>главы, код подпроектов"] --> collector["Collector:<br/>файлы с метками → examples"]
+  collector --> antora["Antora + Asciidoctor"]
+  kroki["Kroki<br/>(Mermaid → SVG)"] --> antora
+  antora --> site["Сайт<br/>build/site → nginx :8090"]
+  antora --> assembler["Assembler:<br/>страницы по навигации"]
+  assembler --> pdf["asciidoctor-pdf<br/>→ PDF"]
+  kroki --> pdf
+....
+
+Диаграмма выше — тоже текст в исходнике главы: Kroki превращает его в SVG при сборке, и картинка попадает в сайт и в
+PDF. Читателю Kroki не нужен. Не поднялся Kroki — сборка падает, а не выпускает страницу без картинки.
+
+[WARNING]
+.Грабли: расширение не той линейки
+====
+Последняя версия `asciidoctor-kroki` (1.x) написана для Asciidoctor.js 4, а Antora 3 работает на Asciidoctor.js 2.
+Без указания версии `npm` ставит 1.x, и сборка падает на первой же странице с непонятным
+`block.$!= is not a function` — даже на странице без диаграмм. Для Antora 3 нужна линейка 0.x (`asciidoctor-kroki@0.18.1`
+в `Dockerfile`). Версии расширений Antora стоит закреплять всегда.
+====
+
+== PDF
+
+PDF собирает расширение *Assembler*: берёт страницы в порядке навигации, склеивает их в один документ на язык и
+отдаёт `asciidoctor-pdf`. Готовый файл публикуется вместе с сайтом.
+
+[source,yaml]
+----
+include::example$textbook/antora-assembler.yml[]
+----
+
+Шрифты по умолчанию в `asciidoctor-pdf` рассчитаны прежде всего на латиницу, поэтому тема наследует стандартную и
+подменяет шрифты на Noto из образа — с полной кириллицей.
+
+[source,yaml]
+----
+include::example$textbook/pdf-theme.yml[]
+----
+
 == Чего пока нет
 
-PDF, диаграммы через Kroki и сборка в CI — следующие шаги; эта глава дополнится вместе с ними.
+Сборка в CI — следующий шаг; эта глава дополнится вместе с ним.

@@ -34,4 +34,6 @@ ext:
           - compose.yaml
           - scripts/build.sh
           - ru/antora.yml
+          - antora-assembler.yml
+          - pdf-theme.yml
         into: modules/ROOT/examples/textbook

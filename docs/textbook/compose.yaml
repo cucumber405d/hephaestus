@@ -9,6 +9,15 @@ services:
     volumes:
       - ../..:/repo
     command: ["antora", "--stacktrace", "antora-playbook.yml"]
+    depends_on: [kroki]
+  # Diagrams as text (Mermaid, PlantUML, D2, ...) rendered at build time, no internet: the book embeds the SVGs
+  kroki:
+    image: yuzutech/kroki:0.37.1
+    environment:
+      KROKI_MERMAID_HOST: mermaid
+    depends_on: [mermaid]
+  mermaid:
+    image: yuzutech/kroki-mermaid:0.37.1
   site:
     image: nginx:1.29-alpine
     ports:

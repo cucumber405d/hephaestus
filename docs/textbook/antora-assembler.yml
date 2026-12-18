@@ -1,0 +1,18 @@
+# The PDF of every language version (Antora Assembler): the pages in navigation order, one document, rendered by
+# asciidoctor-pdf with the Cyrillic-capable theme and Kroki for the diagrams. The PDF is published with the site.
+assembly:
+  root_level: 1
+  insert_start_page: true
+build:
+  # No Bundler in the image: the gems are installed globally
+  command: asciidoctor-pdf -r asciidoctor-kroki
+  dir: ./build/assembler
+  publish: true
+asciidoc:
+  attributes:
+    pdf-theme: ./pdf-theme.yml
+    pdf-fontsdir: /usr/share/fonts/truetype/noto;GEM_FONTS_DIR
+    kroki-server-url: http://kroki:8000
+    kroki-fetch-diagram: true
+    toc: ''
+    toclevels: 2
