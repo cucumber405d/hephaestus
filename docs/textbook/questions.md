@@ -253,6 +253,10 @@ Forge: в режиме `debezium` через таблицу `ordering.outbox` и
 - Зачем Testcontainers, и чем `@ServiceConnection` удобнее ручных свойств?
 
 ### Kafka, Avro, контракты
+- Чем producer-driven контракт (Spring Cloud Contract) отличается от consumer-driven (Pact), и когда какой выбрать?
+- Как из одного YAML-контракта SCC получаются тест провайдера и stub для потребителя, и почему контракт годится как документация API?
+- Почему инкрементальная генерация SCC может молча выключить контрактные тесты и устаревшие stubs в сборке без `clean`?
+- Почему stub из XML-контракта может подойти к «чужому» запросу (XPath по каждому элементу), и зачем `priority`?
 - Чем Avro + Schema Registry (Apicurio) лучше JSON в Kafka? Что такое совместимость BACKWARD?
 - Как устроены байты сообщения Apicurio (schema id в payload vs headers)?
 - Что такое idempotent producer, `max.block.ms`, `delivery.timeout.ms`, и почему timeout в `get()` не отменяет отправку?

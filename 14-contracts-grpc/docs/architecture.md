@@ -38,6 +38,7 @@ sequenceDiagram
 | `src/main/avro/forge_event.avsc` | `forge.events` | то же |
 | `asyncapi.yaml` | оба топика, payload — `$ref` на `.avsc` | AsyncAPI CLI |
 | `../pacts/ordering-forge-service-quote.json` | что Ordering читает из котировки | `QuotePactProviderTest` |
+| `../supplier-stub/src/test/resources/contracts/lieferant/*.yml` | `POST /lieferant/bestellung` поставщика (Spring Cloud Contract) | сгенерированный `LieferantTest`; потребитель — `SupplierContractTest` по stubs |
 
 ## Версии и порядок выкатки
 
