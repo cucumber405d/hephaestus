@@ -116,18 +116,40 @@ include::example$textbook/scripts/build.sh[]
 
 [mermaid]
 ....
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
 flowchart LR
   repo["Репозиторий:<br/>главы, код подпроектов"] --> collector["Collector:<br/>файлы с метками → examples"]
-  collector --> antora["Antora + Asciidoctor"]
+  collector --> antora["Antora +<br/>Asciidoctor"]
   kroki["Kroki<br/>(Mermaid → SVG)"] --> antora
   antora --> site["Сайт<br/>build/site → nginx :8090"]
   antora --> assembler["Assembler:<br/>страницы по навигации"]
   assembler --> pdf["asciidoctor-pdf<br/>→ PDF"]
   kroki --> pdf
+
+  classDef source fill:#e3eefa,stroke:#3b6fb0,color:#1a2f4a
+  classDef tool fill:#fdf1dc,stroke:#c4871a,color:#4a3208
+  classDef service fill:#efe5f8,stroke:#7d4bb0,color:#33204a
+  classDef output fill:#e3f3e7,stroke:#3a8a50,color:#16351f
+  class repo source
+  class collector,antora,assembler,pdf tool
+  class kroki service
+  class site output
 ....
 
 Диаграмма выше — тоже текст в исходнике главы: Kroki превращает его в SVG при сборке, и картинка попадает в сайт и в
 PDF. Читателю Kroki не нужен. Не поднялся Kroki — сборка падает, а не выпускает страницу без картинки.
+
+Цвета на схемах книги договорные: *синий* — исходники, *охра* — инструменты сборки, *фиолетовый* — сервисы,
+*зелёный* — результат. В Mermaid это `classDef` и `class` в конце диаграммы.
+
+[WARNING]
+.Грабли: подписи, которых нет в PDF
+====
+На сайте схема была правильной, а в PDF — пустые прямоугольники. Mermaid по умолчанию рисует подписи как HTML внутри
+SVG (`<foreignObject>`); браузер это показывает, а SVG-движок `asciidoctor-pdf` — нет. Первая строка диаграммы
+`%%{init: {"flowchart": {"htmlLabels": false}}}%%` заставляет Mermaid писать подписи обычным SVG-текстом — тогда
+они видны везде. Правило книги: в каждой Mermaid-диаграмме — эта строка.
+====
 
 [WARNING]
 .Грабли: расширение не той линейки
