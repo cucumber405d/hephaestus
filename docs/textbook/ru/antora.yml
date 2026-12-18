@@ -1,0 +1,11 @@
+name: hephaestus
+title: Hephaestus
+version: ru
+display_version: Русский
+nav:
+  - modules/ROOT/nav.adoc
+asciidoc:
+  attributes:
+    lang: ru
+    experimental: ''
+    source-highlighter: highlight.js

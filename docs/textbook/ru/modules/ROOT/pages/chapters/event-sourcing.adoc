@@ -1,0 +1,7 @@
+= Event sourcing и CQRS
+
+[NOTE]
+====
+Глава в работе. Её план — вопросы раздела «Event sourcing и CQRS» в
+https://github.com/cucumber405d/hephaestus/blob/main/docs/textbook/questions.md[questions.md].
+====

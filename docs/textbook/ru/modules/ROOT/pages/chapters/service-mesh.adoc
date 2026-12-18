@@ -1,0 +1,7 @@
+= Service mesh
+
+[NOTE]
+====
+Глава в работе. Её план — вопросы раздела «Service mesh» в
+https://github.com/cucumber405d/hephaestus/blob/main/docs/textbook/questions.md[questions.md].
+====

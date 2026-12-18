@@ -1,0 +1,7 @@
+= GitHub Actions и CI/CD
+
+[NOTE]
+====
+Глава в работе. Её план — вопросы раздела «GitHub Actions и CI/CD» в
+https://github.com/cucumber405d/hephaestus/blob/main/docs/textbook/questions.md[questions.md].
+====

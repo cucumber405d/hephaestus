@@ -1,0 +1,7 @@
+= Качество кода и зависимостей
+
+[NOTE]
+====
+Глава в работе. Её план — вопросы раздела «Качество кода и зависимостей» в
+https://github.com/cucumber405d/hephaestus/blob/main/docs/textbook/questions.md[questions.md].
+====

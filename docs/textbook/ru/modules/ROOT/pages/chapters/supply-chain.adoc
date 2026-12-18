@@ -1,0 +1,7 @@
+= Безопасность поставок и секреты
+
+[NOTE]
+====
+Глава в работе. Её план — вопросы раздела «Безопасность поставок и секреты» в
+https://github.com/cucumber405d/hephaestus/blob/main/docs/textbook/questions.md[questions.md].
+====

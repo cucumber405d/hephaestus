@@ -1,0 +1,21 @@
+# The Hephaestus textbook. One component per language: name hephaestus, version = language (ru now; de, en later),
+# so the version selector of the UI switches the language.
+site:
+  title: Hephaestus — учебник
+  start_page: hephaestus:ROOT:index.adoc
+content:
+  sources:
+    # The repository this playbook lives in (worktree, uncommitted changes included)
+    - url: ./../..
+      branches: HEAD
+      start_paths: [docs/textbook/ru]
+ui:
+  bundle:
+    url: /opt/antora/ui-bundle.zip
+runtime:
+  # An unresolved include or tag is a warning in Asciidoctor: here it fails the build
+  log:
+    level: warn
+    failure_level: warn
+output:
+  dir: ./build/site

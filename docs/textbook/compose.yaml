@@ -1,0 +1,17 @@
+# The textbook: build it with scripts/build.sh, read it at http://localhost:8090 (host ports 80/443 belong to kind).
+name: hephaestus-textbook
+services:
+  # One-shot: scripts/build.sh runs it (docker compose run --rm build)
+  build:
+    build: .
+    profiles: ["build"]
+    working_dir: /repo/docs/textbook
+    volumes:
+      - ../..:/repo
+    command: ["antora", "--stacktrace", "antora-playbook.yml"]
+  site:
+    image: nginx:1.29-alpine
+    ports:
+      - "8090:80"
+    volumes:
+      - ./build/site:/usr/share/nginx/html:ro

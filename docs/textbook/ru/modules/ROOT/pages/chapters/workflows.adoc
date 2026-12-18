@@ -1,0 +1,7 @@
+= Оркестрация процессов (Temporal)
+
+[NOTE]
+====
+Глава в работе. Её план — вопросы раздела «Temporal и workflow-оркестрация» в
+https://github.com/cucumber405d/hephaestus/blob/main/docs/textbook/questions.md[questions.md].
+====

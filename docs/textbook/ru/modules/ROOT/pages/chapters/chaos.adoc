@@ -1,0 +1,7 @@
+= Chaos engineering
+
+[NOTE]
+====
+Глава в работе. Её план — вопросы раздела «Chaos engineering» в
+https://github.com/cucumber405d/hephaestus/blob/main/docs/textbook/questions.md[questions.md].
+====

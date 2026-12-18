@@ -436,6 +436,7 @@ Forge: в режиме `debezium` через таблицу `ordering.outbox` и
 - Knative против KEDA против серверлесс облака (Cloud Run построен на Knative API, AWS Lambda): что переносимо?
 
 ### Backstage
+- Нужен ли учебному стенду HTTPS? (Решение: нет; обходы CSP `upgrade-insecure-requests` и `crypto.randomUUID` в 27 — осознанные, HTTPS разобран в 21.)
 - Что такое внутренний портал разработчика (IDP), и чем портал отличается от платформы? Почему Backstage — каркас, а не продукт?
 - Сущности каталога: `Component`, `API`, `System`, `Domain`, `Resource`, `Group`, `User`, `Location`, `Template`; как они связаны и кто владелец?
 - Откуда каталог берёт сущности: файлы, URL-локации с маской, GitHub discovery, `catalog-info.yaml` в репо; как часто перечитывает и почему сразу после старта пусто?
