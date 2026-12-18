@@ -115,6 +115,26 @@
             <artifactId>junit5</artifactId>
             <scope>test</scope>
         </dependency>
+        <!-- The supplier as its contract describes it: stubs generated from supplier-stub's contracts (same reactor,
+             supplier-stub builds first), served by Stub Runner from the classpath -->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-contract-stub-runner</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>de.ibikus.appa.hephaestus</groupId>
+            <artifactId>contracts-grpc-supplier-stub</artifactId>
+            <version>${project.version}</version>
+            <classifier>stubs</classifier>
+            <scope>test</scope>
+            <exclusions>
+                <exclusion>
+                    <groupId>*</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
     </dependencies>
 
     <build>

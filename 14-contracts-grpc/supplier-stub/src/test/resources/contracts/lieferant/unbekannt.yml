@@ -1,0 +1,24 @@
+description: |
+  An article the supplier does not know: status 17, nothing delivered.
+name: unbekannt
+# before the catch-all "unlesbar" (lower number wins in the stubs)
+priority: 1
+request:
+  method: POST
+  url: /lieferant/bestellung
+  headers:
+    Content-Type: application/xml
+  body: "<Bestellung><ArtNr>FOO</ArtNr><Menge>1</Menge></Bestellung>"
+  matchers:
+    headers:
+      # RestClient may add a charset
+      - key: Content-Type
+        regex: "application/xml.*"
+    body:
+      - path: /Bestellung/ArtNr/text()
+        type: by_equality
+      - path: /Bestellung/Menge/text()
+        type: by_equality
+response:
+  status: 200
+  body: "<Antwort><Status>17</Status><Liefermenge>0</Liefermenge></Antwort>"

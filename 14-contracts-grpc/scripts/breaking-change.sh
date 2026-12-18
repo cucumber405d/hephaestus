@@ -44,7 +44,8 @@ check_registry() {
         -Dtest=None -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=SchemaCompatibilityIT) > "$2" 2>&1
 }
 check_pact() {
-    (cd "$1/.." && ./mvnw "${MVN_FLAGS[@]}" -f "$NAME/pom.xml" -pl contracts,forge-service verify \
+    # supplier-stub too: forge-service's tests take its stubs jar (Spring Cloud Contract) from the same reactor
+    (cd "$1/.." && ./mvnw "${MVN_FLAGS[@]}" -f "$NAME/pom.xml" -pl contracts,supplier-stub,forge-service verify \
         -Dtest=QuotePactProviderTest -Dsurefire.failIfNoSpecifiedTests=false -DskipITs) > "$2" 2>&1
 }
 

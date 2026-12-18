@@ -28,6 +28,9 @@
         <apicurio.version>3.3.5</apicurio.version>
         <!-- Latest stable on 2026-11-24 -->
         <pact.version>4.7.5</pact.version>
+        <!-- Spring Cloud Contract (supplier contract): its own BOM, so the plugin and the libraries are one version.
+             5.0.x is the line for Spring Boot 4; Spring Cloud 2025.1.4 supports Boot 4.1.2 -->
+        <spring-cloud-contract.version>5.0.3</spring-cloud-contract.version>
         <!-- Dependency convergence (root enforcer): the newest of the versions the libraries bring -->
         <error-prone-annotations.version>2.50.0</error-prone-annotations.version>
         <!-- The JVM flavour: grpc-services brings -jre, the rest of gRPC -android -->
@@ -46,6 +49,13 @@
 
     <dependencyManagement>
         <dependencies>
+            <dependency>
+                <groupId>org.springframework.cloud</groupId>
+                <artifactId>spring-cloud-contract-dependencies</artifactId>
+                <version>${spring-cloud-contract.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
             <dependency>
                 <groupId>org.springframework.modulith</groupId>
                 <artifactId>spring-modulith-bom</artifactId>
@@ -90,6 +100,11 @@
     <build>
         <pluginManagement>
             <plugins>
+                <plugin>
+                    <groupId>org.springframework.cloud</groupId>
+                    <artifactId>spring-cloud-contract-maven-plugin</artifactId>
+                    <version>${spring-cloud-contract.version}</version>
+                </plugin>
                 <plugin>
                     <!-- Same image shape as 03 and 11: non-root, JVM sized from the container limit -->
                     <groupId>com.google.cloud.tools</groupId>
