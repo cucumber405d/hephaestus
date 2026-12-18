@@ -14,9 +14,10 @@ antora:
     # Copies the repository files the chapters include into the component (see ext.collector in ru/antora.yml);
     # the absolute path: the extensions live in the image, not next to the playbook
     - require: /opt/antora/node_modules/@antora/collector-extension
-    # The PDF: Assembler merges the pages of the navigation into one document per language and runs asciidoctor-pdf
-    # (antora-assembler.yml)
+    # The PDFs: Assembler merges pages in navigation order and runs asciidoctor-pdf - one PDF per chapter
+    # (antora-assembler.yml) and the whole book (antora-assembler-book.yml)
     - require: /opt/antora/node_modules/@antora/pdf-extension
+      config_files: [./antora-assembler.yml, ./antora-assembler-book.yml]
 asciidoc:
   extensions:
     - /opt/antora/node_modules/asciidoctor-kroki
@@ -27,6 +28,8 @@ asciidoc:
 ui:
   bundle:
     url: /opt/antora/ui-bundle.zip
+  # Our additions to the default UI: the PDF buttons (ui/partials/head-meta.hbs)
+  supplemental_files: ./ui
 runtime:
   # An unresolved include or tag is a warning in Asciidoctor: here it fails the build
   log:

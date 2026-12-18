@@ -35,5 +35,7 @@ ext:
           - scripts/build.sh
           - ru/antora.yml
           - antora-assembler.yml
+          - antora-assembler-book.yml
+          - ui/partials/head-meta.hbs
           - pdf-theme.yml
         into: modules/ROOT/examples/textbook

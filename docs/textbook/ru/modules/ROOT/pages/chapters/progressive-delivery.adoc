@@ -1,4 +1,5 @@
 = Прогрессивная доставка и SLO
+:assembly-docname: progressive-delivery
 
 [NOTE]
 ====

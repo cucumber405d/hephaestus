@@ -1,4 +1,5 @@
 = Контракты между сервисами
+:assembly-docname: contracts
 
 [NOTE]
 ====

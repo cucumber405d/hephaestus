@@ -1,5 +1,6 @@
-# The PDF of every language version (Antora Assembler): the pages in navigation order, one document, rendered by
-# asciidoctor-pdf with the Cyrillic-capable theme and Kroki for the diagrams. The PDF is published with the site.
+# One PDF per chapter (root_level 1: every top-level entry of the navigation), rendered by asciidoctor-pdf with the
+# Cyrillic-capable theme and Kroki for the diagrams; published with the site in <component>/<version>/_exports/.
+# The file name is the chapter page's :assembly-docname: (a Latin slug, not the Cyrillic title).
 assembly:
   root_level: 1
   insert_start_page: true

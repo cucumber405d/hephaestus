@@ -1,4 +1,5 @@
 = Docker и окружение
+:assembly-docname: docker
 
 [NOTE]
 ====

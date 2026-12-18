@@ -1,4 +1,5 @@
 = Быстрый старт JVM
+:assembly-docname: fast-startup
 
 [NOTE]
 ====

@@ -1,4 +1,5 @@
 = Event sourcing и CQRS
+:assembly-docname: event-sourcing
 
 [NOTE]
 ====

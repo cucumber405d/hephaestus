@@ -1,4 +1,5 @@
 = BDD и Cucumber
+:assembly-docname: bdd
 
 [NOTE]
 ====

@@ -1,4 +1,5 @@
 = CDC и Debezium
+:assembly-docname: cdc
 
 [NOTE]
 ====

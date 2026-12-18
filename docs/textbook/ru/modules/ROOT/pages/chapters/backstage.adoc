@@ -1,4 +1,5 @@
 = Портал разработчика (Backstage)
+:assembly-docname: backstage
 
 [NOTE]
 ====

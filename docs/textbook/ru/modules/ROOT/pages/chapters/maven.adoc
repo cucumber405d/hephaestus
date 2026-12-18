@@ -1,4 +1,5 @@
 = Maven
+:assembly-docname: maven
 
 [NOTE]
 ====

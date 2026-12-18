@@ -1,4 +1,5 @@
 = Service mesh
+:assembly-docname: service-mesh
 
 [NOTE]
 ====

@@ -1,0 +1,17 @@
+# The whole book as one PDF (root_level 0: the full navigation), next to the chapters: _exports/index.pdf.
+assembly:
+  root_level: 0
+  insert_start_page: true
+build:
+  # No Bundler in the image: the gems are installed globally
+  command: asciidoctor-pdf -r asciidoctor-kroki
+  dir: ./build/assembler-book
+  publish: true
+asciidoc:
+  attributes:
+    pdf-theme: ./pdf-theme.yml
+    pdf-fontsdir: /usr/share/fonts/truetype/noto;GEM_FONTS_DIR
+    kroki-server-url: http://kroki:8000
+    kroki-fetch-diagram: true
+    toc: ''
+    toclevels: 2

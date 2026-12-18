@@ -1,4 +1,5 @@
 = Безопасность поставок и секреты
+:assembly-docname: supply-chain
 
 [NOTE]
 ====

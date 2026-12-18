@@ -1,4 +1,5 @@
 = Hephaestus: микросервисы на Java и облачная платформа на работающем примере
+:assembly-docname: about
 :description: Учебник по Java, Kubernetes, GitHub Actions, Argo CD и DevOps на примере репозитория Hephaestus.
 
 Эта книга разбирает https://github.com/cucumber405d/hephaestus[Hephaestus] — учебный репозиторий из независимых

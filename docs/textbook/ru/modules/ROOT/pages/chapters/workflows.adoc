@@ -1,4 +1,5 @@
 = Оркестрация процессов (Temporal)
+:assembly-docname: workflows
 
 [NOTE]
 ====

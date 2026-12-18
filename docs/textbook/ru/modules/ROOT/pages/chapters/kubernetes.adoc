@@ -1,4 +1,5 @@
 = Kubernetes и платформа
+:assembly-docname: kubernetes
 
 [NOTE]
 ====

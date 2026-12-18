@@ -1,4 +1,5 @@
 = Качество кода и зависимостей
+:assembly-docname: quality
 
 [NOTE]
 ====

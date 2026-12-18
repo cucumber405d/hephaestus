@@ -1,4 +1,5 @@
 = Chaos engineering
+:assembly-docname: chaos
 
 [NOTE]
 ====

@@ -1,4 +1,5 @@
 = Feature flags
+:assembly-docname: feature-flags
 
 [NOTE]
 ====

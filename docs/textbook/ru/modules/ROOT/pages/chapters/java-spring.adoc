@@ -1,4 +1,5 @@
 = Java и Spring
+:assembly-docname: java-spring
 
 [NOTE]
 ====

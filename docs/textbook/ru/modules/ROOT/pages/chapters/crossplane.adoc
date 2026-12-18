@@ -1,4 +1,5 @@
 = Платформенные API (Crossplane)
+:assembly-docname: crossplane
 
 [NOTE]
 ====
