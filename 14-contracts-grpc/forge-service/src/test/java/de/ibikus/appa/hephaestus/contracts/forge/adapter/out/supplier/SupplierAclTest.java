@@ -3,8 +3,6 @@ package de.ibikus.appa.hephaestus.contracts.forge.adapter.out.supplier;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.sun.net.httpserver.HttpServer;
-import de.ibikus.appa.hephaestus.contracts.forge.domain.SupplyResult.Delivered;
-import de.ibikus.appa.hephaestus.contracts.forge.domain.SupplyResult.PermanentFailure;
 import de.ibikus.appa.hephaestus.contracts.forge.domain.SupplyResult.TransientFailure;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
@@ -12,7 +10,10 @@ import java.time.Duration;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
-/** The ACL's translation table: codes in, Forge's words out; slowness and nonsense are transient. */
+/**
+ * What the supplier's contract does not cover: slowness, nonsense and an unreachable supplier are transient. The
+ * status codes themselves are checked against the contract's stubs ({@link SupplierContractTest}).
+ */
 class SupplierAclTest {
 
     HttpServer server;
@@ -22,24 +23,6 @@ class SupplierAclTest {
         if (server != null) {
             server.stop(0);
         }
-    }
-
-    @Test
-    void status0IsDelivered() {
-        assertThat(gateway(answer(0, 5), 0, Duration.ofSeconds(1)).order("IRON-01", 5))
-                .isEqualTo(new Delivered(5));
-    }
-
-    @Test
-    void status42IsPermanentlyNotDeliverable() {
-        assertThat(gateway(answer(42, 0), 0, Duration.ofSeconds(1)).order("MITHRIL-01", 1))
-                .isEqualTo(new PermanentFailure(PermanentFailure.NOT_DELIVERABLE));
-    }
-
-    @Test
-    void status17IsAnUnknownArticle() {
-        assertThat(gateway(answer(17, 0), 0, Duration.ofSeconds(1)).order("FOO", 1))
-                .isEqualTo(new PermanentFailure(PermanentFailure.UNKNOWN_ARTICLE));
     }
 
     @Test

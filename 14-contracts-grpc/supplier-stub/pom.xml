@@ -58,10 +58,13 @@
                 <extensions>true</extensions>
                 <configuration>
                     <testFramework>JUNIT5</testFramework>
-                    <!-- Generate on every build: incremental generation skips the generated tests' source root when
-                         nothing changed, the compiler then drops their classes, and the contract tests silently do not
-                         run in a build that is not clean -->
+                    <!-- Generate on every build, not incrementally. Tests: with nothing to generate the plugin does not
+                         add their source root, the compiler drops their classes, and the contract tests silently do
+                         not run. Stubs and stubs jar: a changed contract (priority) did not reach the jar, and the
+                         consumer tested against the old stubs. Both only in a build that is not clean -->
                     <incrementalContractTests>false</incrementalContractTests>
+                    <incrementalContractStubs>false</incrementalContractStubs>
+                    <incrementalContractStubsJar>false</incrementalContractStubsJar>
                     <baseClassForTests>de.ibikus.appa.hephaestus.contracts.supplier.SupplierContractBase</baseClassForTests>
                 </configuration>
             </plugin>

@@ -1,6 +1,8 @@
 description: |
   An article in the assortment, in stock: status 0, the full quantity is delivered.
 name: geliefert
+# before the catch-all "unlesbar" (lower number wins in the stubs)
+priority: 1
 request:
   method: POST
   url: /lieferant/bestellung
