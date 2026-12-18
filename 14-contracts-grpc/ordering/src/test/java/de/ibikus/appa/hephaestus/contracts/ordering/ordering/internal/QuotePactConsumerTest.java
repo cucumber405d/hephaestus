@@ -39,6 +39,7 @@ class QuotePactConsumerTest {
 
     private static final String PROTO = "../contracts/src/main/proto/hephaestus/forge/v1/quote.proto";
 
+    // tag::quote-for-iron[]
     @Pact(consumer = "ordering")
     V4Pact quoteForIron(PactBuilder builder) {
         return builder.usingPlugin("protobuf")
@@ -58,6 +59,7 @@ class QuotePactConsumerTest {
                                         "expires_at", Map.of("seconds", "matching(integer, 1800000000)"))))
                 .toPact();
     }
+    // end::quote-for-iron[]
 
     @Pact(consumer = "ordering")
     V4Pact quoteForUnknownMaterial(PactBuilder builder) {

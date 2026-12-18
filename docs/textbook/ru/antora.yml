@@ -9,3 +9,29 @@ asciidoc:
     lang: ru
     experimental: ''
     source-highlighter: highlight.js
+# Code in the chapters comes from the repository by tag: the Collector copies the listed files (never build output)
+# into examples/, keeping their paths under the subproject - include::example$14/<path>[tag=...]. The worktree is
+# the repository root.
+ext:
+  collector:
+    - scan:
+        dir: 14-contracts-grpc
+        files:
+          - contracts/src/main/proto/**/*.proto
+          - contracts/src/main/avro/*.avsc
+          - ordering/src/test/java/**/QuotePactConsumerTest.java
+          - forge-service/src/main/java/**/HttpSupplier.java
+          - forge-service/src/test/java/**/SupplierContractTest.java
+          - supplier-stub/src/test/resources/contracts/**/*.yml
+          - supplier-stub/pom.xml
+        into: modules/ROOT/examples/14
+    # The book about itself (chapter "Как сделана эта книга"): its own build files, whole
+    - scan:
+        dir: docs/textbook
+        files:
+          - antora-playbook.yml
+          - Dockerfile
+          - compose.yaml
+          - scripts/build.sh
+          - ru/antora.yml
+        into: modules/ROOT/examples/textbook

@@ -9,6 +9,11 @@ content:
     - url: ./../..
       branches: HEAD
       start_paths: [docs/textbook/ru]
+antora:
+  extensions:
+    # Copies the repository files the chapters include into the component (see ext.collector in ru/antora.yml);
+    # the absolute path: the extensions live in the image, not next to the playbook
+    - require: /opt/antora/node_modules/@antora/collector-extension
 ui:
   bundle:
     url: /opt/antora/ui-bundle.zip

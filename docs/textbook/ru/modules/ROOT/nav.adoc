@@ -1,4 +1,5 @@
 * xref:index.adoc[О книге]
+* xref:chapters/this-book.adoc[Как сделана эта книга]
 * xref:chapters/java-spring.adoc[Java и Spring]
 * xref:chapters/contracts.adoc[Контракты между сервисами]
 * xref:chapters/cdc.adoc[CDC и Debezium]
