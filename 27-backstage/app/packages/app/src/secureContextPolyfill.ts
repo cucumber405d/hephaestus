@@ -1,6 +1,7 @@
 // The platform serves the portal over plain http (http://backstage.localtest.me). Browsers expose
 // crypto.randomUUID only in secure contexts (https or localhost), and the new frontend system's navigation calls it.
-// crypto.getRandomValues is available everywhere: build an RFC 4122 version 4 UUID from it.
+// crypto.getRandomValues is available everywhere: build an RFC 4122 version 4 UUID from it. Deliberate: the learning
+// stand stays on http (decision 2026-12-18); with HTTPS through the Gateway this file goes away.
 if (typeof globalThis.crypto?.randomUUID !== 'function' && globalThis.crypto?.getRandomValues) {
   const randomUUID = (): `${string}-${string}-${string}-${string}-${string}` => {
     const b = globalThis.crypto.getRandomValues(new Uint8Array(16));
