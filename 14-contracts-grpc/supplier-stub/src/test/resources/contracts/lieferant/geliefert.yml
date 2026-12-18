@@ -1,0 +1,22 @@
+description: |
+  An article in the assortment, in stock: status 0, the full quantity is delivered.
+name: geliefert
+request:
+  method: POST
+  url: /lieferant/bestellung
+  headers:
+    Content-Type: application/xml
+  body: "<Bestellung><ArtNr>IRON-01</ArtNr><Menge>5</Menge></Bestellung>"
+  matchers:
+    headers:
+      # RestClient may add a charset
+      - key: Content-Type
+        regex: "application/xml.*"
+    body:
+      - path: /Bestellung/ArtNr/text()
+        type: by_equality
+      - path: /Bestellung/Menge/text()
+        type: by_equality
+response:
+  status: 200
+  body: "<Antwort><Status>0</Status><Liefermenge>5</Liefermenge></Antwort>"

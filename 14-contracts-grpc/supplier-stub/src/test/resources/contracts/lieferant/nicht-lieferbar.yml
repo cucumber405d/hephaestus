@@ -1,0 +1,22 @@
+description: |
+  An article in the assortment the supplier can never deliver (MITHRIL-01): status 42, nothing delivered.
+name: nicht-lieferbar
+request:
+  method: POST
+  url: /lieferant/bestellung
+  headers:
+    Content-Type: application/xml
+  body: "<Bestellung><ArtNr>MITHRIL-01</ArtNr><Menge>1</Menge></Bestellung>"
+  matchers:
+    headers:
+      # RestClient may add a charset
+      - key: Content-Type
+        regex: "application/xml.*"
+    body:
+      - path: /Bestellung/ArtNr/text()
+        type: by_equality
+      - path: /Bestellung/Menge/text()
+        type: by_equality
+response:
+  status: 200
+  body: "<Antwort><Status>42</Status><Liefermenge>0</Liefermenge></Antwort>"

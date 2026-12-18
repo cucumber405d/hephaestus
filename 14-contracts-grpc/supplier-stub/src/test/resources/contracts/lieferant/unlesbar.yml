@@ -1,0 +1,17 @@
+description: |
+  An order without an article number cannot be read: 400 with a short XML error, no status code.
+name: unlesbar
+request:
+  method: POST
+  url: /lieferant/bestellung
+  headers:
+    Content-Type: application/xml
+  # the whole body, not by XPath: matched by Menge alone, the stub would also answer "FOO x 1" with 400
+  body: "<Bestellung><Menge>1</Menge></Bestellung>"
+  matchers:
+    headers:
+      - key: Content-Type
+        regex: "application/xml.*"
+response:
+  status: 400
+  body: "<Fehler>Bestellung unlesbar</Fehler>"

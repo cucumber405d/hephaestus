@@ -33,6 +33,12 @@
             <artifactId>spring-boot-starter-webmvc-test</artifactId>
             <scope>test</scope>
         </dependency>
+        <!-- The generated provider tests (contracts in src/test/resources/contracts) -->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-contract-verifier</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>
@@ -44,6 +50,20 @@
             <plugin>
                 <groupId>com.google.cloud.tools</groupId>
                 <artifactId>jib-maven-plugin</artifactId>
+            </plugin>
+            <!-- Contracts -> provider tests (generated, run by surefire) and the "stubs" jar for consumers -->
+            <plugin>
+                <groupId>org.springframework.cloud</groupId>
+                <artifactId>spring-cloud-contract-maven-plugin</artifactId>
+                <extensions>true</extensions>
+                <configuration>
+                    <testFramework>JUNIT5</testFramework>
+                    <!-- Generate on every build: incremental generation skips the generated tests' source root when
+                         nothing changed, the compiler then drops their classes, and the contract tests silently do not
+                         run in a build that is not clean -->
+                    <incrementalContractTests>false</incrementalContractTests>
+                    <baseClassForTests>de.ibikus.appa.hephaestus.contracts.supplier.SupplierContractBase</baseClassForTests>
+                </configuration>
             </plugin>
         </plugins>
     </build>
