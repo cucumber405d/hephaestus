@@ -43,6 +43,8 @@ spec:
   lifecycle: experimental
   owner: hephaestus
   system: foundations
+  providesApis:
+  - catalog-openapi
 ---
 apiVersion: backstage.io/v1alpha1
 kind: Component

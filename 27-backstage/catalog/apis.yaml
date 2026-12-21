@@ -1,4 +1,17 @@
-# APIs with a definition in the repository (the catalog OpenAPI is generated at run time by springdoc, no file)
+# APIs with a definition in the repository; the portal renders each definition from GitHub main
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata:
+  name: catalog-openapi
+  description: 'Catalog: категории и изделия (REST, OpenAPI 3.1, рукописный контракт, 02)'
+spec:
+  type: openapi
+  lifecycle: production
+  owner: hephaestus
+  system: foundations
+  definition:
+    $text: https://github.com/cucumber405d/hephaestus/blob/main/02-rest-service/catalog/src/main/resources/static/catalog-api.yaml
+---
 apiVersion: backstage.io/v1alpha1
 kind: API
 metadata:

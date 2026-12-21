@@ -19,7 +19,7 @@ http://backstage.localtest.me ─► Gateway platform ─► HTTPRoute backstage
 
 | Источник | Что | Как обновляется |
 |---|---|---|
-| `catalog/` в образе | 5 систем, Component на каждый подпроект и на репо, группа, 2 API (gRPC и AsyncAPI из 14), шаблон | сборкой образа; `catalog-check.sh` сверяет с каталогами репо |
+| `catalog/` в образе | 5 систем, Component на каждый подпроект и на репо, группа, 3 API (OpenAPI каталога 02, gRPC и AsyncAPI из 14), шаблон | сборкой образа; `catalog-check.sh` сверяет с каталогами репо |
 | `catalog-team/` на GitHub (`main`) | Component заказанных приложений | каталог сам перечитывает URL-локацию раз в несколько минут |
 
 TechDocs: исходники корня, 25, 26, 27 раскладывает `build-image.sh` (README → `index.md`, `docs/` без рабочих
@@ -38,9 +38,10 @@ TechDocs: исходники корня, 25, 26, 27 раскладывает `bu
 
 ## Проверки
 
-- `catalog-check.sh`: каждый подпроект ↔ Component, уникальные имена, TechDocs ровно у `techdocs.list`; фикстура
-  ловит лишний подпроект.
-- `e2e.sh` (`e2e.py`): healthcheck; все Component; TechDocs 26 собирается (`/api/techdocs/sync/...`) и отдаётся;
+- `catalog-check.sh`: каждый подпроект ↔ Component, уникальные имена, TechDocs ровно у `techdocs.list`, определение
+  API ссылается на существующий файл репозитория, `providesApis`/`consumesApis` называют объявленные API; фикстуры
+  ловят лишний подпроект, определение на несуществующий файл и необъявленный API.
+- `e2e.sh` (`e2e.py`): healthcheck; все Component; все API с определениями, `catalog-openapi` — контракт 02; TechDocs 26 собирается (`/api/techdocs/sync/...`) и отдаётся;
   dry-run шаблона (`POST /api/scaffolder/v2/dry-run`) — три файла, App равен фикстуре, имя `Bad_Name` → 400;
   плагин Kubernetes (`POST /api/kubernetes/services/<имя>`) видит поды каталога 02.
 - CI `27-backstage.yml`: checks → e2e-kind (тот же `build-image.sh`) → publish на main.

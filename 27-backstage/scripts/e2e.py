@@ -3,7 +3,8 @@
 
     e2e.py [base-url] [host]        (defaults http://127.0.0.1, backstage.localtest.me)
 
-healthcheck; every subproject Component in the catalog API; TechDocs of 26 built and served; the template new-app in
+healthcheck; every subproject Component in the catalog API; every API of catalog/apis.yaml with its definition read
+from GitHub; TechDocs of 26 built and served; the template new-app in
 dry-run mode — three files (App equal to the fixture, catalog Component, impact file), publish not executed — and a
 name against the schema refused; the Kubernetes plugin sees the pods of 02's catalog. Prints "E2E OK".
 """
@@ -67,6 +68,23 @@ def main():
     else:
         fail(f"catalog misses {sorted(set(subprojects) - names)}")
     ok(f"catalog: all {len(subprojects)} subproject Components")
+
+    # Each declared API with its definition: a $text placeholder that cannot be read leaves the entity out
+    declared = sorted(d["metadata"]["name"] for d in yaml.safe_load_all(
+        (ROOT / "27-backstage/catalog/apis.yaml").read_text(encoding="utf-8")) if d and d.get("kind") == "API")
+    for _ in range(20):
+        status, body = call("GET", "/api/catalog/entities?filter=kind=api&fields=metadata.name,spec.definition",
+                            token=token)
+        apis = {e["metadata"]["name"]: e.get("spec", {}).get("definition", "") for e in json.loads(body)} \
+            if status == 200 else {}
+        if all(apis.get(name) for name in declared):
+            break
+        time.sleep(10)
+    else:
+        fail(f"APIs without a definition: {[n for n in declared if not apis.get(n)]}")
+    if "openapi:" not in apis["catalog-openapi"]:
+        fail("catalog-openapi: the definition is not the OpenAPI contract of 02")
+    ok(f"catalog: all {len(declared)} APIs with their definitions, catalog-openapi is the contract of 02")
 
     # The catalog may still hold an entity from before a restart: retry the build for a few minutes
     for _ in range(10):

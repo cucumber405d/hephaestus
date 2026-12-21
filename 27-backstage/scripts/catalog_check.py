@@ -4,7 +4,9 @@
     catalog_check.py <repo-root>
 
 Every subproject directory (NN-name) has a Component of the same name and every Component names an existing
-directory; kind/name pairs are unique; exactly the directories in techdocs.list carry backstage.io/techdocs-ref.
+directory; kind/name pairs are unique; exactly the directories in techdocs.list carry backstage.io/techdocs-ref;
+an API whose definition links to this repository's main branch names an existing file; every API a Component
+provides or consumes is declared.
 Prints "CATALOG OK" or one line per problem and exits 1.
 """
 import pathlib
@@ -14,6 +16,7 @@ import sys
 import yaml
 
 SUBPROJECT = re.compile(r"^\d\d-[a-z0-9-]+$")
+REPO_BLOB = "https://github.com/cucumber405d/hephaestus/blob/main/"
 
 
 def load_entities(catalog_dir):
@@ -55,6 +58,21 @@ def check(root):
             problems.append(f"Component {name} has techdocs-ref but is not in techdocs.list")
         if not has and folder in wanted:
             problems.append(f"Component {name} is in techdocs.list but has no techdocs-ref")
+    apis = {e["metadata"]["name"]: e for _, e in entities if e.get("kind") == "API"}
+    for name, e in sorted(apis.items()):
+        text = (e.get("spec", {}).get("definition") or {})
+        url = text.get("$text", "") if isinstance(text, dict) else ""
+        if url.startswith(REPO_BLOB):
+            path = url[len(REPO_BLOB):]
+            if not (root / path).is_file():
+                problems.append(f"API {name}: definition {path} does not exist")
+    for name, e in sorted(components.items()):
+        spec = e.get("spec", {})
+        for relation in ("providesApis", "consumesApis"):
+            for api in spec.get(relation) or []:
+                if api not in apis:
+                    verb = "provides" if relation == "providesApis" else "consumes"
+                    problems.append(f"Component {name} {verb} unknown API {api}")
     return problems
 
 

@@ -17,7 +17,7 @@ merge (PR #70, #71).
 |---|---|
 | Приложение (create-app 0.9.5) | `app/`; правки: `app-config*.yaml`, `packages/app/src/secureContextPolyfill.ts` |
 | Образ | `Dockerfile`, `scripts/build-image.sh` (Node в контейнере `node:24`) |
-| Каталог | `catalog/` (подпроекты, системы, API 14), `catalog-team/` (заказанные приложения, читается с GitHub) |
+| Каталог | `catalog/` (подпроекты, системы, API 02 и 14), `catalog-team/` (заказанные приложения, читается с GitHub) |
 | Шаблон golden path | `templates/new-app/` |
 | Заказы | `team/` (Argo CD `backstage-team`) |
 | Проверки | `scripts/test/catalog-check.sh`, `scripts/e2e.sh` |
