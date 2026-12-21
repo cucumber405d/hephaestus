@@ -35,8 +35,9 @@ module.exports.register = function ({ config }) {
         const example = contentCatalog.getById({ component, version, module, family: 'example', relative: `${root}/${relative}` })
         // tag::link[]
         const lines = example && fragmentLines(example.contents.toString(), attrs)
-        const url = `${repoUrl}/${dir}/${relative}${lines ? `#L${lines[0]}-L${lines[1]}` : ''}`
-        return `.link:++${url}++[\`+${shortPath(`${dir}/${relative}`)}+\`${lines ? `, строки ${lines[0]}–${lines[1]}` : ''}]\n${block}include::example$${root}/${relative}[${attrs}]`
+        const path = dir === '.' ? relative : `${dir}/${relative}` // '.' = the repository root
+        const url = `${repoUrl}/${path}${lines ? `#L${lines[0]}-L${lines[1]}` : ''}`
+        return `.link:++${url}++[\`+${shortPath(path)}+\`${lines ? `, строки ${lines[0]}–${lines[1]}` : ''}]\n${block}include::example$${root}/${relative}[${attrs}]`
         // end::link[]
       })
       if (linked !== source) page.contents = Buffer.from(linked)
