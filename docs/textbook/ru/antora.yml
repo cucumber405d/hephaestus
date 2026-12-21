@@ -39,6 +39,8 @@ asciidoc:
     w-serialization: https://ru.wikipedia.org/wiki/Сериализация
     w-asciidoc: https://ru.wikipedia.org/wiki/AsciiDoc
     w-markup: https://ru.wikipedia.org/wiki/Язык_разметки
+    w-adt: https://ru.wikipedia.org/wiki/Алгебраический_тип_данных
+    w-patterns: https://ru.wikipedia.org/wiki/Сопоставление_с_образцом
     w-depshell: https://ru.wikipedia.org/wiki/Ад_зависимостей
     w-versioning: https://ru.wikipedia.org/wiki/Нумерация_версий_программного_обеспечения
     w-java: https://ru.wikipedia.org/wiki/Java
@@ -118,6 +120,13 @@ ext:
           - renovate.json
           - platform/apps/values.yaml
         into: modules/ROOT/examples/repo
+    - scan:
+        dir: 01-modern-java
+        files:
+          - features/src/main/java/**/java17/PaymentResult.java
+          - features/src/main/java/**/java21/PaymentHandler.java
+          - features/src/main/java/**/java21/SupplierFanOut.java
+        into: modules/ROOT/examples/01
     - scan:
         dir: 02-rest-service
         files:
