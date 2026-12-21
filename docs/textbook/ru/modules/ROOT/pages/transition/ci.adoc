@@ -1,7 +1,7 @@
 = 5.1 CI на GitHub Actions: workflow, кэши, матрицы, composite actions
 
 [TIP]
-.Есть в Hephaestus
+.Есть в {hephaestus}
 ====
-Тема освоена (03, все). Текст главы — в работе.
+Тема освоена ({sp-03}, все). Текст главы — в работе.
 ====

@@ -22,17 +22,17 @@
 
 [cols="2,3,3,2"]
 |===
-| Способ | Как работает | Формат контракта | В Hephaestus
+| Способ | Как работает | Формат контракта | В {hephaestus}
 
 | Синхронный запрос — ответ
 | потребитель вызывает провайдера и ждёт ответа
 | OpenAPI (REST поверх HTTP), Protobuf (gRPC)
-| 02 (REST), 14 (gRPC)
+| {sp-02} (REST), {sp-14} (gRPC)
 
 | Асинхронные события
 | производитель кладёт сообщение в брокер (Kafka), потребитель читает его, когда сможет
 | Avro или JSON Schema в реестре схем, AsyncAPI
-| 09, 14
+| {sp-09}, {sp-14}
 |===
 
 Глава разбирает оба способа: что такое каждый формат, как он выглядит, как в нём менять контракт, не ломая
@@ -74,9 +74,9 @@ flowchart TB
 == 2.5.1 REST, OpenAPI и Problem Details
 
 [TIP]
-.Есть в Hephaestus
+.Есть в {hephaestus}
 ====
-Подпроект 02 (каталог), дополнения — в 18.
+Подпроект {sp-02} (каталог), дополнения — в {sp-18}.
 ====
 
 === 2.5.1.1 Что это такое
@@ -104,11 +104,11 @@ paths:
 
 Контракт можно писать двумя путями. *Code-first*: сначала код с аннотациями, описание генерируется из него — быстро
 на старте, но контракт становится побочным продуктом кода и меняется незаметно. *Contract-first*: сначала
-описание, его обсуждают и ревьюят, код генерируется из него. В Hephaestus — contract-first.
+описание, его обсуждают и ревьюят, код генерируется из него. В {hephaestus} — contract-first.
 
 === 2.5.1.2 Как это сделано в каталоге
 
-В каталоге из 02 API описан *до* кода:
+В каталоге из {sp-02} API описан *до* кода:
 https://github.com/cucumber405d/hephaestus/blob/main/02-rest-service/catalog/src/main/resources/static/catalog-api.yaml[`catalog-api.yaml`]
 (OpenAPI 3.1) пишется руками, `openapi-generator`
 генерирует из него Java-интерфейсы и DTO (классы, описывающие тела запросов и ответов), контроллеры
@@ -151,9 +151,9 @@ https://github.com/cucumber405d/hephaestus/blob/main/02-rest-service/catalog/src
 == 2.5.2 gRPC и Protobuf
 
 [TIP]
-.Есть в Hephaestus
+.Есть в {hephaestus}
 ====
-Подпроект 14: котировка Ordering → Forge.
+Подпроект {sp-14}: котировка Ordering → Forge.
 ====
 
 === 2.5.2.1 Что это такое
@@ -198,9 +198,9 @@ Wire-совместимо — ещё не значит безопасно. Ес�
 == 2.5.3 События: Avro, реестр схем, AsyncAPI
 
 [TIP]
-.Есть в Hephaestus
+.Есть в {hephaestus}
 ====
-Подпроекты 09 (Kafka) и 14 (схемы событий).
+Подпроекты {sp-09} (Kafka) и {sp-14} (схемы событий).
 ====
 
 === 2.5.3.1 Что это такое
@@ -266,9 +266,9 @@ include::example$14/contracts/src/main/avro/work_order_request.avsc[]
 == 2.5.4 Контрактные тесты: Pact и Spring Cloud Contract
 
 [TIP]
-.Есть в Hephaestus
+.Есть в {hephaestus}
 ====
-Подпроект 14: Pact для gRPC-котировки, Spring Cloud Contract для HTTP-поставщика.
+Подпроект {sp-14}: Pact для gRPC-котировки, Spring Cloud Contract для HTTP-поставщика.
 ====
 
 === 2.5.4.1 Что это такое
@@ -373,7 +373,7 @@ include::example$14/supplier-stub/src/test/resources/contracts/lieferant/unlesba
 | Языки | любые | JVM; остальные — через Docker-обёртки
 | gRPC | protobuf-плагин | с 5.x экспериментально: тела двоичные, `grpc-status` не проверить
 | Где живёт контракт | Pact Broker: версии, `can-i-deploy` | stubs-jar в Maven-репозитории
-| В подпроекте 14 | котировка Ordering → Forge | заказ Forge → поставщик
+| В подпроекте {sp-14} | котировка Ordering → Forge | заказ Forge → поставщик
 |===
 
 Правило выбора короткое. Если провайдер свой и потребителей несколько — Pact: каждый потребитель фиксирует только
@@ -404,11 +404,11 @@ Spring Cloud Contract: контракт заодно становится док
 == 2.5.6 Чего пока нет
 
 [IMPORTANT]
-.Пока нет в Hephaestus
+.Пока нет в {hephaestus}
 ====
 * *Pact Broker и `can-i-deploy`.* Сейчас pact-файл лежит в репозитории и проверяется на последней версии Forge.
   Брокер хранит версии и окружения и отвечает на вопрос «можно ли выкатить эту версию в prod» до деплоя.
-* *`openapi-diff` в CI* для REST-контрактов 02.
+* *`openapi-diff` в CI* для REST-контрактов {sp-02}.
 ====
 
 Вопросы для самопроверки:

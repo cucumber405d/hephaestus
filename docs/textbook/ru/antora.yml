@@ -7,6 +7,38 @@ nav:
 asciidoc:
   attributes:
     lang: ru
+    # Links to the repository and its subprojects (open in a new tab: external): {hephaestus}, {sp-14}, {gh-docs}
+    hephaestus: link:https://github.com/cucumber405d/hephaestus[Hephaestus]
+    gh-tree: https://github.com/cucumber405d/hephaestus/tree/main
+    gh-blob: https://github.com/cucumber405d/hephaestus/blob/main
+    sp-01: link:https://github.com/cucumber405d/hephaestus/tree/main/01-modern-java[01]
+    sp-02: link:https://github.com/cucumber405d/hephaestus/tree/main/02-rest-service[02]
+    sp-03: link:https://github.com/cucumber405d/hephaestus/tree/main/03-containers-ci[03]
+    sp-04: link:https://github.com/cucumber405d/hephaestus/tree/main/04-k8s-basics[04]
+    sp-05: link:https://github.com/cucumber405d/hephaestus/tree/main/05-platform-gitops[05]
+    sp-06: link:https://github.com/cucumber405d/hephaestus/tree/main/06-service-communication[06]
+    sp-07: link:https://github.com/cucumber405d/hephaestus/tree/main/07-security[07]
+    sp-08: link:https://github.com/cucumber405d/hephaestus/tree/main/08-resilience[08]
+    sp-09: link:https://github.com/cucumber405d/hephaestus/tree/main/09-events-kafka[09]
+    sp-10: link:https://github.com/cucumber405d/hephaestus/tree/main/10-outbox-saga[10]
+    sp-11: link:https://github.com/cucumber405d/hephaestus/tree/main/11-observability[11]
+    sp-12: link:https://github.com/cucumber405d/hephaestus/tree/main/12-scaling-operations[12]
+    sp-13: link:https://github.com/cucumber405d/hephaestus/tree/main/13-modular-monolith[13]
+    sp-14: link:https://github.com/cucumber405d/hephaestus/tree/main/14-contracts-grpc[14]
+    sp-15: link:https://github.com/cucumber405d/hephaestus/tree/main/15-cdc-debezium[15]
+    sp-16: link:https://github.com/cucumber405d/hephaestus/tree/main/16-cqrs-event-sourcing[16]
+    sp-17: link:https://github.com/cucumber405d/hephaestus/tree/main/17-workflow-orchestration[17]
+    sp-18: link:https://github.com/cucumber405d/hephaestus/tree/main/18-fast-startup[18]
+    sp-19: link:https://github.com/cucumber405d/hephaestus/tree/main/19-service-mesh[19]
+    sp-20: link:https://github.com/cucumber405d/hephaestus/tree/main/20-progressive-delivery[20]
+    sp-21: link:https://github.com/cucumber405d/hephaestus/tree/main/21-supply-chain-secrets[21]
+    sp-22: link:https://github.com/cucumber405d/hephaestus/tree/main/22-quality-gates[22]
+    sp-23: link:https://github.com/cucumber405d/hephaestus/tree/main/23-feature-flags[23]
+    sp-24: link:https://github.com/cucumber405d/hephaestus/tree/main/24-chaos-engineering[24]
+    sp-25: link:https://github.com/cucumber405d/hephaestus/tree/main/25-crossplane[25]
+    sp-26: link:https://github.com/cucumber405d/hephaestus/tree/main/26-knative[26]
+    sp-27: link:https://github.com/cucumber405d/hephaestus/tree/main/27-backstage[27]
+    sp-28: link:https://github.com/cucumber405d/hephaestus/tree/main/28-bdd-e2e[28]
     experimental: ''
     source-highlighter: highlight.js
 # tag::collector[]
