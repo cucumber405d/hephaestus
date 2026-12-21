@@ -39,6 +39,9 @@ asciidoc:
     w-serialization: https://ru.wikipedia.org/wiki/Сериализация
     w-asciidoc: https://ru.wikipedia.org/wiki/AsciiDoc
     w-markup: https://ru.wikipedia.org/wiki/Язык_разметки
+    w-adt: https://ru.wikipedia.org/wiki/Алгебраический_тип_данных
+    w-patterns: https://ru.wikipedia.org/wiki/Сопоставление_с_образцом
+    w-di: https://ru.wikipedia.org/wiki/Внедрение_зависимости
     w-depshell: https://ru.wikipedia.org/wiki/Ад_зависимостей
     w-versioning: https://ru.wikipedia.org/wiki/Нумерация_версий_программного_обеспечения
     w-java: https://ru.wikipedia.org/wiki/Java
@@ -119,11 +122,32 @@ ext:
           - platform/apps/values.yaml
         into: modules/ROOT/examples/repo
     - scan:
+        dir: 01-modern-java
+        files:
+          - features/src/main/java/**/java17/PaymentResult.java
+          - features/src/main/java/**/java21/PaymentHandler.java
+          - features/src/main/java/**/java21/SupplierFanOut.java
+        into: modules/ROOT/examples/01
+    - scan:
         dir: 02-rest-service
         files:
           - catalog/src/main/resources/db/migration/V2__item.sql
           - catalog/src/main/resources/application.yaml
           - catalog/src/test/java/**/PostgresTestcontainers.java
+          - catalog/src/main/resources/application-local.yaml
+          - catalog/src/main/java/**/domain/Money.java
+          - catalog/src/main/java/**/application/service/ItemService.java
+          - catalog/src/main/java/**/adapter/out/persistence/JpaCategoryRepository.java
+          - catalog/src/main/java/**/adapter/in/web/ETags.java
+          - catalog/src/test/java/**/HexagonalArchitectureTest.java
+          - catalog/src/test/java/**/OptimisticLockingIT.java
+          - catalog/pom.xml
+          - catalog/src/main/resources/static/catalog-api.yaml
+          - catalog/src/main/java/**/adapter/in/web/SwaggerUiConfiguration.java
+          - catalog/src/main/java/**/adapter/in/web/ItemsController.java
+          - catalog/src/test/java/**/CatalogScenarioIT.java
+          - catalog/src/test/java/**/OperationsIT.java
+          - catalog/src/test/java/**/GeneratedApiTest.java
         into: modules/ROOT/examples/02
     - scan:
         dir: 04-k8s-basics

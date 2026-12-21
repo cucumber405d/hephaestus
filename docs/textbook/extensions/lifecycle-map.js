@@ -6,7 +6,7 @@
 // map can never disagree with the book. No placeholder, or an empty map, is an error.
 
 const PLACEHOLDER = 'lifecycle-map::[]'
-const NAV_RX = /^(\*{1,2}) xref:([^[\]]+)\[\]\s*$/
+const NAV_RX = /^(\*{1,3}) xref:([^[\]]+)\[\]\s*$/
 const SP_RX = /\{sp-(\d\d)\}/g
 
 module.exports.register = function ({ config }) {
@@ -39,7 +39,8 @@ module.exports.register = function ({ config }) {
 }
 
 // tag::read[]
-// [{ ref, chapters: [{ ref, subprojects: ['02', ...], state }] }] in navigation order
+// [{ ref, chapters: [{ ref, subprojects: ['02', ...], state }] }] in navigation order; an article nested under a
+// chapter (***) is listed as a chapter of the same part
 function readNav (text, pageOf) {
   const parts = []
   for (const line of text.split('\n')) {
