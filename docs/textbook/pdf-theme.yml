@@ -39,32 +39,38 @@ footer:
       content: '{page-number}'
     right:
       content: '{author} · Hephaestus'
-# The cover (the title page of the book and of every part): the forge emblem, the title, the book's line, the author
-# with links, the version. The texts come from attributes in antora-playbook.yml (book-tagline, author, author-*).
+# The cover (the title page of the book and of every part): the forge emblem, the title (a part's name in orange as
+# the subtitle), the book's line, the author with links. The texts come from attributes in antora-playbook.yml
+# (book-tagline, author, author-*). The authors content goes through AsciiDoc substitutions, so it is AsciiDoc, not
+# HTML: HTML tags would be escaped and printed as text.
 title-page:
   align: left
   logo:
-    image: image:hephaestus-logo.svg[pdfwidth=1.7in]
-    top: 10%
+    image: image:hephaestus-logo.svg[pdfwidth=1.5in]
+    top: 8%
     align: left
   title:
-    top: 42%
-    font-size: 34
+    top: 38%
+    font-size: 38
     font-color: '#2b3a4a'
     font-style: bold
     line-height: 1.1
   subtitle:
-    font-size: 17
+    font-size: 18
     font-color: '#e8742a'
     font-style: normal
-    margin-top: 8
+    margin-top: 6
   authors:
-    margin-top: 30
-    font-size: 11
+    margin-top: 28
+    font-size: 12
     font-color: '#2b3a4a'
     content:
-      name-only: '<font size="14" color="#555555">{book-tagline}</font><br><br><strong>{author}</strong><br><a href="{author-linkedin}">LinkedIn</a> · <a href="{author-github}">GitHub</a>'
+      name-only: "[.tagline]#{book-tagline}# +\n{nbsp} +\n*{author}* +\nlink:{author-linkedin}[LinkedIn] · link:{author-github}[GitHub]"
+  # The version line would read "Версия Русский, <date>": the language is not a version
   revision:
-    margin-top: 24
-    font-color: '#777777'
-
+    display: none
+# The book's line on the cover
+role:
+  tagline:
+    font-size: 15
+    font-color: '#555555'
