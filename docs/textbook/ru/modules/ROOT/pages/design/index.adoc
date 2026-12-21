@@ -1,0 +1,12 @@
+= 2 Design — сверху вниз
+:assembly-docname: part-2-design
+
+Главы этой части:
+
+* xref:design/architecture-as-code.adoc[]
+* xref:design/decisions.adoc[]
+* xref:design/strategic-ddd.adoc[]
+* xref:design/architecture-styles.adoc[]
+* xref:design/api-and-contracts.adoc[]
+* xref:design/data.adoc[]
+* xref:design/threat-modeling.adoc[]

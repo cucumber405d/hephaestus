@@ -1,0 +1,10 @@
+= 6 Operate — работа сервиса
+:assembly-docname: part-6-operate
+
+Главы этой части:
+
+* xref:operate/platform.adoc[]
+* xref:operate/scaling.adoc[]
+* xref:operate/secrets-certs.adoc[]
+* xref:operate/backup-dr.adoc[]
+* xref:operate/finops.adoc[]

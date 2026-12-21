@@ -1,8 +1,0 @@
-= Java и Spring
-:assembly-docname: java-spring
-
-[NOTE]
-====
-Глава в работе. Её план — вопросы раздела «Java и Spring» в
-https://github.com/cucumber405d/hephaestus/blob/main/docs/textbook/questions.md[questions.md].
-====

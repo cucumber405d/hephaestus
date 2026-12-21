@@ -1,0 +1,9 @@
+= 0 Введение
+:assembly-docname: part-0-intro
+
+Главы этой части:
+
+* xref:index.adoc[]
+* xref:intro/this-book.adoc[]
+* xref:intro/domain.adoc[]
+* xref:intro/lifecycle-map.adoc[]

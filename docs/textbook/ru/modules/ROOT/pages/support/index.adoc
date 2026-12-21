@@ -1,0 +1,9 @@
+= 8 Support — когда что-то сломалось
+:assembly-docname: part-8-support
+
+Главы этой части:
+
+* xref:support/incidents.adoc[]
+* xref:support/postmortems.adoc[]
+* xref:support/chaos.adoc[]
+* xref:support/service-desk.adoc[]

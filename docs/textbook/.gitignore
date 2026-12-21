@@ -1,1 +1,2 @@
-build/
+# only the build output next to this file, not pages/build/ (part 4 "Build" of the book)
+/build/

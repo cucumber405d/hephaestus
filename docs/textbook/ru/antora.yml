@@ -37,5 +37,6 @@ ext:
           - antora-assembler.yml
           - antora-assembler-book.yml
           - ui/partials/head-meta.hbs
+          - extensions/numbering.js
           - pdf-theme.yml
         into: modules/ROOT/examples/textbook

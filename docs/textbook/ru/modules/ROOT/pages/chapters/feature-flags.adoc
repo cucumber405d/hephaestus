@@ -1,8 +1,0 @@
-= Feature flags
-:assembly-docname: feature-flags
-
-[NOTE]
-====
-Глава в работе. Её план — вопросы раздела «Feature flags» в
-https://github.com/cucumber405d/hephaestus/blob/main/docs/textbook/questions.md[questions.md].
-====

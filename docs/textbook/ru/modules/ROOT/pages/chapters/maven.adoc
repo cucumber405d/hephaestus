@@ -1,8 +1,0 @@
-= Maven
-:assembly-docname: maven
-
-[NOTE]
-====
-Глава в работе. Её план — вопросы раздела «Maven» в
-https://github.com/cucumber405d/hephaestus/blob/main/docs/textbook/questions.md[questions.md].
-====

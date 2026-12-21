@@ -1,7 +1,8 @@
 # The whole book as one PDF (root_level 0: the full navigation), next to the chapters: _exports/index.pdf.
 assembly:
   root_level: 0
-  insert_start_page: true
+  # The start page (0.1) is in the navigation already: inserting it again would duplicate it
+  insert_start_page: false
 build:
   # No Bundler in the image: the gems are installed globally
   command: asciidoctor-pdf -r asciidoctor-kroki

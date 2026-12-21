@@ -1,8 +1,0 @@
-= Портал разработчика (Backstage)
-:assembly-docname: backstage
-
-[NOTE]
-====
-Глава в работе. Её план — вопросы раздела «Backstage» в
-https://github.com/cucumber405d/hephaestus/blob/main/docs/textbook/questions.md[questions.md].
-====

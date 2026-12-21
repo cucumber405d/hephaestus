@@ -1,8 +1,0 @@
-= Быстрый старт JVM
-:assembly-docname: fast-startup
-
-[NOTE]
-====
-Глава в работе. Её план — вопросы раздела «Быстрый старт и производительность JVM» в
-https://github.com/cucumber405d/hephaestus/blob/main/docs/textbook/questions.md[questions.md].
-====

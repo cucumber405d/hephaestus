@@ -1,0 +1,7 @@
+= 6.1 Платформа: Kubernetes, Gateway API, service mesh
+
+[TIP]
+.Есть в Hephaestus
+====
+Тема освоена (04, 05, 19). Текст главы — в работе.
+====

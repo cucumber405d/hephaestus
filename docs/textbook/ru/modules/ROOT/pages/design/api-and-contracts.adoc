@@ -1,0 +1,40 @@
+= 2.5 Проектирование API и контрактов
+
+== 2.5.1 REST и OpenAPI, версионирование, problem+json
+
+[TIP]
+.Есть в Hephaestus
+====
+Тема освоена (02, 18). Текст главы — в работе.
+====
+
+== 2.5.2 gRPC и Protobuf
+
+[TIP]
+.Есть в Hephaestus
+====
+Тема освоена (14). Текст главы — в работе.
+====
+
+== 2.5.3 События: AsyncAPI, Avro, реестр схем
+
+[TIP]
+.Есть в Hephaestus
+====
+Тема освоена (09, 14). Текст главы — в работе.
+====
+
+== 2.5.4 Контрактные тесты: Pact и Spring Cloud Contract
+
+[TIP]
+.Есть в Hephaestus
+====
+Тема освоена (14). Текст главы — в работе; это пилотная глава книги.
+====
+
+Фрагмент ниже не скопирован, а включён из файла по метке `order`: если метку убрать, книга не соберётся.
+
+[source,java]
+----
+include::example$14/forge-service/src/main/java/de/ibikus/appa/hephaestus/contracts/forge/adapter/out/supplier/HttpSupplier.java[tag=order]
+----

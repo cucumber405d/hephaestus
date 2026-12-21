@@ -1,8 +1,0 @@
-= Docker и окружение
-:assembly-docname: docker
-
-[NOTE]
-====
-Глава в работе. Её план — вопросы раздела «Docker и окружение» в
-https://github.com/cucumber405d/hephaestus/blob/main/docs/textbook/questions.md[questions.md].
-====

@@ -1,0 +1,8 @@
+= 7 Deliver — сервис для пользователя
+:assembly-docname: part-7-deliver
+
+Главы этой части:
+
+* xref:deliver/observability.adoc[]
+* xref:deliver/slo.adoc[]
+* xref:deliver/developer-portal.adoc[]

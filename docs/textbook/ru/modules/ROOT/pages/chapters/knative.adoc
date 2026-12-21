@@ -1,8 +1,0 @@
-= Serverless (Knative)
-:assembly-docname: knative
-
-[NOTE]
-====
-Глава в работе. Её план — вопросы раздела «Knative» в
-https://github.com/cucumber405d/hephaestus/blob/main/docs/textbook/questions.md[questions.md].
-====

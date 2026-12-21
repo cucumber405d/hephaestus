@@ -1,8 +1,0 @@
-= Прогрессивная доставка и SLO
-:assembly-docname: progressive-delivery
-
-[NOTE]
-====
-Глава в работе. Её план — вопросы раздела «Прогрессивная доставка и SLO» в
-https://github.com/cucumber405d/hephaestus/blob/main/docs/textbook/questions.md[questions.md].
-====

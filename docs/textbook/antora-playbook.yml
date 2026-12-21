@@ -14,7 +14,10 @@ antora:
     # Copies the repository files the chapters include into the component (see ext.collector in ru/antora.yml);
     # the absolute path: the extensions live in the image, not next to the playbook
     - require: /opt/antora/node_modules/@antora/collector-extension
-    # The PDFs: Assembler merges pages in navigation order and runs asciidoctor-pdf - one PDF per chapter
+    # Numbering 1.1.1.1 written in the sources, checked against the navigation (extensions/numbering.js);
+    # before the PDFs, so a wrong number fails fast
+    - require: ./extensions/numbering.js
+    # The PDFs: Assembler merges pages in navigation order and runs asciidoctor-pdf - one PDF per part
     # (antora-assembler.yml) and the whole book (antora-assembler-book.yml)
     - require: /opt/antora/node_modules/@antora/pdf-extension
       config_files: [./antora-assembler.yml, ./antora-assembler-book.yml]

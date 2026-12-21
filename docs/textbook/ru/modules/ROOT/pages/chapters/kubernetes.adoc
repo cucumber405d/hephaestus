@@ -1,8 +1,0 @@
-= Kubernetes и платформа
-:assembly-docname: kubernetes
-
-[NOTE]
-====
-Глава в работе. Её план — вопросы раздела «Kubernetes и платформа» в
-https://github.com/cucumber405d/hephaestus/blob/main/docs/textbook/questions.md[questions.md].
-====
