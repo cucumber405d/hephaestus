@@ -21,6 +21,7 @@ module.exports.register = function () {
       }
     }
 
+    // tag::walk[]
     function walk (items, prefix) {
       items.forEach((item, idx) => {
         const number = prefix === undefined ? String(idx) : `${prefix}.${idx + 1}`
@@ -30,6 +31,7 @@ module.exports.register = function () {
         if (item.items) walk(item.items, number)
       })
     }
+    // end::walk[]
 
     function checkPage (page, number) {
       const depth = number.split('.').length

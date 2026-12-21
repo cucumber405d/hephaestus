@@ -3,12 +3,14 @@
 site:
   title: Hephaestus — учебник
   start_page: hephaestus:ROOT:index.adoc
+# tag::content[]
 content:
   sources:
     # The repository this playbook lives in (worktree, uncommitted changes included)
     - url: ./../..
       branches: HEAD
       start_paths: [docs/textbook/ru]
+# end::content[]
 antora:
   extensions:
     # Copies the repository files the chapters include into the component (see ext.collector in ru/antora.yml);
@@ -17,6 +19,10 @@ antora:
     # Numbering 1.1.1.1 written in the sources, checked against the navigation (extensions/numbering.js);
     # before the PDFs, so a wrong number fails fast
     - require: ./extensions/numbering.js
+    # Every listing included from the repository gets a GitHub link in its title (extensions/source-links.js)
+    - require: ./extensions/source-links.js
+      repo_url: https://github.com/cucumber405d/hephaestus/blob/main
+      examples: { '14': 14-contracts-grpc, textbook: docs/textbook }
     # The PDFs: Assembler merges pages in navigation order and runs asciidoctor-pdf. Off by default - the site alone
     # builds in a minute; scripts/build.sh --pdf enables "pdf" (one PDF per part), --all also "book" (the whole book)
     - id: pdf
@@ -39,10 +45,12 @@ ui:
     url: /opt/antora/ui-bundle.zip
   # Our additions to the default UI: the PDF buttons (ui/partials/head-meta.hbs)
   supplemental_files: ./ui
+# tag::failure[]
 runtime:
   # An unresolved include or tag is a warning in Asciidoctor: here it fails the build
   log:
     level: warn
     failure_level: warn
+# end::failure[]
 output:
   dir: ./build/site

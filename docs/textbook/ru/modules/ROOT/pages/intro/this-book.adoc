@@ -91,7 +91,7 @@ Antora собирает сайт по _playbook_ — описанию, отку�
 
 [source,yaml]
 ----
-include::example$textbook/antora-playbook.yml[]
+include::example$textbook/antora-playbook.yml[tags=content;failure]
 ----
 
 === 0.2.3.2 Язык как версия
@@ -101,7 +101,7 @@ Antora умеет _версии_ компонента; книге версии �
 
 [source,yaml]
 ----
-include::example$textbook/ru/antora.yml[]
+include::example$textbook/ru/antora.yml[tag=collector]
 ----
 
 === 0.2.3.3 Код из репозитория по меткам
@@ -125,6 +125,16 @@ public SupplyResult order(String material, int quantity) { … }
 Удалил метку или переименовал файл — сборка книги красная и называет файл и строку главы. Перечисляются только
 нужные файлы, а не весь подпроект: в книгу не попадают `target/` и сгенерированный код.
 
+Над каждым листингом из репозитория — ссылка на файл на GitHub, для фрагмента по метке — сразу на его строки. Книга
+показывает то, из чего понятно, как всё работает; остальное — в настоящем файле, в один клик. Ссылку не пишут руками:
+её ставит расширение сборки по пути включения. Корень примеров без каталога репозитория в его настройке — ошибка
+сборки, так что новый подпроект без ссылок в книгу не попадёт.
+
+[source,javascript]
+----
+include::example$textbook/extensions/source-links.js[tag=link]
+----
+
 Грабли этого места — в <<tb-proto>>.
 
 === 0.2.3.4 Всё в контейнере
@@ -141,12 +151,12 @@ kind.
 
 [source,yaml]
 ----
-include::example$textbook/compose.yaml[]
+include::example$textbook/compose.yaml[tag=build]
 ----
 
 [source,bash]
 ----
-include::example$textbook/scripts/build.sh[]
+include::example$textbook/scripts/build.sh[tag=modes]
 ----
 
 Грабли этого места — в <<tb-stdin>>.
@@ -177,10 +187,8 @@ PDF собирает расширение *Assembler*: берёт страниц
 include::example$textbook/antora-assembler.yml[]
 ----
 
-[source,yaml]
-----
-include::example$textbook/antora-assembler-book.yml[]
-----
+Конфигурация всей книги — та же, только `root_level: 0` и свой каталог:
+https://github.com/cucumber405d/hephaestus/blob/main/docs/textbook/antora-assembler-book.yml[`antora-assembler-book.yml`,window=_blank].
 
 Грабли этого места — в <<tb-assembler>>.
 
@@ -192,7 +200,7 @@ include::example$textbook/antora-assembler-book.yml[]
 
 [source,handlebars]
 ----
-include::example$textbook/ui/partials/head-meta.hbs[]
+include::example$textbook/ui/partials/head-meta.hbs[tags=meta;buttons]
 ----
 
 Шрифты по умолчанию в `asciidoctor-pdf` рассчитаны прежде всего на латиницу, поэтому тема наследует стандартную и
@@ -223,8 +231,10 @@ https://github.com/cucumber405d/hephaestus/blob/main/docs/textbook/structure-dra
 
 [source,javascript]
 ----
-include::example$textbook/extensions/numbering.js[]
+include::example$textbook/extensions/numbering.js[tag=walk]
 ----
+
+Выше — как номер выводится из навигации; сверка заголовков страницы — в том же файле по ссылке.
 
 Цена такого выбора: при вставке главы в середину номера соседей правятся руками. Автонумерация избавила бы от этого,
 но номера тогда не видно в исходнике, и сайт с PDF пришлось бы нумеровать двумя разными механизмами.

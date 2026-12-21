@@ -9,6 +9,7 @@ asciidoc:
     lang: ru
     experimental: ''
     source-highlighter: highlight.js
+# tag::collector[]
 # Code in the chapters comes from the repository by tag: the Collector copies the listed files (never build output)
 # into examples/, keeping their paths under the subproject - include::example$14/<path>[tag=...]. The worktree is
 # the repository root.
@@ -25,6 +26,7 @@ ext:
           - supplier-stub/src/test/resources/contracts/**/*.yml
           - supplier-stub/pom.xml
         into: modules/ROOT/examples/14
+# end::collector[]
     # The book about itself (chapter "Как сделана эта книга"): its own build files, whole
     - scan:
         dir: docs/textbook
@@ -38,5 +40,6 @@ ext:
           - antora-assembler-book.yml
           - ui/partials/head-meta.hbs
           - extensions/numbering.js
+          - extensions/source-links.js
           - pdf-theme.yml
         into: modules/ROOT/examples/textbook

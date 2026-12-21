@@ -1,8 +1,10 @@
 {{!-- The PDF buttons at the top right of every page: the page's part and the whole book. Assembler attaches the
      exports to the page (page.file.assembler); the script adds the links to the toolbar of the default UI. --}}
+{{!-- tag::meta[] --}}
 {{#with page.file.assembler.pdf}}
 <meta name="hephaestus-pdf" content="{{{relativize ./file.pub.url}}}">
 {{/with}}
+{{!-- end::meta[] --}}
 <style>
   .pdf-links { margin-left: auto; display: flex; gap: .5rem; align-items: center; padding: 0 1rem; }
   .pdf-links a { font-size: .8rem; line-height: 1.6; padding: 0 .6rem; border: 1px solid #c1c1c1; border-radius: .2rem;
@@ -14,11 +16,13 @@
     var meta = document.querySelector('meta[name="hephaestus-pdf"]')
     var toolbar = document.querySelector('.toolbar')
     if (!meta || !toolbar) return
+    // tag::buttons[]
     var chapter = meta.getAttribute('content')
     var links = document.createElement('div')
     links.className = 'pdf-links'
     links.innerHTML = '<a href="' + chapter + '" download title="Эта часть книги одним PDF">PDF части</a>' +
       '<a href="' + chapter.replace(/[^/]*$/, 'index.pdf') + '" download title="Вся книга одним PDF">Книга, PDF</a>'
     toolbar.appendChild(links)
+    // end::buttons[]
   })
 </script>
