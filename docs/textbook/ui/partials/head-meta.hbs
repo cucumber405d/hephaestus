@@ -1,7 +1,11 @@
-{{!-- The PDF buttons at the top right of every page: the page's part and the whole book. Assembler attaches the
+{{!-- The author of the book on every page (<meta name="author">, site.keys.author in antora-playbook.yml). The PDF buttons at the
+     top right of every page: the page's part and the whole book. Assembler attaches the
      exports to the page (page.file.assembler); the script adds the links to the toolbar of the default UI.
      Diagrams and pictures open full screen on click (Esc or another click closes): a diagram is an SVG, so it scales
      up sharp. Links to other sites open in a new tab; links inside the book stay in the same one. --}}
+{{#with site.keys.author}}
+<meta name="author" content="{{this}}">
+{{/with}}
 {{!-- tag::meta[] --}}
 {{#with page.file.assembler.pdf}}
 <meta name="hephaestus-pdf" content="{{{relativize ./file.pub.url}}}">

@@ -6,6 +6,10 @@ site:
   # part into a link to that page of the site, and without a site URL it can only warn - which fails the build
   url: https://cucumber405d.github.io/hephaestus
   start_page: hephaestus:ROOT:index.adoc
+  # The book's author for the site's templates: footer and <meta name="author"> of every page, 404 included
+  # (ui/partials). Keep equal to asciidoc.attributes.author below, which the PDFs use
+  keys:
+    author: Dmitry Ibikus
 # tag::content[]
 content:
   sources:
@@ -42,6 +46,8 @@ asciidoc:
   extensions:
     - /opt/antora/node_modules/asciidoctor-kroki
   attributes:
+    # The book's author for the PDFs: title pages, running footer (pdf-theme.yml) and document metadata
+    author: Dmitry Ibikus
     kroki-server-url: http://kroki:8000
     # The SVG goes into the site: a reader needs no Kroki
     kroki-fetch-diagram: true

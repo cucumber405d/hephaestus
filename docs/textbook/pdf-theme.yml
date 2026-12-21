@@ -27,3 +27,16 @@ code:
   font-family: Noto Mono
 heading:
   font-family: Noto Serif
+# Every page names the author and the book (author in antora.yml); the page number stays on the outer edge
+footer:
+  recto:
+    left:
+      content: '{author} · Hephaestus'
+    right:
+      content: '{page-number}'
+  verso:
+    left:
+      content: '{page-number}'
+    right:
+      content: '{author} · Hephaestus'
+
