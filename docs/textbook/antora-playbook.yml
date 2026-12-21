@@ -2,6 +2,9 @@
 # so the version selector of the UI switches the language.
 site:
   title: Hephaestus — учебник
+  # Where the site is published (GitHub Pages). Needed by the PDFs too: Assembler turns a link to a chapter of another
+  # part into a link to that page of the site, and without a site URL it can only warn - which fails the build
+  url: https://cucumber405d.github.io/hephaestus
   start_page: hephaestus:ROOT:index.adoc
 # tag::content[]
 content:
@@ -22,7 +25,9 @@ antora:
     # Every listing included from the repository gets a GitHub link in its title (extensions/source-links.js)
     - require: ./extensions/source-links.js
       repo_url: https://github.com/cucumber405d/hephaestus/blob/main
-      examples: { '14': 14-contracts-grpc, textbook: docs/textbook }
+      examples: { '13': 13-modular-monolith, '14': 14-contracts-grpc, textbook: docs/textbook }
+    # The map "which chapter is where" in chapter 0.4, built from the navigation (extensions/lifecycle-map.js)
+    - require: ./extensions/lifecycle-map.js
     # The PDFs: Assembler merges pages in navigation order and runs asciidoctor-pdf. Off by default - the site alone
     # builds in a minute; scripts/build.sh --pdf enables "pdf" (one PDF per part), --all also "book" (the whole book)
     - id: pdf
