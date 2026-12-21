@@ -17,6 +17,8 @@ asciidoc:
     warning-caption: Внимание
     caution-caption: Осторожно
     toc-title: Содержание
+    # The PDF title page: "Версия Русский, <date>" instead of the built-in "Version"
+    version-label: Версия
     # Links to the repository and its subprojects (open in a new tab: external): {hephaestus}, {sp-14}, {gh-docs}
     hephaestus: link:https://github.com/cucumber405d/hephaestus[Hephaestus]
     gh-tree: https://github.com/cucumber405d/hephaestus/tree/main
