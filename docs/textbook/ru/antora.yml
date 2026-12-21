@@ -39,6 +39,8 @@ asciidoc:
     w-serialization: https://ru.wikipedia.org/wiki/Сериализация
     w-asciidoc: https://ru.wikipedia.org/wiki/AsciiDoc
     w-markup: https://ru.wikipedia.org/wiki/Язык_разметки
+    w-depshell: https://ru.wikipedia.org/wiki/Ад_зависимостей
+    w-versioning: https://ru.wikipedia.org/wiki/Нумерация_версий_программного_обеспечения
     w-java: https://ru.wikipedia.org/wiki/Java
     w-spring: https://ru.wikipedia.org/wiki/Spring_Framework
     w-maven: https://ru.wikipedia.org/wiki/Apache_Maven
@@ -106,12 +108,15 @@ ext:
           - forge-service/src/test/java/**/SupplierContractTest.java
           - supplier-stub/src/test/resources/contracts/**/*.yml
           - supplier-stub/pom.xml
+          - pom.xml
         into: modules/ROOT/examples/14
     # The repository root itself: a leading "./" is relative to this file's directory (docs/textbook/ru)
     - scan:
         dir: ./../../..
         files:
           - pom.xml
+          - renovate.json
+          - platform/apps/values.yaml
         into: modules/ROOT/examples/repo
     - scan:
         dir: 02-rest-service

@@ -11,6 +11,8 @@ on:
       - "docs/textbook/**"
       # subprojects the chapters include code from (ext.collector in docs/textbook/ru/antora.yml)
       - "pom.xml"
+      - "renovate.json"
+      - "platform/apps/values.yaml"
       - "02-rest-service/**"
       - "04-k8s-basics/**"
       - "13-modular-monolith/**"
@@ -22,6 +24,8 @@ on:
     paths:
       - "docs/textbook/**"
       - "pom.xml"
+      - "renovate.json"
+      - "platform/apps/values.yaml"
       - "02-rest-service/**"
       - "04-k8s-basics/**"
       - "13-modular-monolith/**"
