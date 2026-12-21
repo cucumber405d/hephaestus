@@ -3,6 +3,7 @@
 ** xref:intro/this-book.adoc[]
 ** xref:intro/domain.adoc[]
 ** xref:intro/lifecycle-map.adoc[]
+** xref:intro/author.adoc[]
 * xref:discover/index.adoc[]
 ** xref:discover/business-goals.adoc[]
 ** xref:discover/domain-discovery.adoc[]

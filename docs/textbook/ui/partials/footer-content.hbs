@@ -1,7 +1,7 @@
 {{!-- Replaces the default UI's footer: the book's author on every page of the site (site.keys.author in antora-playbook.yml),
      the source on GitHub, and the UI's license notice the default footer carried. --}}
 <footer class="footer">
-  <p>{{#with site.keys.author}}<strong>{{this}}</strong> · {{/with}}Hephaestus — учебник по Java, микросервисам и Kubernetes ·
+  <p>{{#with site.keys.author}}<strong>{{this}}</strong> · {{/with}}{{#with site.keys.linkedin}}<a href="{{this}}" target="_blank" rel="noopener">LinkedIn</a> · {{/with}}Hephaestus — учебник по Java, микросервисам и Kubernetes ·
     <a href="https://github.com/cucumber405d/hephaestus" target="_blank" rel="noopener">исходники на GitHub</a></p>
   <p>Сайт собран Antora; интерфейс — Antora Default UI (MPL-2.0).</p>
 </footer>

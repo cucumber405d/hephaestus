@@ -10,6 +10,7 @@ site:
   # (ui/partials). Keep equal to asciidoc.attributes.author below, which the PDFs use
   keys:
     author: Dmitry Ibikus
+    linkedin: https://www.linkedin.com/in/dmitry-ibikus-b3392a19/
 # tag::content[]
 content:
   sources:
@@ -48,6 +49,10 @@ asciidoc:
   attributes:
     # The book's author for the PDFs: title pages, running footer (pdf-theme.yml) and document metadata
     author: Dmitry Ibikus
+    # The author's public profiles and the book's line: the cover of every PDF (pdf-theme.yml) and chapter 0.5
+    author-linkedin: https://www.linkedin.com/in/dmitry-ibikus-b3392a19/
+    author-github: https://github.com/cucumber405d
+    book-tagline: Java-микросервисы, Kubernetes и DevOps на одном живом проекте
     kroki-server-url: http://kroki:8000
     # The SVG goes into the site: a reader needs no Kroki
     kroki-fetch-diagram: true

@@ -39,4 +39,32 @@ footer:
       content: '{page-number}'
     right:
       content: '{author} · Hephaestus'
+# The cover (the title page of the book and of every part): the forge emblem, the title, the book's line, the author
+# with links, the version. The texts come from attributes in antora-playbook.yml (book-tagline, author, author-*).
+title-page:
+  align: left
+  logo:
+    image: image:hephaestus-logo.svg[pdfwidth=1.7in]
+    top: 10%
+    align: left
+  title:
+    top: 42%
+    font-size: 34
+    font-color: '#2b3a4a'
+    font-style: bold
+    line-height: 1.1
+  subtitle:
+    font-size: 17
+    font-color: '#e8742a'
+    font-style: normal
+    margin-top: 8
+  authors:
+    margin-top: 30
+    font-size: 11
+    font-color: '#2b3a4a'
+    content:
+      name-only: '<font size="14" color="#555555">{book-tagline}</font><br><br><strong>{author}</strong><br><a href="{author-linkedin}">LinkedIn</a> · <a href="{author-github}">GitHub</a>'
+  revision:
+    margin-top: 24
+    font-color: '#777777'
 
