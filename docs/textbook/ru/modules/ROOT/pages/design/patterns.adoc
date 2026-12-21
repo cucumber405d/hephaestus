@@ -1,0 +1,1388 @@
+= 2.8 Паттерны в Hephaestus
+:description: Справочник паттернов по группам — GoF, архитектурные, распределённые, интеграционные, конкурентные, представления, безопасности, тестирования, LLM и агентов — с кратким описанием, ссылкой на Википедию и местом в Hephaestus.
+
+В книге паттерны появляются по одному, в главах, где они нужны. Эта глава собирает их вместе: сначала перечень по
+группам, затем краткое описание каждого паттерна, ссылка на Википедию и место, где он работает в {hephaestus}.
+Паттерн, которого в коде пока нет, отмечен плашкой «Пока нет в {hephaestus}» с подсказкой, где он мог бы
+появиться: глава растёт вместе с проектом.
+
+Ссылка ведёт на статью русской Википедии, если она есть; иначе — на английскую статью или на статью о более общем
+понятии, и это написано в тексте ссылки.
+
+[[patterns-what]]
+== 2.8.1 Что такое паттерн
+
+*link:++https://ru.wikipedia.org/wiki/Шаблон_проектирования++[Паттерн]* (*_pattern_*), или шаблон проектирования
+(*_design pattern_*), — названное решение задачи, которая повторяется в разных системах: контекст, задача, решение
+и его цена. Паттерн — не библиотека и не готовый код. Это словарь: «здесь стратегия», «тут outbox» — и собеседнику
+понятно, как устроен код и чем за это заплачено.
+
+Паттерны бывают разного масштаба. Паттерны «*банды четырёх*» (*_Gang of Four_*, GoF) — о классах и объектах внутри
+одной программы. link:++https://ru.wikipedia.org/wiki/Архитектура_программного_обеспечения++[Архитектурные] — о том,
+как разрезана система. Паттерны распределённых систем и интеграции — о том, как части системы общаются через сеть
+и сообщения, когда сеть ненадёжна, а сообщения приходят повторно.
+
+Многие паттерны в {hephaestus} пишутся не руками: их реализует Spring, Resilience4j или Kafka, а код только
+выбирает и настраивает. Это тоже использование паттерна, и в описании такие места отмечены.
+
+[[patterns-list]]
+== 2.8.2 Перечень
+
+[cols="2,3,2"]
+|===
+| Группа | Паттерн | В {hephaestus}
+
+.5+| GoF: порождающие
+| <<pattern-singleton,Одиночка>> | все сервисы
+| <<pattern-factory-method,Фабричный метод>> | {sp-02}
+| <<pattern-abstract-factory,Абстрактная фабрика>> | {sp-08}
+| <<pattern-builder,Строитель>> | {sp-06}, {sp-09}
+| <<pattern-prototype,Прототип>> | пока нет
+
+.7+| GoF: структурные
+| <<pattern-adapter,Адаптер>> | {sp-02}, {sp-13}
+| <<pattern-bridge,Мост>> | пока нет
+| <<pattern-composite,Компоновщик>> | пока нет
+| <<pattern-decorator,Декоратор>> | пока нет
+| <<pattern-facade,Фасад>> | пока нет
+| <<pattern-flyweight,Приспособленец>> | пока нет
+| <<pattern-proxy,Заместитель>> | {sp-02}, {sp-06}, {sp-08}
+
+.11+| GoF: поведенческие
+| <<pattern-chain,Цепочка обязанностей>> | {sp-07}
+| <<pattern-command,Команда>> | {sp-16}
+| <<pattern-interpreter,Интерпретатор>> | пока нет
+| <<pattern-iterator,Итератор>> | пока нет
+| <<pattern-mediator,Посредник>> | пока нет
+| <<pattern-memento,Хранитель>> | пока нет
+| <<pattern-observer,Наблюдатель>> | {sp-10}, {sp-13}
+| <<pattern-state,Состояние>> | {sp-10}, {sp-16}
+| <<pattern-strategy,Стратегия>> | {sp-08}
+| <<pattern-template-method,Шаблонный метод>> | {sp-02}
+| <<pattern-visitor,Посетитель>> | пока нет
+
+.16+| Архитектурные
+| <<pattern-layered,Многоуровневая архитектура>> | {sp-13}
+| <<pattern-client-server,Клиент — сервер>> | все сервисы
+| <<pattern-microservices,Микросервисы>> | {sp-06}–{sp-17}
+| <<pattern-soa,Сервис-ориентированная архитектура>> | пока нет
+| <<pattern-eda,Событийная архитектура>> | {sp-09}, {sp-10}, {sp-14}
+| <<pattern-hexagonal,Гексагональная архитектура>> | {sp-02} и следующие
+| <<pattern-clean,Чистая архитектура>> | пока нет
+| <<pattern-cqrs,CQRS>> | {sp-16}
+| <<pattern-event-sourcing,Event sourcing>> | {sp-16}
+| <<pattern-ddd,DDD>> | {sp-13}, {sp-16}
+| <<pattern-modular-monolith,Монолит и модульный монолит>> | {sp-13}
+| <<pattern-blackboard,Доска>> | пока нет
+| <<pattern-pipe-filter,Каналы и фильтры>> | пока нет
+| <<pattern-broker,Брокер>> | {sp-05}, {sp-09}
+| <<pattern-space-based,Пространственная архитектура>> | пока нет
+| <<pattern-reactive,Реактивная архитектура>> | пока нет
+
+.19+| Распределённые системы
+| <<pattern-api-gateway,API Gateway>> | {sp-05}, {sp-06}, {sp-07}
+| <<pattern-discovery,Обнаружение сервисов>> | {sp-06}
+| <<pattern-circuit-breaker,Предохранитель>> | {sp-08}
+| <<pattern-retry,Повтор и запасной ответ>> | {sp-08}
+| <<pattern-bulkhead,Переборка>> | {sp-08}
+| <<pattern-rate-limiter,Ограничитель частоты>> | {sp-08}
+| <<pattern-sidecar,Sidecar>> | пока нет
+| <<pattern-ambassador,Ambassador>> | пока нет
+| <<pattern-strangler,Strangler Fig>> | {sp-13}
+| <<pattern-saga,Сага>> | {sp-10}, {sp-17}
+| <<pattern-cqrs,CQRS>> | {sp-16}
+| <<pattern-event-sourcing,Event sourcing>> | {sp-16}
+| <<pattern-pubsub,Издатель — подписчик>> | {sp-09}
+| <<pattern-outbox,Очередь сообщений и outbox>> | {sp-10}, {sp-14}, {sp-15}
+| <<pattern-cache-aside,Cache-Aside>> | {sp-08}
+| <<pattern-partitioning,Шардирование и партиционирование>> | {sp-09}, {sp-10}, {sp-12}
+| <<pattern-leader-election,Выбор лидера>> | пока нет
+| <<pattern-bff,API Composition и Backend for Frontend>> | {sp-07}
+| <<pattern-idempotency-key,Ключ идемпотентности>> | {sp-02}
+
+.12+| Интеграция сообщений (EIP)
+| <<pattern-channel,Канал сообщений>> | {sp-09}, {sp-14}
+| <<pattern-endpoint,Конечная точка сообщений>> | {sp-09}
+| <<pattern-translator,Переводчик сообщений>> | {sp-13}, {sp-16}
+| <<pattern-content-router,Маршрутизатор по содержимому>> | пока нет
+| <<pattern-message-filter,Фильтр сообщений>> | пока нет
+| <<pattern-splitter,Разделитель и агрегатор>> | пока нет
+| <<pattern-resequencer,Упорядочиватель>> | пока нет
+| <<pattern-scatter-gather,Scatter-Gather>> | {sp-01}
+| <<pattern-claim-check,Талон>> | пока нет
+| <<pattern-dead-letter,Канал недоставленных сообщений>> | {sp-09}
+| <<pattern-redelivery,Повторная доставка>> | {sp-10}
+| <<pattern-wire-tap,Прослушка>> | пока нет
+
+.10+| Конкурентность
+| <<pattern-producer-consumer,Производитель — потребитель>> | {sp-09}
+| <<pattern-future,Future и Promise>> | {sp-01}
+| <<pattern-thread-pool,Пул потоков>> | {sp-01}
+| <<pattern-worker-thread,Рабочий поток>> | пока нет
+| <<pattern-reactor,Реактор>> | пока нет
+| <<pattern-proactor,Проактор>> | пока нет
+| <<pattern-half-sync,Полусинхронный — полуасинхронный>> | пока нет
+| <<pattern-actor,Модель акторов>> | пока нет
+| <<pattern-scheduler,Планировщик>> | {sp-02}, {sp-10}, {sp-16}
+| <<pattern-pipeline,Конвейер>> | {sp-01}
+
+.8+| Представление
+| <<pattern-mvc,MVC>> | все сервисы
+| <<pattern-mvvm,MVVM>> | пока нет
+| <<pattern-mvp,MVP>> | пока нет
+| <<pattern-presentation-model,Модель представления>> | пока нет
+| <<pattern-page-controller,Контроллер страницы>> | пока нет
+| <<pattern-front-controller,Единая точка входа>> | все сервисы
+| <<pattern-template-view,Шаблонное представление>> | пока нет
+| <<pattern-data-binding,Связывание данных>> | пока нет
+
+.11+| Безопасность и надёжность
+| <<pattern-authn,Аутентификация и авторизация>> | {sp-07}
+| <<pattern-jwt,Токены JWT>> | {sp-07}
+| <<pattern-security-chain,Шлюз с цепочкой фильтров безопасности>> | {sp-07}
+| <<pattern-audit-trail,Журнал аудита>> | пока нет
+| <<pattern-session,Безопасное управление сессиями>> | {sp-07}
+| <<pattern-defense-in-depth,Эшелонированная защита>> | {sp-07}, {sp-19}, {sp-21}
+| <<pattern-cia,Конфиденциальность, целостность, доступность>> | пока нет
+| <<pattern-idempotent-receiver,Идемпотентный получатель>> | {sp-09}, {sp-10}
+| <<pattern-retry,Повтор с растущей паузой>> | {sp-08}, {sp-10}
+| <<pattern-circuit-breaker,Предохранитель и переборка>> | {sp-08}
+| <<pattern-compensation,Компенсирующая транзакция>> | {sp-10}, {sp-17}
+
+.11+| Тестирование и сопровождение
+| <<pattern-test-pyramid,Пирамида тестов>> | все подпроекты
+| <<pattern-test-double,Тестовый двойник>> | {sp-02}, {sp-08}, {sp-13}, {sp-14}
+| <<pattern-di,Внедрение зависимостей>> | все сервисы
+| <<pattern-ioc,Инверсия управления>> | все сервисы
+| <<pattern-service-locator,Локатор служб>> | пока нет
+| <<pattern-repository,Репозиторий>> | {sp-02} и следующие
+| <<pattern-specification,Спецификация>> | {sp-02}
+| <<pattern-test-builder,Строитель тестовых данных>> | пока нет
+| <<pattern-object-mother,Мать объектов>> | пока нет
+| <<pattern-snapshot-testing,Снимочное тестирование>> | пока нет
+| <<pattern-decider,Decider>> | {sp-16}
+
+.11+| LLM и агенты: промпты
+| <<pattern-prompt-template,Шаблон промпта>> | пока нет
+| <<pattern-few-shot,Обучение на примерах>> | пока нет
+| <<pattern-cot,Цепочка рассуждений>> | пока нет
+| <<pattern-self-consistency,Самосогласованность>> | пока нет
+| <<pattern-react,ReAct>> | пока нет
+| <<pattern-tot,Дерево рассуждений>> | пока нет
+| <<pattern-reflection,Самопроверка>> | пока нет
+| <<pattern-rag,RAG>> | пока нет
+| <<pattern-context-compression,Сжатие контекста>> | пока нет
+| <<pattern-instruction-following,Следование инструкциям>> | пока нет
+| <<pattern-structured-output,Структурированный ответ>> | пока нет
+
+.10+| LLM и агенты: агенты
+| <<pattern-sense-think-act,Цикл восприятия и действия>> | пока нет
+| <<pattern-goal-agent,Агент с целью>> | пока нет
+| <<pattern-reflection-loop,Цикл обратной связи>> | пока нет
+| <<pattern-tool-agent,Агент с инструментами>> | пока нет
+| <<pattern-planner-executor,Планировщик и исполнитель>> | пока нет
+| <<pattern-supervisor,Надзирающий агент>> | пока нет
+| <<pattern-multi-agent,Совместная работа агентов>> | пока нет
+| <<pattern-memory-agent,Агент с памятью>> | пока нет
+| <<pattern-adaptive-feedback,Адаптивная обратная связь>> | пока нет
+| <<pattern-self-improving,Самоулучшающаяся система>> | пока нет
+
+.6+| LLM и агенты: поиск и знания
+| <<pattern-vector-store,Векторное хранилище>> | пока нет
+| <<pattern-hybrid-search,Гибридный поиск>> | пока нет
+| <<pattern-knowledge-graph,Граф знаний>> | пока нет
+| <<pattern-prompt-chaining,Цепочка промптов>> | пока нет
+| <<pattern-query-routing,Маршрутизация запросов>> | пока нет
+| <<pattern-chunking,Нарезка документов>> | пока нет
+
+.6+| LLM и агенты: оркестрация и конвейеры
+| <<pattern-llm-orchestrator,Оркестратор LLM>> | пока нет
+| <<pattern-graph-execution,Цепочки и графы выполнения>> | пока нет
+| <<pattern-guardrails,Ограждения>> | пока нет
+| <<pattern-llm-caching,Кэширование промптов>> | пока нет
+| <<pattern-token-budget,Бюджет токенов>> | пока нет
+| <<pattern-llm-eval,Мониторинг и оценка>> | пока нет
+
+.3+| LLM и агенты: человек в контуре
+| <<pattern-approval,Подтверждение и правка>> | пока нет
+| <<pattern-feedback,Сбор оценок>> | пока нет
+| <<pattern-rlhf,RLHF>> | пока нет
+
+.5+| LLM и агенты: гибридные архитектуры
+| <<pattern-rag-pipeline,RAG-конвейер>> | пока нет
+| <<pattern-copilot,Помощник с инструментами>> | пока нет
+| <<pattern-knowledge-service,Сервис знаний>> | пока нет
+| <<pattern-memory-store,Хранилище контекста>> | пока нет
+| <<pattern-adaptive-agents,Адаптивная система агентов>> | пока нет
+
+|===
+
+[[patterns-gof]]
+== 2.8.3 Паттерны «банды четырёх»
+
+Каталог из книги Гаммы, Хелма, Джонсона и Влиссидеса (1994): 23 паттерна в трёх группах.
+
+=== 2.8.3.1 Порождающие
+
+Порождающие паттерны (*_creational_*) решают, кто и как создаёт объекты.
+
+[[pattern-singleton]]
+*link:++https://ru.wikipedia.org/wiki/Одиночка_(шаблон_проектирования)++[Одиночка]* (*_Singleton_*) — у класса ровно один экземпляр на всё приложение и одна точка доступа к нему.
+
+В {hephaestus} одиночек руками не пишут: бины Spring по умолчанию живут в одном экземпляре на контейнер. Поэтому бин не хранит состояния запроса в полях — его одновременно вызывают все потоки.
+
+[[pattern-factory-method]]
+*link:++https://ru.wikipedia.org/wiki/Фабричный_метод_(шаблон_проектирования)++[Фабричный метод]* (*_Factory Method_*) — объект создаётся методом, а не конструктором напрямую: метод может проверить вход, выбрать реализацию или дать понятное имя.
+
+{sp-02}: link:{gh-blob}/02-rest-service/catalog/src/main/java/de/ibikus/appa/hephaestus/restservice/catalog/domain/Money.java[`Money.of`] разбирает строку и отклоняет неверную сумму, `Item.create` выдаёт новое изделие с версией 0, `ItemId.newId` — идентификатор UUIDv7 (глава xref:build/spring-service.adoc#spring-domain[4.2.4]).
+
+[[pattern-abstract-factory]]
+*link:++https://ru.wikipedia.org/wiki/Абстрактная_фабрика_(шаблон_проектирования)++[Абстрактная фабрика]* (*_Abstract Factory_*) — интерфейс, который создаёт семейство связанных объектов, не называя их классы.
+
+{sp-08}: код знает только `CircuitBreakerFactory` Spring Cloud и просит у него предохранитель; что под ним Resilience4j, решает link:{gh-blob}/08-resilience/inventory/src/main/java/de/ibikus/appa/hephaestus/resilience/inventory/adapter/out/supplier/sccb/SpringCloudCircuitBreakerConfiguration.java[конфигурация].
+
+[[pattern-builder]]
+*link:++https://ru.wikipedia.org/wiki/Строитель_(шаблон_проектирования)++[Строитель]* (*_Builder_*) — сложный объект собирается по шагам, и только последний шаг `build()` выдаёт готовый неизменяемый результат.
+
+В {hephaestus} строители — из библиотек: `TopicBuilder` объявляет топики Kafka в {sp-09}, `RestClient.builder()` и `HttpServiceProxyFactory.builderFor(...)` собирают HTTP-клиента в {sp-06}.
+
+[[pattern-prototype]]
+*link:++https://ru.wikipedia.org/wiki/Прототип_(шаблон_проектирования)++[Прототип]* (*_Prototype_*) — новый объект создаётся копированием готового образца, а не с нуля.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+В Java его вытеснили неизменяемые записи и методы `with...`; пример уместен рядом с records в {sp-01}.
+====
+
+=== 2.8.3.2 Структурные
+
+Структурные паттерны (*_structural_*) — о том, как объекты составляются в более крупные.
+
+[[pattern-adapter]]
+*link:++https://ru.wikipedia.org/wiki/Адаптер_(шаблон_проектирования)++[Адаптер]* (*_Adapter_*) — обёртка, которая приводит чужой интерфейс к нужному.
+
+На адаптерах построена гексагональная архитектура: `JpaItemRepository` приводит Spring Data к порту `ItemRepository` ({sp-02}). Самый наглядный адаптер — в {sp-13}: link:{gh-blob}/13-modular-monolith/modular/src/main/java/de/ibikus/appa/hephaestus/monolith/modular/supplier/internal/HttpSupplierGateway.java[`HttpSupplierGateway`] переводит старый протокол поставщика (`Bestellung`/`Antwort`, коды 0/17/42) в доменный `SupplyResult`.
+
+[[pattern-bridge]]
+*link:++https://ru.wikipedia.org/wiki/Мост_(шаблон_проектирования)++[Мост]* (*_Bridge_*) — абстракция и её реализация разделены и меняются независимо: две иерархии вместо одной перемноженной.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат — уведомления: виды сообщений отдельно от каналов доставки (почта, SMS) в {sp-09}.
+====
+
+[[pattern-composite]]
+*link:++https://ru.wikipedia.org/wiki/Компоновщик_(шаблон_проектирования)++[Компоновщик]* (*_Composite_*) — объекты собираются в дерево, и с узлом обращаются так же, как с листом.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат — заказ из позиций и комплектов (комплект состоит из изделий) в домене мастерской.
+====
+
+[[pattern-decorator]]
+*link:++https://ru.wikipedia.org/wiki/Декоратор_(шаблон_проектирования)++[Декоратор]* (*_Decorator_*) — обёртка с тем же интерфейсом добавляет объекту поведение, не меняя его класса; обёртки можно вкладывать.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат — порт `SupplierOffers` в {sp-08}: повтор, предохранитель и кэш как вложенные обёртки одного вызова.
+====
+
+[[pattern-facade]]
+*link:++https://ru.wikipedia.org/wiki/Фасад_(шаблон_проектирования)++[Фасад]* (*_Facade_*) — простой интерфейс к сложной подсистеме: клиент зовёт один метод вместо десяти.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат — публичный API модуля Spring Modulith в {sp-13}, оформленный явным фасадом.
+====
+
+[[pattern-flyweight]]
+*link:++https://ru.wikipedia.org/wiki/Приспособленец_(шаблон_проектирования)++[Приспособленец]* (*_Flyweight_*) — множество мелких объектов делят общее неизменяемое состояние, чтобы не тратить память на копии.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат — справочник материалов мастерской: один объект на материал вместо копии в каждой позиции заказа.
+====
+
+[[pattern-proxy]]
+*link:++https://ru.wikipedia.org/wiki/Заместитель_(шаблон_проектирования)++[Заместитель]* (*_Proxy_*) — объект с тем же интерфейсом, что и настоящий, который перехватывает вызовы и добавляет к ним поведение.
+
+Spring делает заместителей сам: `@Transactional` открывает и закрывает транзакцию вокруг метода ({sp-02}, глава xref:build/spring-service.adoc#spring-tx[4.2.6]); `@HttpExchange`-интерфейс клиента склада превращается в HTTP-клиента через link:{gh-blob}/06-service-communication/ordering/src/main/java/de/ibikus/appa/hephaestus/servicecommunication/ordering/adapter/out/inventory/InventoryClientConfiguration.java[`HttpServiceProxyFactory`] ({sp-06}); `@Retryable` и `@ConcurrencyLimit` в link:{gh-blob}/08-resilience/inventory/src/main/java/de/ibikus/appa/hephaestus/resilience/inventory/adapter/out/supplier/spring/RetryingSupplierCall.java[`RetryingSupplierCall`] повторяют и ограничивают вызов ({sp-08}). Подводный камень у всех трёх общий: вызов изнутри того же класса идёт мимо заместителя, и поведение пропадает.
+
+=== 2.8.3.3 Поведенческие
+
+Поведенческие паттерны (*_behavioral_*) — о том, как объекты делят обязанности и общаются.
+
+[[pattern-chain]]
+*link:++https://ru.wikipedia.org/wiki/Цепочка_обязанностей++[Цепочка обязанностей]* (*_Chain of Responsibility_*) — запрос проходит по цепочке обработчиков, и каждый либо обрабатывает его, либо передаёт дальше.
+
+Spring Security — это `SecurityFilterChain`: фильтры по очереди проверяют сессию, токен и права, и любой может остановить запрос. {sp-07}: link:{gh-blob}/07-security/gateway/src/main/java/de/ibikus/appa/hephaestus/security/gateway/SecurityConfiguration.java[цепочка шлюза].
+
+[[pattern-command]]
+*link:++https://ru.wikipedia.org/wiki/Команда_(шаблон_проектирования)++[Команда]* (*_Command_*) — просьба что-то сделать, оформленная объектом: её можно проверить, записать, передать и выполнить позже.
+
+{sp-16}: link:{gh-blob}/16-cqrs-event-sourcing/forge-service/src/main/java/de/ibikus/appa/hephaestus/es/forge/domain/workorder/WorkOrderCommand.java[`WorkOrderCommand`] — закрытая иерархия записей `Request`, `Allocate`, `Start`, `Complete`, `Fail`.
+
+[[pattern-interpreter]]
+*link:++https://ru.wikipedia.org/wiki/Интерпретатор_(шаблон_проектирования)++[Интерпретатор]* (*_Interpreter_*) — маленький язык описывается грамматикой, и каждое правило грамматики — класс, который умеет себя вычислить.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат — правила скидок или фильтры поиска каталога как маленький язык выражений.
+====
+
+[[pattern-iterator]]
+*link:++https://ru.wikipedia.org/wiki/Итератор_(шаблон_проектирования)++[Итератор]* (*_Iterator_*) — последовательный обход коллекции без знания её устройства.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+В Java встроен в язык (`Iterable`, `for`) и в потоки; свой итератор уместен для постраничного чтения больших выборок.
+====
+
+[[pattern-mediator]]
+*link:++https://ru.wikipedia.org/wiki/Посредник_(шаблон_проектирования)++[Посредник]* (*_Mediator_*) — объекты общаются не напрямую, а через посредника, который знает их всех.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Близок к оркестратору саги в {sp-10}; отдельный пример внутри одного сервиса — кандидат.
+====
+
+[[pattern-memento]]
+*link:++https://ru.wikipedia.org/wiki/Хранитель_(шаблон_проектирования)++[Хранитель]* (*_Memento_*) — снимок состояния объекта, по которому его можно восстановить, не раскрывая внутренностей.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат — снимки агрегата в хранилище событий {sp-16}, чтобы не перечитывать весь поток.
+====
+
+[[pattern-observer]]
+*link:++https://ru.wikipedia.org/wiki/Наблюдатель_(шаблон_проектирования)++[Наблюдатель]* (*_Observer_*) — объект сообщает о событии, не зная, кто его слушает; подписчики реагируют сами.
+
+В {hephaestus} это события приложения Spring: модуль публикует событие, а link:{gh-blob}/13-modular-monolith/modular/src/main/java/de/ibikus/appa/hephaestus/monolith/modular/ordering/internal/ForgeOutcomes.java[слушатель] с `@ApplicationModuleListener` получает его после коммита ({sp-13}). В {sp-10} те же события Spring Modulith уходят ещё и в Kafka.
+
+[[pattern-state]]
+*link:++https://ru.wikipedia.org/wiki/Состояние_(шаблон_проектирования)++[Состояние]* (*_State_*) — поведение объекта зависит от состояния, и переходы между состояниями явные.
+
+В {hephaestus} состояния — не классы, а данные с чистой функцией перехода: link:{gh-blob}/10-outbox-saga/ordering/src/main/java/de/ibikus/appa/hephaestus/outboxsaga/ordering/saga/Orchestrator.java[`Orchestrator`] саги по состоянию и ответу решает следующий шаг ({sp-10}), `WorkOrderDecider.evolve` выводит состояние заказа из событий ({sp-16}). Ответ, который не подходит к текущему состоянию, ничего не меняет.
+
+[[pattern-strategy]]
+*link:++https://ru.wikipedia.org/wiki/Стратегия_(шаблон_проектирования)++[Стратегия]* (*_Strategy_*) — несколько взаимозаменяемых алгоритмов за одним интерфейсом, выбираемых во время работы.
+
+{sp-08}: три механизма защиты вызова поставщика — Resilience4j, Spring Cloud Circuit Breaker и аннотации Spring — реализуют один порт `SupplierOffers`, а link:{gh-blob}/08-resilience/inventory/src/main/java/de/ibikus/appa/hephaestus/resilience/inventory/application/service/SupplyService.java[`SupplyService`] выбирает нужный по ключу.
+
+[[pattern-template-method]]
+*link:++https://ru.wikipedia.org/wiki/Шаблонный_метод_(шаблон_проектирования)++[Шаблонный метод]* (*_Template Method_*) — базовый класс задаёт алгоритм, а наследник переопределяет отдельные шаги.
+
+{sp-02}: link:{gh-blob}/02-rest-service/catalog/src/main/java/de/ibikus/appa/hephaestus/restservice/catalog/adapter/in/web/ProblemDetailsAdvice.java[`ProblemDetailsAdvice`] наследует `ResponseEntityExceptionHandler`: обработка ошибок Spring MVC готова, а приложение переопределяет только шаг, который строит тело ответа. Классы `JdbcTemplate` и `KafkaTemplate` похожи названием, но устроены иначе: шаги передаются им функциями, а не наследованием.
+
+[[pattern-visitor]]
+*link:++https://ru.wikipedia.org/wiki/Посетитель_(шаблон_проектирования)++[Посетитель]* (*_Visitor_*) — новая операция над иерархией классов добавляется отдельным объектом, без правки самих классов.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+В современной Java его заменяет `switch` с образцами по sealed-иерархии (глава xref:build/modern-java.adoc#java-data[4.1.2]); сравнение двух подходов — кандидат в {sp-01}.
+====
+
+[[patterns-architecture]]
+== 2.8.4 Архитектурные паттерны
+
+Архитектурные паттерны — о том, как разрезана система целиком; подробно о выборе между ними — в главе xref:design/architecture-styles.adoc[2.4].
+
+[[pattern-layered]]
+*link:++https://ru.wikipedia.org/wiki/Многоуровневая_архитектура++[Многоуровневая архитектура]* (*_Layered Architecture_*) — слои «представление → логика → данные», каждый вызывает только нижний.
+
+Так устроен старый монолит {sp-13}: в каждом пакете контроллер, сервис и доступ к базе.
+
+[[pattern-client-server]]
+*link:++https://ru.wikipedia.org/wiki/Клиент_—_сервер++[Клиент — сервер]* (*_Client-Server_*) — клиент шлёт запрос, сервер отвечает.
+
+Это основа каждого HTTP- и gRPC-взаимодействия в {hephaestus}.
+
+[[pattern-microservices]]
+*link:++https://ru.wikipedia.org/wiki/Микросервисная_архитектура++[Микросервисы]* (*_Microservices_*) — система из независимо выкатываемых сервисов, у каждого своя база.
+
+Заказы, склад, оплата, доставка и уведомления живут отдельными сервисами с {sp-06}.
+
+[[pattern-soa]]
+*link:++https://ru.wikipedia.org/wiki/Сервис-ориентированная_архитектура++[Сервис-ориентированная архитектура]* (*_Service-Oriented Architecture, SOA_*) — крупные сервисы предприятия, связанные общей шиной и общими контрактами; предшественник микросервисов.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Сравнение SOA и микросервисов (шина против «умных конечных точек») — кандидат в главу 2.4.
+====
+
+[[pattern-eda]]
+*link:++https://ru.wikipedia.org/wiki/Событийно-ориентированная_архитектура++[Событийная архитектура]* (*_Event-Driven Architecture_*) — сервисы сообщают о том, что произошло, а не вызывают друг друга; получатели реагируют сами и в своём темпе.
+
+{sp-09}: заказы публикуют события, уведомления их читают; {sp-10} и {sp-14} строят на событиях сагу и контракты.
+
+[[pattern-hexagonal]]
+*link:++https://ru.wikipedia.org/wiki/Гексагональная_архитектура++[Гексагональная архитектура]* (*_Hexagonal Architecture, Ports and Adapters_*) — логика в центре объявляет порты, а технологии подключаются адаптерами.
+
+Эталон — {sp-02}, проверка — тесты ArchUnit (глава xref:build/spring-service.adoc#spring-hexagon[4.2.3]); так же разложены сервисы следующих подпроектов.
+
+[[pattern-clean]]
+*Чистая архитектура* (*_Clean Architecture, Onion Architecture_*), link:++https://ru.wikipedia.org/wiki/Мартин,_Роберт_(инженер)++[Википедия: статья о Роберте Мартине, авторе подхода] — кольца вокруг доменной модели: зависимости направлены только внутрь, сущности в центре, фреймворки снаружи. Родственница гексагональной.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Отличия от гексагональной архитектуры {sp-02} (явные кольца сущностей и сценариев) — кандидат в главу 4.2.
+====
+
+[[pattern-cqrs]]
+*link:++https://ru.wikipedia.org/wiki/CQRS++[CQRS]* (*_Command Query Responsibility Segregation_*) — модель для записи и модели для чтения разделены.
+
+{sp-16}: команды меняют заказ-наряд, а link:{gh-blob}/16-cqrs-event-sourcing/forge-service/src/main/java/de/ibikus/appa/hephaestus/es/forge/application/projection/ProjectionRunner.java[проекции] строят из событий отдельные модели для чтения.
+
+[[pattern-event-sourcing]]
+*Event sourcing* (*_Event Sourcing_*), link:++https://en.wikipedia.org/wiki/Event_store++[Википедия: статья о хранилище событий, англ.] — состояние хранится не снимком, а цепочкой событий, из которой его можно вывести заново.
+
+{sp-16}: link:{gh-blob}/16-cqrs-event-sourcing/forge-service/src/main/java/de/ibikus/appa/hephaestus/es/forge/adapter/out/eventstore/JdbcEventStore.java[хранилище событий] на PostgreSQL (глава xref:design/data.adoc#data-es[2.6.5]).
+
+[[pattern-ddd]]
+*link:++https://ru.wikipedia.org/wiki/Предметно-ориентированное_проектирование++[DDD]* (*_Domain-Driven Design_*) — проектирование от предметной области: ограниченные контексты, единый язык, агрегаты.
+
+В {sp-13} модули совпадают с контекстами мастерской, а адаптер поставщика играет роль *предохранительного слоя* (*_anti-corruption layer_*): старый протокол не проникает в модель. В {sp-16} агрегат заказа-наряда — `WorkOrderDecider`.
+
+[[pattern-modular-monolith]]
+*link:++https://ru.wikipedia.org/wiki/Модульное_программирование++[Монолит и модульный монолит]* (*_Monolith, Modular Monolith_*) — одно приложение и одна выкатка; в модульном монолите модули разделены границами, которые проверяет инструмент.
+
+{sp-13}: старый монолит, его модульная версия на Spring Modulith и вынос мастерской в отдельный сервис.
+
+[[pattern-blackboard]]
+*Доска* (*_Blackboard_*), link:++https://en.wikipedia.org/wiki/Blackboard_(design_pattern)++[Википедия, англ.] — независимые решатели пишут частичные результаты на общую «доску», а управляющий решает, кто ходит следующим.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Пригодится в группе ИИ: несколько агентов над общим контекстом (раздел <<patterns-ai>>).
+====
+
+[[pattern-pipe-filter]]
+*Каналы и фильтры* (*_Pipe and Filter_*), link:++https://en.wikipedia.org/wiki/Pipeline_(software)++[Википедия, англ.] — обработка разбита на независимые фильтры, соединённые каналами; каждый фильтр делает одно преобразование.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат — Kafka Streams: цепочка преобразований событий заказа между темами.
+====
+
+[[pattern-broker]]
+*link:++https://ru.wikipedia.org/wiki/Брокер_сообщений++[Брокер]* (*_Broker_*) — посредник, через которого идут все сообщения: отправитель и получатель не знают адресов друг друга.
+
+В {hephaestus} брокер — Kafka под оператором Strimzi ({sp-05}, {sp-09}).
+
+[[pattern-space-based]]
+*Пространственная архитектура* (*_Space-Based Architecture_*), link:++https://en.wikipedia.org/wiki/Space-based_architecture++[Википедия, англ.] — данные и обработка разнесены по узлам с общей распределённой памятью вместо центральной базы; против пиковой нагрузки.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат — распродажа из {sp-12} на распределённом кэше данных (Hazelcast, Apache Ignite).
+====
+
+[[pattern-reactive]]
+*link:++https://ru.wikipedia.org/wiki/Реактивное_программирование++[Реактивная архитектура]* (*_Reactive Architecture_*) — система отзывчива, устойчива и эластична за счёт асинхронных сообщений и обратного давления (*_backpressure_*).
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+В {hephaestus} сознательно выбраны виртуальные потоки вместо реактивного стека; сравнение на WebFlux — кандидат.
+====
+
+[[patterns-distributed]]
+== 2.8.5 Паттерны распределённых систем
+
+Когда части системы общаются по сети, сеть может тормозить, рваться и доставлять сообщения дважды. Эти паттерны — ответ на это.
+
+[[pattern-api-gateway]]
+*API Gateway* (*_API Gateway_*), link:++https://en.wikipedia.org/wiki/API_management++[Википедия, англ.] — единая точка входа: маршрутизирует запросы к сервисам и снимает с них общие задачи.
+
+{sp-06}: Spring Cloud Gateway разводит `/api/orders` и `/api/stock` по link:{gh-blob}/06-service-communication/gateway/src/main/resources/application.yaml[маршрутам]; в {sp-07} шлюз ещё и входит в систему за пользователя. На уровне кластера вход — Gateway API ({sp-05}).
+
+[[pattern-discovery]]
+*link:++https://ru.wikipedia.org/wiki/Обнаружение_сервисов++[Обнаружение сервисов]* (*_Service Discovery_*) — сервис находит соседа по имени, а не по адресу.
+
+В {hephaestus} это делает Kubernetes: имя `Service` разрешается DNS кластера ({sp-06}), отдельный реестр вроде Eureka или Consul не нужен.
+
+[[pattern-circuit-breaker]]
+*Предохранитель* (*_Circuit Breaker_*), link:++https://en.wikipedia.org/wiki/Circuit_breaker_design_pattern++[Википедия, англ.] — после серии отказов перестаёт звать больной сервис и сразу отвечает отказом, а через время пробует снова.
+
+{sp-08}: link:{gh-blob}/08-resilience/inventory/src/main/java/de/ibikus/appa/hephaestus/resilience/inventory/adapter/out/supplier/r4j/Resilience4jSupplierOffers.java[Resilience4j] вокруг вызова поставщика.
+
+[[pattern-retry]]
+*link:++https://ru.wikipedia.org/wiki/Экспоненциальная_выдержка++[Повтор и запасной ответ]* (*_Retry, Fallback_*) — временный сбой повторяют с растущей паузой, а если не вышло, отвечают запасным вариантом.
+
+{sp-08}: повтор с растущей паузой и джиттером, запасной ответ — последнее известное предложение из кэша.
+
+[[pattern-bulkhead]]
+*link:++https://ru.wikipedia.org/wiki/Переборка++[Переборка]* (*_Bulkhead_*) — ограничение одновременных вызовов одной зависимости, чтобы её зависание не заняло все потоки сервиса; название — от водонепроницаемых переборок судна.
+
+{sp-08}: `Bulkhead` Resilience4j и `@ConcurrencyLimit` Spring.
+
+[[pattern-rate-limiter]]
+*Ограничитель частоты* (*_Rate Limiter_*), link:++https://en.wikipedia.org/wiki/Rate_limiting++[Википедия, англ.] — не больше N вызовов в единицу времени.
+
+{sp-08}: `RateLimiter` Resilience4j на вызове поставщика.
+
+[[pattern-sidecar]]
+*Sidecar* (*_Sidecar_*), link:++https://en.wikipedia.org/wiki/Service_mesh++[Википедия: статья о service mesh, англ.] — вспомогательный контейнер рядом с приложением в том же поде берёт на себя сеть, безопасность или наблюдаемость.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+В {sp-19} Istio работает в режиме Ambient — сознательно без sidecar; классический режим для сравнения — кандидат.
+====
+
+[[pattern-ambassador]]
+*Ambassador* (*_Ambassador_*), link:++https://en.wikipedia.org/wiki/Service_mesh++[Википедия: статья о service mesh, англ.] — sidecar-посредник для исходящих вызовов: повторы, таймауты и маршрутизация к внешнему сервису вне кода приложения.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат — вызов поставщика из {sp-08} через посредника-прокси вместо Resilience4j.
+====
+
+[[pattern-strangler]]
+*Strangler Fig* (*_Strangler Fig_*), link:++https://en.wikipedia.org/wiki/Strangler_fig_pattern++[Википедия, англ.] — старую систему заменяют по частям: новая перехватывает функцию за функцией, пока старая не станет не нужна.
+
+{sp-13}: link:{gh-blob}/13-modular-monolith/modular/src/main/java/de/ibikus/appa/hephaestus/monolith/modular/migration/internal/Cutover.java[переключение] мастерской из монолита в сервис с возможностью отката (глава xref:design/architecture-styles.adoc#styles-strangler[2.4.4]).
+
+[[pattern-saga]]
+*Сага* (*_Saga_*), link:++https://en.wikipedia.org/wiki/Long-running_transaction++[Википедия, англ.] — длинная операция через несколько сервисов, разбитая на локальные транзакции; при сбое сделанные шаги отменяются компенсациями.
+
+{sp-10}: оплата → склад → доставка двумя способами — *хореографией* (*_choreography_*, участники реагируют на события друг друга) и *оркестрацией* (*_orchestration_*, один координатор раздаёт команды). {sp-17}: та же сага на движке Temporal.
+
+*CQRS* — тот же паттерн, что <<pattern-cqrs,CQRS>>.
+
+*Event sourcing* (*_Event Sourcing_*) — тот же паттерн, что <<pattern-event-sourcing,event sourcing>>.
+
+[[pattern-pubsub]]
+*link:++https://ru.wikipedia.org/wiki/Издатель_—_подписчик++[Издатель — подписчик]* (*_Publish / Subscribe_*) — издатель пишет в тему, и каждый подписчик получает свою копию.
+
+{sp-09}: событие заказа читают независимые группы потребителей.
+
+[[pattern-outbox]]
+*link:++https://ru.wikipedia.org/wiki/Очередь_сообщений++[Очередь сообщений и outbox]* (*_Message Queue, Transactional Outbox_*) — сообщение пишется в таблицу той же базы и в той же транзакции, что и изменение данных, а отдельный процесс доставляет его в брокер. Так нет «записали, но не отправили».
+
+Глава xref:design/data.adoc#data-outbox[2.6.3]. {sp-10}: link:{gh-blob}/10-outbox-saga/ordering/src/main/java/de/ibikus/appa/hephaestus/outboxsaga/ordering/messaging/OutboxConfiguration.java[журнал публикаций] Spring Modulith; {sp-14}: тот же приём для Avro; {sp-15}: доставка из таблицы через Debezium.
+
+[[pattern-cache-aside]]
+*link:++https://ru.wikipedia.org/wiki/Кэш++[Cache-Aside]* (*_Cache-Aside, Read-Through, Write-Through_*) — в cache-aside приложение само кладёт данные в кэш и само их берёт; в read-through и write-through это делает сам кэш, стоящий перед базой.
+
+{sp-08}: link:{gh-blob}/08-resilience/inventory/src/main/java/de/ibikus/appa/hephaestus/resilience/inventory/adapter/out/cache/RedisOfferCache.java[`RedisOfferCache`] по схеме cache-aside хранит последнее предложение поставщика десять минут, а сбой Redis считается промахом: кэш может улучшить ответ, но не испортить его. Read-through и write-through в {hephaestus} нет.
+
+[[pattern-partitioning]]
+*link:++https://ru.wikipedia.org/wiki/Секционирование++[Шардирование и партиционирование]* (*_Sharding, Partitioning_*) — данные делятся на части по ключу, и каждая часть хранится или обрабатывается отдельно.
+
+В Kafka тема делится на партиции; ключ — идентификатор заказа, поэтому сообщения одного заказа идут по порядку ({sp-09}, {sp-10}). {sp-12}: KEDA добавляет потребителей по отставанию партиций. Шардирования базы в {hephaestus} нет.
+
+[[pattern-leader-election]]
+*link:++https://ru.wikipedia.org/wiki/Алгоритм_выбора_лидера++[Выбор лидера]* (*_Leader Election_*) — из нескольких одинаковых экземпляров один выбирается главным, например чтобы планировщик работал в одной копии.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат — `@Scheduled`-задачи при нескольких репликах ({sp-12}): Lease в Kubernetes или ShedLock.
+====
+
+[[pattern-bff]]
+*API Composition и Backend for Frontend* (*_API Composition, BFF_*), link:++https://ru.wikipedia.org/wiki/Микросервисная_архитектура++[Википедия: статья о микросервисах] — BFF — серверная часть под конкретного клиента; API Composition — ответ, собранный из вызовов нескольких сервисов.
+
+{sp-07}: шлюз-BFF входит в систему через Keycloak (Authorization Code и PKCE), держит токены у себя в сессии, а браузер получает только cookie; к сервисам шлюз несёт токен сам. Отдельного примера API Composition в {hephaestus} нет.
+
+[[pattern-idempotency-key]]
+*link:++https://ru.wikipedia.org/wiki/Идемпотентность++[Ключ идемпотентности]* (*_Idempotency Key_*) — клиент помечает операцию ключом, и повтор с тем же ключом не выполняет её второй раз.
+
+{sp-02}: заголовок `Idempotency-Key` для создания изделия (глава xref:build/spring-service.adoc#spring-tx[4.2.6]).
+
+[[patterns-eip]]
+== 2.8.6 Паттерны интеграции сообщений
+
+Каталог Хопа и Вулфа (*_Enterprise Integration Patterns_*, 2003) — о системах, которые общаются сообщениями. Отдельных статей Википедии у этих паттернов почти нет, поэтому ссылка ведёт на статью о каталоге.
+
+[[pattern-channel]]
+*link:++https://ru.wikipedia.org/wiki/Обмен_сообщениями++[Канал сообщений]* (*_Message Channel_*) — именованный путь, по которому сообщения идут от отправителя к получателю.
+
+В {hephaestus} канал — тема Kafka: `orders.events`, `forge.requests` ({sp-09}, {sp-14}).
+
+[[pattern-endpoint]]
+*Конечная точка сообщений* (*_Message Endpoint_*), link:++https://en.wikipedia.org/wiki/Enterprise_Integration_Patterns++[Википедия: статья о каталоге EIP, англ.] — код, который подключает приложение к каналу.
+
+В {hephaestus} — входные адаптеры с `@KafkaListener` и выходные с `KafkaTemplate` ({sp-09}).
+
+[[pattern-translator]]
+*Переводчик сообщений* (*_Message Translator_*), link:++https://en.wikipedia.org/wiki/Enterprise_Integration_Patterns++[Википедия: статья о каталоге EIP, англ.] — переводит сообщение из одного формата в другой.
+
+{sp-13}: `HttpSupplierGateway` переводит XML поставщика в доменный ответ. {sp-16}: link:{gh-blob}/16-cqrs-event-sourcing/forge-service/src/main/java/de/ibikus/appa/hephaestus/es/forge/application/eventstore/WorkOrderStartedV1ToV2.java[`WorkOrderStartedV1ToV2`] — *upcaster* (*_upcaster_*): старые события первой версии читаются как события второй.
+
+[[pattern-content-router]]
+*Маршрутизатор по содержимому* (*_Content-Based Router_*), link:++https://en.wikipedia.org/wiki/Enterprise_Integration_Patterns++[Википедия: статья о каталоге EIP, англ.] — направляет сообщение в один из каналов по его содержимому.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат — уведомления {sp-09}: срочные и обычные события в разные темы по полю сообщения.
+====
+
+[[pattern-message-filter]]
+*Фильтр сообщений* (*_Message Filter_*), link:++https://en.wikipedia.org/wiki/Enterprise_Integration_Patterns++[Википедия: статья о каталоге EIP, англ.] — пропускает дальше только нужные сообщения, остальные отбрасывает.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат — подписчик {sp-09}, которому нужны только события определённого типа.
+====
+
+[[pattern-splitter]]
+*Разделитель и агрегатор* (*_Splitter, Aggregator_*), link:++https://en.wikipedia.org/wiki/Enterprise_Integration_Patterns++[Википедия: статья о каталоге EIP, англ.] — разделитель разбивает сообщение на части, агрегатор собирает связанные сообщения в одно.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат — заказ из нескольких позиций: позиции по отдельности на склад, ответы обратно в один результат.
+====
+
+[[pattern-resequencer]]
+*Упорядочиватель* (*_Resequencer_*), link:++https://en.wikipedia.org/wiki/Enterprise_Integration_Patterns++[Википедия: статья о каталоге EIP, англ.] — восстанавливает порядок сообщений, пришедших вразнобой.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+В {hephaestus} порядок держит ключ партиции Kafka; упорядочиватель нужен там, где одного ключа мало.
+====
+
+[[pattern-scatter-gather]]
+*Scatter-Gather* (*_Scatter-Gather_*), link:++https://en.wikipedia.org/wiki/Enterprise_Integration_Patterns++[Википедия: статья о каталоге EIP, англ.] — запрос рассылается нескольким получателям, ответы собираются в один результат.
+
+{sp-01}: link:{gh-blob}/01-modern-java/features/src/main/java/de/ibikus/appa/hephaestus/modernjava/java21/SupplierFanOut.java[`SupplierFanOut`] опрашивает поставщиков параллельно в виртуальных потоках (глава xref:build/modern-java.adoc#java-concurrency[4.1.3]).
+
+[[pattern-claim-check]]
+*Талон* (*_Claim Check_*), link:++https://en.wikipedia.org/wiki/Enterprise_Integration_Patterns++[Википедия: статья о каталоге EIP, англ.] — большое тело сообщения кладётся в хранилище, а по каналу идёт только ссылка на него.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат — вложения заказа (чертежи) в объектном хранилище, по Kafka — только ссылка.
+====
+
+[[pattern-dead-letter]]
+*Канал недоставленных сообщений* (*_Dead Letter Channel_*), link:++https://en.wikipedia.org/wiki/Dead_letter_queue++[Википедия, англ.] — сообщение, которое не удаётся обработать, уходит в отдельный канал, а не блокирует остальные.
+
+{sp-09}: link:{gh-blob}/09-events-kafka/notification/src/main/java/de/ibikus/appa/hephaestus/eventskafka/notification/adapter/in/messaging/ErrorHandlingConfiguration.java[тема `orders.events-dlt`] после исчерпанных повторов.
+
+[[pattern-redelivery]]
+*Повторная доставка* (*_Retry, Redelivery_*), link:++https://en.wikipedia.org/wiki/Enterprise_Integration_Patterns++[Википедия: статья о каталоге EIP, англ.] — сообщение доставляется, пока не будет обработано.
+
+{sp-10}: link:{gh-blob}/10-outbox-saga/ordering/src/main/java/de/ibikus/appa/hephaestus/outboxsaga/ordering/messaging/KafkaErrorHandling.java[`KafkaErrorHandling`] повторяет технический сбой без предела с паузой от 1 до 30 секунд: пропустить шаг саги или компенсацию нельзя. Нечитаемое сообщение не повторяется.
+
+[[pattern-wire-tap]]
+*Прослушка* (*_Wire Tap_*), link:++https://en.wikipedia.org/wiki/Enterprise_Integration_Patterns++[Википедия: статья о каталоге EIP, англ.] — копия каждого сообщения уходит в дополнительный канал — для аудита или отладки, без влияния на основной поток.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат — копия событий заказа в тему аудита ({sp-09}).
+====
+
+[[patterns-concurrency]]
+== 2.8.7 Паттерны конкурентности
+
+[[pattern-producer-consumer]]
+*Производитель — потребитель* (*_Producer-Consumer_*), link:++https://en.wikipedia.org/wiki/Producer–consumer_problem++[Википедия, англ.] — одни пишут в очередь, другие разбирают её в своём темпе.
+
+Распределённый вариант — Kafka: производитель пишет в тему, группа потребителей делит её партиции ({sp-09}).
+
+[[pattern-future]]
+*link:++https://ru.wikipedia.org/wiki/Futures_and_promises++[Future и Promise]* (*_Future, Promise_*) — объект-обещание результата, который появится позже.
+
+{sp-01}: link:{gh-blob}/01-modern-java/features/src/main/java/de/ibikus/appa/hephaestus/modernjava/java09/SupplierClient.java[`CompletableFuture`] с запасной ценой по таймауту; `Future` в `SupplierFanOut`.
+
+[[pattern-thread-pool]]
+*link:++https://ru.wikipedia.org/wiki/Thread_pool++[Пул потоков]* (*_Thread Pool_*) — ограниченный набор потоков, которые по очереди берут задачи.
+
+{sp-01} сравнивает пул из 100 платформенных потоков с виртуальным потоком на задачу; виртуальные потоки в пул не собирают (глава xref:build/modern-java.adoc#java-concurrency[4.1.3]).
+
+[[pattern-worker-thread]]
+*link:++https://ru.wikipedia.org/wiki/Thread_pool++[Рабочий поток]* (*_Worker Thread_*) — отдельный поток, который в цикле берёт задачи из очереди и выполняет их; строительный блок пула потоков.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат — собственная очередь задач в {sp-01} рядом с готовыми исполнителями `Executors`.
+====
+
+[[pattern-reactor]]
+*link:++https://ru.wikipedia.org/wiki/Реактор_(шаблон_проектирования)++[Реактор]* (*_Reactor_*) — один поток ждёт готовности многих соединений и раздаёт события обработчикам; основа Netty и неблокирующих серверов.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат — сравнение сервера на виртуальных потоках с неблокирующим Netty (WebFlux).
+====
+
+[[pattern-proactor]]
+*Проактор* (*_Proactor_*), link:++https://en.wikipedia.org/wiki/Proactor_pattern++[Википедия, англ.] — операции ввода-вывода запускаются асинхронно, а обработчик вызывается, когда операция уже завершена.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат — асинхронные каналы NIO.2 (`AsynchronousSocketChannel`) в {sp-01}.
+====
+
+[[pattern-half-sync]]
+*link:++https://ru.wikipedia.org/wiki/Асинхронный_ввод-вывод++[Полусинхронный — полуасинхронный]* (*_Half-Sync/Half-Async_*) — асинхронный слой принимает события, синхронный слой обрабатывает их обычным блокирующим кодом, между ними очередь.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Виртуальные потоки во многом делают его ненужным; разбор, почему, — кандидат в главу 4.1.
+====
+
+[[pattern-actor]]
+*link:++https://ru.wikipedia.org/wiki/Модель_акторов++[Модель акторов]* (*_Actor Model_*) — независимые акторы с собственным состоянием общаются только сообщениями и обрабатывают их по одному.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат — Akka или Apache Pekko для мастерской, где каждый кузнец — актор.
+====
+
+[[pattern-scheduler]]
+*link:++https://ru.wikipedia.org/wiki/Планировщик_задач++[Планировщик]* (*_Scheduler, Dispatcher_*) — запуск задачи по расписанию или с интервалом.
+
+В {hephaestus} — `@Scheduled`: очистка ключей идемпотентности раз в час ({sp-02}), поиск просроченных шагов саги раз в секунду ({sp-10}), продвижение проекций ({sp-16}).
+
+[[pattern-pipeline]]
+*link:++https://ru.wikipedia.org/wiki/Вычислительный_конвейер++[Конвейер]* (*_Pipeline_*) — данные проходят цепочку этапов, каждый делает свою часть.
+
+{sp-01}: потоки Java и Stream Gatherers — свои промежуточные этапы, окна и свёртки.
+
+[[patterns-ui]]
+== 2.8.8 Паттерны представления
+
+В {hephaestus} нет своего веб-интерфейса, кроме портала Backstage, поэтому из этой группы используются только паттерны серверной стороны.
+
+[[pattern-mvc]]
+*link:++https://ru.wikipedia.org/wiki/Model-View-Controller++[MVC]* (*_Model-View-Controller_*) — модель, представление и контроллер разделены.
+
+В REST-сервисах {hephaestus} представления-страницы нет: контроллер Spring MVC принимает запрос, модель — доменные объекты, а «представление» — JSON, в который Jackson превращает DTO.
+
+[[pattern-mvvm]]
+*link:++https://ru.wikipedia.org/wiki/Model-View-ViewModel++[MVVM]* (*_Model-View-ViewModel_*) — представление привязано к модели представления, которая готовит данные и команды; привязку обновляет каркас.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат — клиентское приложение заказов (фронтенд к BFF из {sp-07}).
+====
+
+[[pattern-mvp]]
+*link:++https://ru.wikipedia.org/wiki/Model-View-Presenter++[MVP]* (*_Model-View-Presenter_*) — пассивное представление, вся логика показа — в презентере.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат — тот же клиент заказов; MVP удобен для тестирования логики экрана без UI.
+====
+
+[[pattern-presentation-model]]
+*link:++https://ru.wikipedia.org/wiki/Model-View-ViewModel++[Модель представления]* (*_Presentation Model_*) — состояние и поведение экрана вынесены в класс, не зависящий от UI; предок MVVM у Фаулера.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат — вместе с MVVM.
+====
+
+[[pattern-page-controller]]
+*link:++https://ru.wikipedia.org/wiki/Model-View-Controller++[Контроллер страницы]* (*_Page Controller_*) — на каждую страницу или действие — свой контроллер.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Серверных страниц в {hephaestus} нет; пример с шаблонами Thymeleaf — кандидат.
+====
+
+[[pattern-front-controller]]
+*link:++https://ru.wikipedia.org/wiki/Единая_точка_входа_(шаблон_проектирования)++[Единая точка входа]* (*_Front Controller_*) — все запросы приходят в один обработчик, который раздаёт их контроллерам.
+
+В Spring MVC это `DispatcherServlet` каждого сервиса.
+
+[[pattern-template-view]]
+*link:++https://ru.wikipedia.org/wiki/Шаблонизатор++[Шаблонное представление]* (*_Template View_*) — страница — шаблон разметки с местами для данных, которые заполняет шаблонизатор.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат — письма-уведомления {sp-09} по шаблонам.
+====
+
+[[pattern-data-binding]]
+*link:++https://ru.wikipedia.org/wiki/Связывание_данных++[Связывание данных]* (*_Observer, Data Binding_*) — изменения модели сами попадают в представление и обратно; построено на наблюдателе.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+На сервере ближайшее — привязка JSON к DTO Jackson; клиентский пример — кандидат вместе с MVVM.
+====
+
+[[patterns-security]]
+== 2.8.9 Паттерны безопасности и надёжности
+
+[[pattern-authn]]
+*link:++https://ru.wikipedia.org/wiki/Аутентификация++[Аутентификация и авторизация]* (*_Authentication, Authorization_*) — кто ты (аутентификация) и что тебе можно (link:++https://ru.wikipedia.org/wiki/Авторизация++[авторизация]).
+
+{sp-07}: Keycloak выдаёт токены, сервисы проверяют роли: заказывать может `customer`, резервировать склад — `inventory-reserver`.
+
+[[pattern-jwt]]
+*link:++https://ru.wikipedia.org/wiki/JSON_Web_Token++[Токены JWT]* (*_Token-Based Authentication, JWT_*) — подписанный токен с утверждениями о пользователе, который сервис проверяет сам, без обращения к серверу входа.
+
+{sp-07}: сервисы — OAuth2 Resource Server; между сервисами — Client Credentials.
+
+[[pattern-security-chain]]
+*link:++https://ru.wikipedia.org/wiki/Цепочка_обязанностей++[Шлюз с цепочкой фильтров безопасности]* (*_API Gateway + Security Filter Chain_*) — вход, сессия и токены решаются на шлюзе, до сервисов.
+
+{sp-07}: link:{gh-blob}/07-security/gateway/src/main/java/de/ibikus/appa/hephaestus/security/gateway/SecurityConfiguration.java[шлюз] и `TokenRelay`.
+
+[[pattern-audit-trail]]
+*link:++https://ru.wikipedia.org/wiki/Аудиторский_след++[Журнал аудита]* (*_Audit Trail_*) — неизменяемая запись, кто, что и когда сделал, — для расследований и проверок.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Хранилище событий {sp-16} — готовая основа: журнал аудита с пользователем в каждом событии — кандидат.
+====
+
+[[pattern-session]]
+*link:++https://ru.wikipedia.org/wiki/Сеанс_(информатика)++[Безопасное управление сессиями]* (*_Secure Session Management_*) — сессия живёт на сервере, браузер держит только защищённую cookie (`HttpOnly`, `Secure`, `SameSite`), сессия истекает и отзывается.
+
+{sp-07}: сессия шлюза-BFF хранит токены на сервере, браузер получает только cookie сессии.
+
+[[pattern-defense-in-depth]]
+*Эшелонированная защита* (*_Defense in Depth_*), link:++https://en.wikipedia.org/wiki/Defense_in_depth_(computing)++[Википедия, англ.] — несколько независимых рубежей, чтобы прорыв одного не открывал всё.
+
+В {hephaestus}: токены и роли ({sp-07}), сетевые link:{gh-blob}/07-security/k8s/network-policies.yaml[политики] Kubernetes ({sp-07}), mTLS и политики доступа service mesh ({sp-19}), допуск в кластер только подписанных образов ({sp-21}).
+
+[[pattern-cia]]
+*link:++https://ru.wikipedia.org/wiki/Информационная_безопасность++[Конфиденциальность, целостность, доступность]* (*_Confidentiality, Integrity, Availability, CIA_*) — три свойства, которые защищает безопасность; любая угроза бьёт хотя бы по одному из них.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Разбор угроз по CIA и STRIDE — тема главы xref:design/threat-modeling.adoc[2.7].
+====
+
+[[pattern-idempotent-receiver]]
+*link:++https://ru.wikipedia.org/wiki/Идемпотентность++[Идемпотентный получатель]* (*_Idempotent Receiver_*) — получатель распознаёт повтор и не выполняет его второй раз. Kafka доставляет «хотя бы один раз», поэтому без этого не обойтись.
+
+{sp-10}: link:{gh-blob}/10-outbox-saga/ordering/src/main/java/de/ibikus/appa/hephaestus/outboxsaga/ordering/messaging/ProcessedMessages.java[`ProcessedMessages`] помнит идентификаторы обработанных сообщений в той же транзакции, что и обработка; {sp-09} — то же для уведомлений.
+
+*Повтор с растущей паузой* (*_Retry with Backoff_*) — тот же паттерн, что <<pattern-retry,повтор и запасной ответ>>.
+
+*Предохранитель и переборка* (*_Circuit Breaker, Bulkhead_*) — те же паттерны, что <<pattern-circuit-breaker,предохранитель>> и <<pattern-bulkhead,переборка>>.
+
+[[pattern-compensation]]
+*Компенсирующая транзакция* (*_Compensating Transaction_*), link:++https://en.wikipedia.org/wiki/Compensating_transaction++[Википедия, англ.] — действие, которое отменяет смысл уже выполненного шага: вернуть деньги, снять резерв.
+
+{sp-10}: при сбое шага сага компенсирует предыдущие, начиная с последнего; {sp-17}: компенсации в workflow Temporal.
+
+[[patterns-testing]]
+== 2.8.10 Паттерны тестирования и сопровождения
+
+[[pattern-test-pyramid]]
+*link:++https://ru.wikipedia.org/wiki/Автоматизированное_тестирование++[Пирамида тестов]* (*_Test Pyramid_*) — много быстрых модульных тестов, меньше интеграционных, совсем мало сквозных.
+
+Так устроены тесты всех подпроектов (глава xref:build/testing.adoc[4.8]).
+
+[[pattern-test-double]]
+*Тестовый двойник* (*_Test Double: Stub, Mock, Spy, Fake_*), link:++https://en.wikipedia.org/wiki/Test_double++[Википедия, англ.] — подставной объект вместо настоящего: *стаб* (*_stub_*) отвечает заготовкой, *фейк* (*_fake_*) — упрощённая рабочая реализация, link:++https://ru.wikipedia.org/wiki/Mock-объект++[*мок*] (*_mock_*) проверяет, как его вызвали, *шпион* (*_spy_*) записывает вызовы настоящего объекта.
+
+В {hephaestus} предпочитают фейки: link:{gh-blob}/02-rest-service/catalog/src/test/java/de/ibikus/appa/hephaestus/restservice/catalog/application/fakes/InMemoryItemRepository.java[репозиторий в памяти] ({sp-02}), `FakeSupplierOffers` ({sp-08}), поставщик-заглушка ({sp-13}), стабы из контрактов Spring Cloud Contract ({sp-14}).
+
+[[pattern-di]]
+*link:++https://ru.wikipedia.org/wiki/Внедрение_зависимости++[Внедрение зависимостей]* (*_Dependency Injection_*) — объект получает зависимости снаружи, а не создаёт их сам.
+
+Во всех сервисах — через конструктор (глава xref:build/spring-service.adoc#spring-what[4.2.1]).
+
+[[pattern-ioc]]
+*link:++https://ru.wikipedia.org/wiki/Инверсия_управления++[Инверсия управления]* (*_Inversion of Control_*) — не код вызывает каркас, а каркас вызывает код («не звоните нам, мы позвоним вам»); созданием и связыванием объектов управляет контейнер.
+
+Контейнер Spring во всех сервисах; обработчики HTTP и Kafka вызывает каркас.
+
+[[pattern-service-locator]]
+*link:++https://ru.wikipedia.org/wiki/Локатор_служб++[Локатор служб]* (*_Service Locator_*) — объект сам спрашивает зависимости у общего реестра; считается антипаттерном рядом с внедрением зависимостей.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Сравнение с внедрением зависимостей (почему `ApplicationContext.getBean` в коде — запах) — кандидат в главу 4.2.
+====
+
+[[pattern-repository]]
+*link:++https://ru.wikipedia.org/wiki/Data_Access_Object++[Репозиторий]* (*_Repository_*) — коллекция агрегатов, за которой спрятано хранилище: «найди», «сохрани», «удали».
+
+В {hephaestus} репозиторий — выходной порт (`ItemRepository`), а его реализация — адаптер JPA или JDBC ({sp-02} и следующие).
+
+[[pattern-specification]]
+*link:++https://ru.wikipedia.org/wiki/Спецификация_(шаблон_проектирования)++[Спецификация]* (*_Specification_*) — условие отбора как объект, который можно комбинировать.
+
+{sp-02}: link:{gh-blob}/02-rest-service/catalog/src/main/java/de/ibikus/appa/hephaestus/restservice/catalog/adapter/out/persistence/ItemSpecifications.java[`ItemSpecifications`] собирает поиск изделий из фильтров по категории, цене и тексту.
+
+[[pattern-test-builder]]
+*link:++https://ru.wikipedia.org/wiki/Строитель_(шаблон_проектирования)++[Строитель тестовых данных]* (*_Test Data Builder_*) — строитель, у которого все поля уже заполнены разумными значениями; тест меняет только то, что важно для проверки.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат — тесты {sp-02} и {sp-16}, где данные пока собираются конструкторами записей.
+====
+
+[[pattern-object-mother]]
+*link:++https://ru.wikipedia.org/wiki/Автоматизированное_тестирование++[Мать объектов]* (*_Object Mother_*) — фабрика готовых типовых объектов для тестов: «обычный заказ», «заказ без оплаты».
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат вместе со строителем тестовых данных.
+====
+
+[[pattern-snapshot-testing]]
+*link:++https://ru.wikipedia.org/wiki/Автоматизированное_тестирование++[Снимочное тестирование]* (*_Snapshot Testing_*) — результат сравнивается с сохранённым ранее снимком; изменение снимка видно в ревью.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат — ответы REST API или сгенерированные манифесты Kubernetes.
+====
+
+[[pattern-decider]]
+*Decider* (*_Decider_*), link:++https://ru.wikipedia.org/wiki/Предметно-ориентированное_проектирование++[Википедия: статья о DDD] — агрегат как две чистые функции: `decide` (команда и состояние → события) и `evolve` (состояние и событие → новое состояние). Логика проверяется без базы и без моков.
+
+{sp-16}: link:{gh-blob}/16-cqrs-event-sourcing/forge-service/src/main/java/de/ibikus/appa/hephaestus/es/forge/domain/workorder/WorkOrderDecider.java[`WorkOrderDecider`].
+
+[[patterns-ai]]
+== 2.8.11 Паттерны для LLM и агентов
+
+Паттерны приложений на больших языковых моделях (link:++https://ru.wikipedia.org/wiki/Большая_языковая_модель++[LLM]). В {hephaestus} их пока нет: Spring AI вне охвата первых двух волн. Кандидат — подпроект, где помощник мастерской отвечает на вопросы по заказам.
+
+=== 2.8.11.1 Промпты
+
+[[pattern-prompt-template]]
+*link:++https://ru.wikipedia.org/wiki/Промпт-инженерия++[Шаблон промпта]* (*_Prompt Template_*) — структурированный промпт с местами для данных вместо склейки строк.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат в подпроект на Spring AI.
+====
+
+[[pattern-few-shot]]
+*Обучение на примерах* (*_Few-Shot / One-Shot Prompting_*), link:++https://en.wikipedia.org/wiki/Few-shot_learning++[Википедия, англ.] — в промпт кладутся несколько решённых примеров, и модель продолжает в том же духе.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат в подпроект на Spring AI.
+====
+
+[[pattern-cot]]
+*link:++https://ru.wikipedia.org/wiki/Промпт-инженерия++[Цепочка рассуждений]* (*_Chain-of-Thought Prompting_*) — модель просят рассуждать по шагам перед ответом.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат в подпроект на Spring AI.
+====
+
+[[pattern-self-consistency]]
+*link:++https://ru.wikipedia.org/wiki/Промпт-инженерия++[Самосогласованность]* (*_Self-Consistency_*) — несколько независимых рассуждений, и ответ выбирается большинством.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат в подпроект на Spring AI.
+====
+
+[[pattern-react]]
+*link:++https://ru.wikipedia.org/wiki/Промпт-инженерия++[ReAct]* (*_ReAct (Reason + Act)_*) — рассуждение чередуется с действиями-инструментами, и результат каждого действия идёт в следующий шаг.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат в подпроект на Spring AI.
+====
+
+[[pattern-tot]]
+*link:++https://ru.wikipedia.org/wiki/Промпт-инженерия++[Дерево рассуждений]* (*_Tree-of-Thought_*) — модель перебирает ветви рассуждений и отсекает неудачные, как поиск по дереву.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат в подпроект на Spring AI.
+====
+
+[[pattern-reflection]]
+*link:++https://ru.wikipedia.org/wiki/Промпт-инженерия++[Самопроверка]* (*_Reflection, Self-Reflection_*) — модель критикует собственный ответ и исправляет его.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат в подпроект на Spring AI.
+====
+
+[[pattern-rag]]
+*link:++https://ru.wikipedia.org/wiki/Генерация_с_дополненной_выборкой++[RAG]* (*_Retrieval-Augmented Generation_*) — перед ответом находятся подходящие документы, и модель отвечает по ним, а не по памяти.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат в подпроект на Spring AI.
+====
+
+[[pattern-context-compression]]
+*link:++https://ru.wikipedia.org/wiki/Автоматическое_реферирование++[Сжатие контекста]* (*_Context Compression, Summarization_*) — длинная история или документ ужимаются до сути, чтобы поместиться в окно контекста.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат в подпроект на Spring AI.
+====
+
+[[pattern-instruction-following]]
+*link:++https://ru.wikipedia.org/wiki/Промпт-инженерия++[Следование инструкциям]* (*_Instruction Following_*) — явные правила и роль в системном промпте вместо надежды на догадку модели.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат в подпроект на Spring AI.
+====
+
+[[pattern-structured-output]]
+*link:++https://ru.wikipedia.org/wiki/JSON++[Структурированный ответ]* (*_Output Structuring: JSON, Schema_*) — модель отвечает JSON по схеме, и ответ проверяется как обычный вход.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат в подпроект на Spring AI.
+====
+
+=== 2.8.11.2 Агенты
+
+[[pattern-sense-think-act]]
+*link:++https://ru.wikipedia.org/wiki/Интеллектуальный_агент++[Цикл восприятия и действия]* (*_Perception-Action Loop, Sense–Think–Act_*) — агент наблюдает, решает и действует, и так по кругу.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат в подпроект на Spring AI.
+====
+
+[[pattern-goal-agent]]
+*link:++https://ru.wikipedia.org/wiki/Интеллектуальный_агент++[Агент с целью]* (*_Goal-Oriented Agent_*) — агент получает цель, а не инструкции, и сам выбирает шаги.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат в подпроект на Spring AI.
+====
+
+[[pattern-reflection-loop]]
+*link:++https://ru.wikipedia.org/wiki/Интеллектуальный_агент++[Цикл обратной связи]* (*_Reflection Loop_*) — результат шага оценивается, и план корректируется.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат в подпроект на Spring AI.
+====
+
+[[pattern-tool-agent]]
+*link:++https://ru.wikipedia.org/wiki/Программный_агент++[Агент с инструментами]* (*_Tool-Using Agent_*) — модель вызывает внешние API и функции, а не только пишет текст.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат в подпроект на Spring AI.
+====
+
+[[pattern-planner-executor]]
+*link:++https://ru.wikipedia.org/wiki/Автоматическое_планирование_и_диспетчеризация++[Планировщик и исполнитель]* (*_Planner–Executor_*) — одна модель строит план, другая выполняет его шаги.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат в подпроект на Spring AI.
+====
+
+[[pattern-supervisor]]
+*link:++https://ru.wikipedia.org/wiki/Многоагентная_система++[Надзирающий агент]* (*_Supervisor / Critic Agent_*) — отдельный агент проверяет и направляет работу других.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат в подпроект на Spring AI.
+====
+
+[[pattern-multi-agent]]
+*link:++https://ru.wikipedia.org/wiki/Многоагентная_система++[Совместная работа агентов]* (*_Multi-Agent Collaboration_*) — несколько агентов с разными ролями решают задачу вместе.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат в подпроект на Spring AI.
+====
+
+[[pattern-memory-agent]]
+*link:++https://ru.wikipedia.org/wiki/Интеллектуальный_агент++[Агент с памятью]* (*_Memory-Augmented Agent_*) — агент хранит долговременную память между сессиями и подтягивает нужное.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат в подпроект на Spring AI.
+====
+
+[[pattern-adaptive-feedback]]
+*link:++https://ru.wikipedia.org/wiki/Обучение_с_подкреплением++[Адаптивная обратная связь]* (*_Adaptive Feedback_*) — поведение агента подстраивается по сигналам успеха и неудачи.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат в подпроект на Spring AI.
+====
+
+[[pattern-self-improving]]
+*Самоулучшающаяся система* (*_Self-Improving System, Meta-learning_*), link:++https://en.wikipedia.org/wiki/Meta-learning_(computer_science)++[Википедия, англ.] — система учится учиться: улучшает собственные промпты, инструменты или стратегию.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат в подпроект на Spring AI.
+====
+
+=== 2.8.11.3 Поиск и знания
+
+[[pattern-vector-store]]
+*Векторное хранилище* (*_Vector Store, Embedding Index_*), link:++https://en.wikipedia.org/wiki/Vector_database++[Википедия, англ.] — тексты хранятся векторами-эмбеддингами, и поиск идёт по смысловой близости.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат в подпроект на Spring AI. PostgreSQL с pgvector уже есть в платформе как кандидат.
+====
+
+[[pattern-hybrid-search]]
+*link:++https://ru.wikipedia.org/wiki/Семантический_поиск++[Гибридный поиск]* (*_Hybrid Search_*) — смысловой поиск по векторам и обычный по словам вместе.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат в подпроект на Spring AI.
+====
+
+[[pattern-knowledge-graph]]
+*link:++https://ru.wikipedia.org/wiki/Граф_знаний++[Граф знаний]* (*_Knowledge Graph Integration_*) — факты как граф сущностей и связей, из которого модель берёт точные ответы.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат в подпроект на Spring AI.
+====
+
+[[pattern-prompt-chaining]]
+*link:++https://ru.wikipedia.org/wiki/Промпт-инженерия++[Цепочка промптов]* (*_Context-Chaining, Prompt-Chaining_*) — задача разбита на последовательность промптов, выход одного — вход следующего.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат в подпроект на Spring AI.
+====
+
+[[pattern-query-routing]]
+*link:++https://ru.wikipedia.org/wiki/Большая_языковая_модель++[Маршрутизация запросов]* (*_Query Routing_*) — запрос направляется к модели или источнику, подходящему по типу и цене.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат в подпроект на Spring AI.
+====
+
+[[pattern-chunking]]
+*Нарезка документов* (*_Document Chunking Strategy_*), link:++https://en.wikipedia.org/wiki/Text_segmentation++[Википедия, англ.] — документы режутся на куски подходящего размера и с перекрытием для поиска.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат в подпроект на Spring AI.
+====
+
+=== 2.8.11.4 Оркестрация и конвейеры
+
+[[pattern-llm-orchestrator]]
+*link:++https://ru.wikipedia.org/wiki/LangChain++[Оркестратор LLM]* (*_LLM Orchestrator, Router / Controller_*) — координатор решает, какие модели, инструменты и шаги вызвать.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат в подпроект на Spring AI.
+====
+
+[[pattern-graph-execution]]
+*link:++https://ru.wikipedia.org/wiki/LangChain++[Цепочки и графы выполнения]* (*_Chain / Graph Execution_*) — шаги приложения на LLM описываются цепочкой или графом (LangChain, LangGraph).
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат в подпроект на Spring AI.
+====
+
+[[pattern-guardrails]]
+*link:++https://ru.wikipedia.org/wiki/Валидация_данных++[Ограждения]* (*_Guardrails, Output Validation_*) — вход и выход модели проверяются правилами до того, как попадут дальше.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат в подпроект на Spring AI.
+====
+
+[[pattern-llm-caching]]
+*link:++https://ru.wikipedia.org/wiki/Кэш++[Кэширование промптов]* (*_Prompt Cache, Token Cache_*) — повторяющиеся части промпта и ответы кэшируются, чтобы не платить дважды.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат в подпроект на Spring AI.
+====
+
+[[pattern-token-budget]]
+*Бюджет токенов* (*_Rate-Limiter, Token Budgeter_*), link:++https://en.wikipedia.org/wiki/Rate_limiting++[Википедия, англ.] — расход токенов и частота вызовов ограничиваются по пользователю и задаче.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат в подпроект на Spring AI.
+====
+
+[[pattern-llm-eval]]
+*link:++https://ru.wikipedia.org/wiki/Мониторинг++[Мониторинг и оценка]* (*_Monitoring / Evaluation Loop_*) — ответы модели постоянно оцениваются наборами тестов и метриками качества.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат в подпроект на Spring AI.
+====
+
+=== 2.8.11.5 Человек в контуре
+
+[[pattern-approval]]
+*Подтверждение и правка* (*_Approval / Correction Workflow_*), link:++https://en.wikipedia.org/wiki/Human-in-the-loop++[Википедия, англ.] — действие агента выполняется только после подтверждения человеком.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат в подпроект на Spring AI. Подтверждение шага — естественная задача для Temporal из {sp-17}.
+====
+
+[[pattern-feedback]]
+*Сбор оценок* (*_Feedback Collection / Scoring_*), link:++https://en.wikipedia.org/wiki/Human-in-the-loop++[Википедия, англ.] — пользователи оценивают ответы, и оценки идут в улучшение.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат в подпроект на Spring AI.
+====
+
+[[pattern-rlhf]]
+*link:++https://ru.wikipedia.org/wiki/Обучение_с_подкреплением_на_основе_отзывов_людей++[RLHF]* (*_Reinforcement Learning from Human Feedback_*) — модель дообучается по предпочтениям людей.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Обучение моделей вне задач {hephaestus}; паттерн указан для полноты группы.
+====
+
+=== 2.8.11.6 Гибридные архитектуры
+
+[[pattern-rag-pipeline]]
+*link:++https://ru.wikipedia.org/wiki/Генерация_с_дополненной_выборкой++[RAG-конвейер]* (*_RAG Pipeline_*) — нарезка, эмбеддинги, поиск и ответ как один конвейер с отдельными этапами.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат в подпроект на Spring AI.
+====
+
+[[pattern-copilot]]
+*link:++https://ru.wikipedia.org/wiki/GitHub_Copilot++[Помощник с инструментами]* (*_Agent-Orchestrator + Toolchain, Copilot Architecture_*) — агент-оркестратор и набор инструментов вокруг рабочего места пользователя.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат в подпроект на Spring AI.
+====
+
+[[pattern-knowledge-service]]
+*link:++https://ru.wikipedia.org/wiki/Большая_языковая_модель++[Сервис знаний]* (*_Knowledge-Service Layer_*) — отдельный сервис с API, через который остальные сервисы обращаются к LLM (Spring AI, LangServe).
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат в подпроект на Spring AI.
+====
+
+[[pattern-memory-store]]
+*link:++https://ru.wikipedia.org/wiki/Интеллектуальный_агент++[Хранилище контекста]* (*_Context Manager / Memory Store_*) — память диалогов и состояние агентов в отдельном хранилище.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат в подпроект на Spring AI.
+====
+
+[[pattern-adaptive-agents]]
+*link:++https://ru.wikipedia.org/wiki/Многоагентная_система++[Адаптивная система агентов]* (*_Adaptive System of Agents_*) — автономные агенты, которые распределяют задачи между собой.
+
+[IMPORTANT]
+.Пока нет в {hephaestus}
+====
+Кандидат в подпроект на Spring AI.
+====
+
+[[patterns-sources]]
+== 2.8.12 Источники
+
+* Gamma E., Helm R., Johnson R., Vlissides J. Design Patterns: Elements of Reusable Object-Oriented Software. 1994 —
+  каталог GoF.
+* Hohpe G., Woolf B. Enterprise Integration Patterns. 2003 —
+  https://www.enterpriseintegrationpatterns.com/[enterpriseintegrationpatterns.com].
+* Fowler M. Patterns of Enterprise Application Architecture. 2002 —
+  https://martinfowler.com/eaaCatalog/[каталог на martinfowler.com].
+* Richardson C. https://microservices.io/patterns/[Microservice Architecture Patterns] — паттерны микросервисов:
+  saga, outbox, API gateway, BFF.
+* Статьи русской и английской Википедии — по ссылкам у каждого паттерна.
+
+== 2.8.13 Вопросы для самопроверки
+
+* Чем паттерн отличается от библиотеки? Почему паттерн, который реализует Spring, — тоже паттерн? — <<patterns-what>>
+* Какие паттерны Spring реализует заместителями, и что общего у их подводного камня? — <<pattern-proxy>>
+* Где в {hephaestus} стратегия выбирается во время работы? — <<pattern-strategy>>
+* Чем шаблонный метод отличается от `JdbcTemplate`? — <<pattern-template-method>>
+* Чем `switch` по sealed-иерархии заменяет посетителя? — <<pattern-visitor>>
+* Чем хореография саги отличается от оркестрации? — <<pattern-saga>>
+* Почему outbox нужен вместе с идемпотентным получателем? — <<pattern-outbox>>, <<pattern-idempotent-receiver>>
+* Что делает upcaster и к какому паттерну интеграции он относится? — <<pattern-translator>>
+* Почему сбой Redis в {sp-08} считается промахом кэша? — <<pattern-cache-aside>>
+* Какие рубежи эшелонированной защиты есть в {hephaestus}? — <<pattern-defense-in-depth>>
+* Почему {hephaestus} предпочитает фейки мокам? — <<pattern-test-double>>
+* Чем RAG отличается от ответа модели по памяти? — <<pattern-rag>>

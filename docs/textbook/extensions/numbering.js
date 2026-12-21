@@ -3,6 +3,8 @@
 // Checks the book's numbering against its navigation: a part is "N" (its position at the top level, from 0), a
 // chapter "N.M" (its position in the part, from 1); inside a page, sections continue the page's number
 // (== N.M.K, === N.M.K.L) and a heading's level equals the count of its number's components. At most four levels.
+// An article nested under a chapter continues the chapter's sections: under a chapter with sections N.M.1-N.M.10
+// the first nested article is N.M.11, so a number never names both a section and an article.
 // The numbers are written in the sources (readable in the text and in links); this extension only verifies them, and
 // every mismatch is an error, which fails the build (runtime.log.failure_level: warn).
 
@@ -22,13 +24,15 @@ module.exports.register = function () {
     }
 
     // tag::walk[]
-    function walk (items, prefix) {
+    function walk (items, prefix, offset = 0) {
       items.forEach((item, idx) => {
-        const number = prefix === undefined ? String(idx) : `${prefix}.${idx + 1}`
+        const number = prefix === undefined ? String(idx) : `${prefix}.${offset + idx + 1}`
         const page = item.urlType === 'internal' ? pagesByUrl.get(item.url) : undefined
         if (page) checkPage(page, number)
         else logger.error(`navigation entry ${number} (${item.content}) does not point to a page of the book`)
-        if (item.items) walk(item.items, number)
+        // a part's chapters count from 1; a chapter's nested articles count on after its own sections
+        const nested = page && number.split('.').length >= 2 ? sectionCount(page) : 0
+        if (item.items) walk(item.items, number, nested)
       })
     }
     // end::walk[]
@@ -60,6 +64,10 @@ module.exports.register = function () {
       }
     }
   })
+}
+
+function sectionCount (page) {
+  return (page.contents.toString().match(/<h2(?: [^>]*)?>/g) || []).length
 }
 
 function text (html) {
