@@ -17,6 +17,8 @@ asciidoc:
     warning-caption: Внимание
     caution-caption: Осторожно
     toc-title: Содержание
+    # The PDF title page: "Версия Русский, <date>" instead of the built-in "Version"
+    version-label: Версия
     # Links to the repository and its subprojects (open in a new tab: external): {hephaestus}, {sp-14}, {gh-docs}
     hephaestus: link:https://github.com/cucumber405d/hephaestus[Hephaestus]
     gh-tree: https://github.com/cucumber405d/hephaestus/tree/main
@@ -42,6 +44,10 @@ asciidoc:
     w-adt: https://ru.wikipedia.org/wiki/Алгебраический_тип_данных
     w-patterns: https://ru.wikipedia.org/wiki/Сопоставление_с_образцом
     w-di: https://ru.wikipedia.org/wiki/Внедрение_зависимости
+    w-idempotence: https://ru.wikipedia.org/wiki/Идемпотентность
+    w-discovery: https://ru.wikipedia.org/wiki/Обнаружение_сервисов
+    w-eda: https://ru.wikipedia.org/wiki/Событийно-ориентированная_архитектура
+    w-mq: https://ru.wikipedia.org/wiki/Очередь_сообщений
     w-depshell: https://ru.wikipedia.org/wiki/Ад_зависимостей
     w-versioning: https://ru.wikipedia.org/wiki/Нумерация_версий_программного_обеспечения
     w-java: https://ru.wikipedia.org/wiki/Java
@@ -149,6 +155,28 @@ ext:
           - catalog/src/test/java/**/OperationsIT.java
           - catalog/src/test/java/**/GeneratedApiTest.java
         into: modules/ROOT/examples/02
+    - scan:
+        dir: 06-service-communication
+        files:
+          - gateway/src/main/resources/application.yaml
+          - ordering/src/main/resources/application.yaml
+          - ordering/src/main/java/**/adapter/out/inventory/InventoryHttpApi.java
+          - ordering/src/main/java/**/adapter/out/inventory/InventoryClientConfiguration.java
+          - ordering/src/main/java/**/adapter/out/inventory/InventoryHttpAdapter.java
+          - ordering/src/main/java/**/application/service/OrderService.java
+          - inventory/src/main/java/**/adapter/in/web/StockController.java
+          - inventory/src/main/java/**/adapter/in/web/ApiVersioningConfiguration.java
+        into: modules/ROOT/examples/06
+    - scan:
+        dir: 09-events-kafka
+        files:
+          - ordering/src/main/resources/application.yaml
+          - ordering/src/main/java/**/adapter/out/messaging/KafkaOrderEvents.java
+          - ordering/src/main/java/**/adapter/out/messaging/KafkaTopicsConfiguration.java
+          - notification/src/main/java/**/adapter/in/messaging/ClassicOrderEventsListener.java
+          - notification/src/main/java/**/adapter/in/messaging/ErrorHandlingConfiguration.java
+          - notification/src/main/java/**/adapter/out/persistence/JdbcNotificationStore.java
+        into: modules/ROOT/examples/09
     - scan:
         dir: 04-k8s-basics
         files:

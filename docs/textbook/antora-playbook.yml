@@ -6,6 +6,10 @@ site:
   # part into a link to that page of the site, and without a site URL it can only warn - which fails the build
   url: https://cucumber405d.github.io/hephaestus
   start_page: hephaestus:ROOT:index.adoc
+  # The book's author for the site's templates: footer and <meta name="author"> of every page, 404 included
+  # (ui/partials). Keep equal to asciidoc.attributes.author below, which the PDFs use
+  keys:
+    author: Dmitry Ibikus
 # tag::content[]
 content:
   sources:
@@ -25,7 +29,7 @@ antora:
     # Every listing included from the repository gets a GitHub link in its title (extensions/source-links.js)
     - require: ./extensions/source-links.js
       repo_url: https://github.com/cucumber405d/hephaestus/blob/main
-      examples: { repo: ., '01': 01-modern-java, '02': 02-rest-service, '04': 04-k8s-basics, '13': 13-modular-monolith, '15': 15-cdc-debezium, '16': 16-cqrs-event-sourcing, '14': 14-contracts-grpc, textbook: docs/textbook }
+      examples: { repo: ., '01': 01-modern-java, '02': 02-rest-service, '04': 04-k8s-basics, '06': 06-service-communication, '09': 09-events-kafka, '13': 13-modular-monolith, '15': 15-cdc-debezium, '16': 16-cqrs-event-sourcing, '14': 14-contracts-grpc, textbook: docs/textbook }
     # The map "which chapter is where" in chapter 0.4, built from the navigation (extensions/lifecycle-map.js)
     - require: ./extensions/lifecycle-map.js
     # The PDFs: Assembler merges pages in navigation order and runs asciidoctor-pdf. Off by default - the site alone
@@ -42,6 +46,8 @@ asciidoc:
   extensions:
     - /opt/antora/node_modules/asciidoctor-kroki
   attributes:
+    # The book's author for the PDFs: title pages, running footer (pdf-theme.yml) and document metadata
+    author: Dmitry Ibikus
     kroki-server-url: http://kroki:8000
     # The SVG goes into the site: a reader needs no Kroki
     kroki-fetch-diagram: true
