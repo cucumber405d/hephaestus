@@ -7,6 +7,17 @@ nav:
 asciidoc:
   attributes:
     lang: ru
+    # Asciidoctor's built-in labels are English: the Russian ones for this version of the book
+    figure-caption: Рисунок
+    table-caption: Таблица
+    example-caption: Пример
+    listing-caption: Листинг
+    note-caption: Примечание
+    tip-caption: Совет
+    important-caption: Важно
+    warning-caption: Внимание
+    caution-caption: Осторожно
+    toc-title: Содержание
     # Links to the repository and its subprojects (open in a new tab: external): {hephaestus}, {sp-14}, {gh-docs}
     hephaestus: link:https://github.com/cucumber405d/hephaestus[Hephaestus]
     gh-tree: https://github.com/cucumber405d/hephaestus/tree/main
@@ -29,6 +40,9 @@ asciidoc:
     w-serialization: https://ru.wikipedia.org/wiki/Сериализация
     w-asciidoc: https://ru.wikipedia.org/wiki/AsciiDoc
     w-markup: https://ru.wikipedia.org/wiki/Язык_разметки
+    w-modular: https://ru.wikipedia.org/wiki/Модульное_программирование
+    w-microservices: https://ru.wikipedia.org/wiki/Микросервисная_архитектура
+    w-layers: https://ru.wikipedia.org/wiki/Многоуровневая_архитектура
     w-itil: https://ru.wikipedia.org/wiki/ITIL
     w-itsm: https://ru.wikipedia.org/wiki/ITSM
     w-devops: https://ru.wikipedia.org/wiki/DevOps
@@ -81,6 +95,14 @@ ext:
           - supplier-stub/src/test/resources/contracts/**/*.yml
           - supplier-stub/pom.xml
         into: modules/ROOT/examples/14
+    - scan:
+        dir: 13-modular-monolith
+        files:
+          - legacy/src/test/java/**/LegacyStructureTest.java
+          - modular/src/test/java/**/ModularStructureTest.java
+          - modular/src/main/java/**/ordering/internal/OrderService.java
+          - docs/modules/components.puml
+        into: modules/ROOT/examples/13
 # end::collector[]
     # The book about itself (chapter "Как сделана эта книга"): its own build files, whole
     - scan:

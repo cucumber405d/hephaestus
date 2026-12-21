@@ -59,6 +59,7 @@ class OrderService implements Orders {
                         request.material(),
                         request.quantityOrOne())
                 .update();
+        // tag::routing[]
         if (request.isCustom() && routing.remote()) {
             events.publishEvent(new RemoteWorkOrderRequested(id, request.material(), request.quantityOrOne()));
         } else if (request.isCustom()) {
@@ -68,6 +69,7 @@ class OrderService implements Orders {
         } else {
             reject(id, "out of stock: " + request.sku());
         }
+        // end::routing[]
         return id;
     }
 
