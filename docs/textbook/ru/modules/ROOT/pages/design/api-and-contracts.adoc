@@ -71,6 +71,7 @@ flowchart TB
 генерируется Java, и каждый сервис зависит от *зафиксированной* версии контракта, а не от последней в сборке.
 Зачем так строго — в <<contracts-who-catches>>.
 
+[[api-rest]]
 == 2.5.1 REST, OpenAPI и Problem Details
 
 [TIP]
@@ -126,6 +127,7 @@ https://github.com/cucumber405d/hephaestus/blob/main/02-rest-service/catalog/src
   контроллер успеет вернуть осмысленный `428 Precondition Required`.
 * *Версия API — заголовок `API-Version`*, описанный один раз в `info`, а не параметр каждой операции.
 
+[[api-problem]]
 === 2.5.1.3 Ошибки: Problem Details
 
 *Problem Details* — стандартный формат тела ответа с ошибкой: https://www.rfc-editor.org/rfc/rfc9457[RFC 9457],

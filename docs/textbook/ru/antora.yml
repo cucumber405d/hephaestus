@@ -141,6 +141,13 @@ ext:
           - catalog/src/main/java/**/adapter/in/web/ETags.java
           - catalog/src/test/java/**/HexagonalArchitectureTest.java
           - catalog/src/test/java/**/OptimisticLockingIT.java
+          - catalog/pom.xml
+          - catalog/src/main/resources/static/catalog-api.yaml
+          - catalog/src/main/java/**/adapter/in/web/SwaggerUiConfiguration.java
+          - catalog/src/main/java/**/adapter/in/web/ItemsController.java
+          - catalog/src/test/java/**/CatalogScenarioIT.java
+          - catalog/src/test/java/**/OperationsIT.java
+          - catalog/src/test/java/**/GeneratedApiTest.java
         into: modules/ROOT/examples/02
     - scan:
         dir: 04-k8s-basics

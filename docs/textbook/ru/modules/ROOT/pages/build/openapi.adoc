@@ -1,7 +1,215 @@
 = 4.2.11 OpenAPI и Swagger UI
+:description: Контракт OpenAPI каталога шаг за шагом: структура документа, генерация интерфейсов и DTO, проверка ответов тестом, Swagger UI на рукописном контракте и тот же контракт в портале Backstage.
+
+Глава xref:design/api-and-contracts.adoc#api-rest[2.5.1] объясняет, что такое OpenAPI и почему в {hephaestus}
+контракт пишется до кода. Эта статья — о том, как это сделано в сервисе на Spring Boot: от файла контракта до
+страницы, где API можно потрогать руками. Путь контракта в каталоге такой: рукописный YAML → сгенерированные
+интерфейсы и DTO → контроллеры, которые их реализуют → тесты, сверяющие ответы с контрактом → Swagger UI в сервисе
+→ тот же контракт в портале разработчика.
 
 [TIP]
-.Есть в {hephaestus}
+.В {hephaestus}
 ====
-Тема освоена ({sp-02}). Текст главы — в работе.
+{sp-02}: контракт
+link:{gh-blob}/02-rest-service/catalog/src/main/resources/static/catalog-api.yaml[`catalog-api.yaml`], Swagger UI
+на `http://localhost:8080/swagger-ui/index.html` при запуске с профилем `local`, готовые запросы —
+link:{gh-blob}/02-rest-service/requests.http[`requests.http`]. {sp-27}: контракт каталога в портале Backstage.
 ====
+
+[[openapi-what]]
+== 4.2.11.1 Что такое OpenAPI и Swagger UI
+
+*link:{w-openapi}[OpenAPI]* (*_OpenAPI Specification_*) — формат описания HTTP API в YAML или JSON. До версии 3.0 он
+назывался Swagger; в 2015 году спецификацию передали OpenAPI Initiative и переименовали, а имя Swagger осталось за
+инструментами вокруг неё. Каталог написан на версии 3.1, которая совместима с JSON Schema.
+
+Документ OpenAPI состоит из нескольких частей:
+
+* `info` — название, версия и описание API;
+* `paths` — адреса и операции: для каждой метода HTTP параметры, тело запроса и возможные ответы с кодами;
+* `components` — переиспользуемые части: *схемы* (*_schemas_*) тел, параметры, заголовки и типовые ответы, на
+  которые операции ссылаются через `$ref`.
+
+*Swagger UI* (*_Swagger UI_*) — веб-страница, которая по документу OpenAPI рисует интерактивную документацию:
+список операций, схемы, примеры и кнопку «Try it out», отправляющую настоящий запрос. *springdoc-openapi*
+(*_springdoc-openapi_*) встраивает Swagger UI в приложение Spring Boot и умеет сам строить документ по
+контроллерам — это путь code-first. *OpenAPI Generator* (*_OpenAPI Generator_*) делает обратное: по документу
+генерирует код сервера или клиента — это путь contract-first.
+
+[[openapi-contract]]
+== 4.2.11.2 Контракт каталога
+
+Контракт начинается с общих правил, которые не выразить схемой одной операции, — ошибки, версии, идемпотентность:
+
+[source,yaml]
+----
+include::example$02/catalog/src/main/resources/static/catalog-api.yaml[lines=1..17]
+----
+
+Операция создания изделия показывает почти всё, что умеет OpenAPI: обязательный заголовок с ограничениями,
+тело по схеме, заголовки ответа и ответы-ошибки по ссылкам на `components`:
+
+[source,yaml]
+----
+include::example$02/catalog/src/main/resources/static/catalog-api.yaml[lines=152..192]
+----
+
+Типовые ответы `BadRequest`, `Conflict` и `UnprocessableContent` описаны один раз и все отдают Problem Details
+(глава xref:design/api-and-contracts.adoc#api-problem[2.5.1.3]). А так выглядит схема денег — строка с шаблоном, а не
+число:
+
+[source,yaml]
+----
+include::example$02/catalog/src/main/resources/static/catalog-api.yaml[lines=343..357]
+----
+
+Шаблон `^\d{1,10}(\.\d{1,2})?$` повторяет ограничения домена (`Money`, глава
+xref:build/spring-service.adoc#spring-domain[4.2.4]) и колонки `numeric(12,2)`: клиент узнаёт правило из контракта,
+а не из ответа 422.
+
+Подводные камни контракта:
+
+* *OpenAPI 3.1 отличается от 3.0 в мелочах*, которые ломают инструменты: `examples` — список, а не одно `example`;
+  «может быть `null`» пишется `type: [string, "null"]`, а не `nullable: true`. Поддержка 3.1 в OpenAPI Generator
+  до сих пор помечена как бета, и сборка об этом предупреждает.
+* *Контракт описывает формат, но не поведение.* «Повтор с тем же ключом возвращает первое изделие» — это текст в
+  `description`; проверяют его тесты сервиса, а не схема.
+
+[[openapi-codegen]]
+== 4.2.11.3 Генерация интерфейсов и DTO
+
+OpenAPI Generator подключён к сборке Maven и перед компиляцией превращает контракт в Java:
+
+[source,xml]
+----
+include::example$02/catalog/pom.xml[lines=131..154]
+----
+
+Каждая настройка здесь — решение:
+
+* `interfaceOnly` — генерируются только интерфейсы `CategoriesApi` и `ItemsApi` с аннотациями Spring MVC, без
+  заготовок-реализаций: реализация — наша.
+* `modelNameSuffix: Dto` — модели тел получают суффикс (`ItemInputDto`, `ItemDto`) и не путаются с доменными
+  `Item` и `NewItem`.
+* `useResponseEntity` — методы возвращают `ResponseEntity`, чтобы контроллер сам ставил заголовки `ETag`,
+  `Location` и `Idempotent-Replayed`.
+* `skipDefaultInterface` — у методов нет реализаций по умолчанию: забытая операция — ошибка компиляции, а не
+  ответ 501 во время работы.
+* `documentationProvider: none` и `annotationLibrary: none` — в сгенерированный код не попадают аннотации
+  Swagger: документация — сам контракт, второй её источник не нужен.
+
+Сгенерированный код лежит в `target/generated-sources`, в пакете `adapter.in.web.api`, и в Git не попадает.
+Видит его только веб-адаптер — это правило ArchUnit (глава xref:build/spring-service.adoc#spring-hexagon[4.2.3]).
+Контроллер реализует интерфейс и занимается только переводом между HTTP и входным портом:
+
+[source,java]
+----
+include::example$02/catalog/src/main/java/de/ibikus/appa/hephaestus/restservice/catalog/adapter/in/web/ItemsController.java[lines=39..52]
+----
+
+Сигнатура `createItem(String idempotencyKey, ItemInputDto itemInputDto)` пришла из контракта: поменяй в YAML имя
+заголовка или схему тела — и контроллер перестанет компилироваться.
+
+Подводные камни генерации:
+
+* *Генератор проверяет раньше контроллера.* Объяви `If-Match` обязательным — и сгенерированный код сам ответит
+  `400` на запрос без него, а осмысленный `428` контроллер вернуть не успеет. Поэтому в контракте заголовок
+  необязателен, а обязательность проверяет контроллер.
+* *DTO не различает «поля нет» и `null`.* Для JSON Merge Patch это разные операции, поэтому тело `PATCH` в контракте
+  — свободный объект, и контроллер разбирает его как `Map` (`MergePatchParser`).
+* *Генератор видит только сигнатуры.* Код ответа, заголовок или тело ошибки он не проверит: контроллер, отвечающий
+  `200` вместо `201`, скомпилируется. Это работа тестов.
+
+[[openapi-tests]]
+== 4.2.11.4 Тесты против контракта
+
+Контракт проверяется на двух уровнях. Первый — сам документ: он должен разбираться без единого замечания, а
+генератор — выдать все операции:
+
+[source,java]
+----
+include::example$02/catalog/src/test/java/de/ibikus/appa/hephaestus/restservice/catalog/adapter/in/web/GeneratedApiTest.java[lines=18..33]
+----
+
+Второй — поведение. `CatalogScenarioIT` проходит путь клиента на настоящем сервисе и PostgreSQL: категория →
+изделие → поиск → PATCH → устаревший PUT → удаление. Каждый запрос и ответ сверяет с YAML библиотека
+`openapi-request-validator`:
+
+[source,java]
+----
+include::example$02/catalog/src/test/java/de/ibikus/appa/hephaestus/restservice/catalog/CatalogScenarioIT.java[lines=32..48]
+----
+
+Тест проверен мутацией: если контроллер ответит `200` вместо `201`, валидатор падает сам — «Response status 200
+not defined», — раньше, чем проверка кода ответа. Поэтому `MATCHES_CONTRACT` стоит первым.
+
+[[openapi-swagger-ui]]
+== 4.2.11.5 Swagger UI на рукописном контракте
+
+springdoc по умолчанию строит документ по контроллерам и отдаёт его на `/v3/api-docs`. В каталоге это значило бы
+два источника правды: рукописный YAML и документ, собранный из аннотаций. Поэтому генерация выключена, а Swagger UI
+показывает сам контракт, который Spring отдаёт как статический файл `/catalog-api.yaml`:
+
+[source,yaml]
+----
+include::example$02/catalog/src/main/resources/application.yaml[lines=28..34]
+----
+
+Здесь подводный камень, на котором UI однажды пропал. `springdoc.api-docs.enabled=false` выключает всю
+автоконфигурацию springdoc, вместе со Swagger UI: UI условен на бин `SpringDocConfiguration`, а его больше никто не
+создаёт. Страница отвечала 404, а тест проверял только, что `/v3/api-docs` выключен. Решение из FAQ springdoc —
+объявить три бина вручную:
+
+[source,java]
+----
+include::example$02/catalog/src/main/java/de/ibikus/appa/hephaestus/restservice/catalog/adapter/in/web/SwaggerUiConfiguration.java[lines=17..34]
+----
+
+Теперь тесты проверяют обе стороны: контракт опубликован, а генерации нет; UI открывается и смотрит именно на
+рукописный файл:
+
+[source,java]
+----
+include::example$02/catalog/src/test/java/de/ibikus/appa/hephaestus/restservice/catalog/OperationsIT.java[lines=46..60]
+----
+
+Как пользоваться: запустить сервис с профилем `local` (глава xref:build/spring-service.adoc#spring-config[4.2.2]),
+открыть `http://localhost:8080/swagger-ui/index.html`, раскрыть операцию и нажать «Try it out». Для сценариев из
+нескольких шагов удобнее `requests.http`: запросы в IntelliJ HTTP Client передают друг другу идентификаторы и
+версии `ETag`.
+
+Подводный камень эксплуатации: Swagger UI с кнопкой «Try it out» — это ещё один клиент API. Наружу его либо не
+выставляют, либо закрывают той же аутентификацией, что и сам API.
+
+[[openapi-portal]]
+== 4.2.11.6 Контракт в портале разработчика
+
+Swagger UI сервиса показывает один API и только пока сервис запущен. Портал разработчика собирает контракты всех
+сервисов в одном месте (глава xref:deliver/developer-portal.adoc[7.3]). В {sp-27} контракт каталога заведён в
+Backstage как сущность `API` типа `openapi`, а компонент `02-rest-service` его предоставляет; портал читает файл
+контракта с GitHub `main` и рисует ту же документацию, что и Swagger UI. Запись —
+link:{gh-blob}/27-backstage/catalog/apis.yaml[`apis.yaml`]. Проверка каталога портала следит, чтобы определение
+ссылалось на существующий файл репозитория, а e2e — чтобы портал его действительно прочитал.
+
+Так у контракта три потребителя, и все читают один файл: генератор при сборке, тесты при проверке и люди — в
+Swagger UI сервиса и в портале.
+
+[[openapi-sources]]
+== 4.2.11.7 Источники
+
+* https://spec.openapis.org/oas/v3.1.0.html[OpenAPI Specification 3.1.0].
+* https://openapi-generator.tech/docs/generators/spring/[OpenAPI Generator: генератор spring] — все настройки
+  `configOptions`.
+* https://springdoc.org/faq.html[springdoc-openapi FAQ] — Swagger UI с готовым документом.
+* https://swagger.io/tools/swagger-ui/[Swagger UI].
+
+== 4.2.11.8 Вопросы для самопроверки
+
+* Чем OpenAPI отличается от Swagger и Swagger UI? — <<openapi-what>>
+* Из каких частей состоит документ OpenAPI и зачем нужны `components`? — <<openapi-what>>, <<openapi-contract>>
+* Почему деньги в контракте — строка с шаблоном? — <<openapi-contract>>
+* Что дают `interfaceOnly` и `skipDefaultInterface`? — <<openapi-codegen>>
+* Почему `If-Match` в контракте необязателен? — <<openapi-codegen>>
+* Что генератор не проверит и кто это проверяет? Зачем `MATCHES_CONTRACT` стоит первым? — <<openapi-tests>>
+* Почему выключение `/v3/api-docs` убрало Swagger UI и как его вернуть? — <<openapi-swagger-ui>>
+* Чем контракт в портале отличается от Swagger UI сервиса? — <<openapi-portal>>
