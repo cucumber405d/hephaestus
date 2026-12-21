@@ -251,6 +251,7 @@ Forge: в режиме `debezium` через таблицу `ordering.outbox` и
 - Почему `OutboxWriter` — синхронный `@EventListener`, а не `@TransactionalEventListener`?
 - Как Flyway выбирает схему для `flyway_schema_history`, и при чём здесь `search_path` и `"$user"`?
 - Зачем Testcontainers, и чем `@ServiceConnection` удобнее ручных свойств?
+- Где в Hephaestus есть Swagger UI? (Только в каталоге 02 — показывает рукописный `catalog-api.yaml`; копия каталога в 18 без UI; в Backstage 27 API каталога пока не заведён.)
 
 ### Kafka, Avro, контракты
 - Чем producer-driven контракт (Spring Cloud Contract) отличается от consumer-driven (Pact), и когда какой выбрать?
