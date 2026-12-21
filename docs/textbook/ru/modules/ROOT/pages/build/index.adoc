@@ -1,0 +1,15 @@
+= 4 Build — разработка
+:assembly-docname: part-4-build
+
+Главы этой части:
+
+* xref:build/modern-java.adoc[]
+* xref:build/spring-service.adoc[]
+* xref:build/service-communication.adoc[]
+* xref:build/reliability.adoc[]
+* xref:build/cqrs-es.adoc[]
+* xref:build/app-security.adoc[]
+* xref:build/fast-startup.adoc[]
+* xref:build/testing.adoc[]
+* xref:build/code-quality.adoc[]
+* xref:build/git-workflow.adoc[]

@@ -1,0 +1,9 @@
+= 1 Discover — от идеи к задаче
+:assembly-docname: part-1-discover
+
+Главы этой части:
+
+* xref:discover/business-goals.adoc[]
+* xref:discover/domain-discovery.adoc[]
+* xref:discover/requirements.adoc[]
+* xref:discover/backlog.adoc[]

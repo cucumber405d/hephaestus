@@ -1,0 +1,9 @@
+= 3 Acquire — чем строим
+:assembly-docname: part-3-acquire
+
+Главы этой части:
+
+* xref:acquire/stack.adoc[]
+* xref:acquire/dependencies.adoc[]
+* xref:acquire/licenses-sbom.adoc[]
+* xref:acquire/dev-environments.adoc[]

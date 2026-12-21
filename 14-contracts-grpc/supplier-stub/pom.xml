@@ -58,6 +58,7 @@
                 <extensions>true</extensions>
                 <configuration>
                     <testFramework>JUNIT5</testFramework>
+                    <!-- tag::incremental[] -->
                     <!-- Generate on every build, not incrementally. Tests: with nothing to generate the plugin does not
                          add their source root, the compiler drops their classes, and the contract tests silently do
                          not run. Stubs and stubs jar: a changed contract (priority) did not reach the jar, and the
@@ -65,6 +66,7 @@
                     <incrementalContractTests>false</incrementalContractTests>
                     <incrementalContractStubs>false</incrementalContractStubs>
                     <incrementalContractStubsJar>false</incrementalContractStubsJar>
+                    <!-- end::incremental[] -->
                     <baseClassForTests>de.ibikus.appa.hephaestus.contracts.supplier.SupplierContractBase</baseClassForTests>
                 </configuration>
             </plugin>

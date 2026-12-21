@@ -1,0 +1,60 @@
+{{!-- The PDF buttons at the top right of every page: the page's part and the whole book. Assembler attaches the
+     exports to the page (page.file.assembler); the script adds the links to the toolbar of the default UI.
+     Diagrams and pictures open full screen on click (Esc or another click closes): a diagram is an SVG, so it scales
+     up sharp. Links to other sites open in a new tab; links inside the book stay in the same one. --}}
+{{!-- tag::meta[] --}}
+{{#with page.file.assembler.pdf}}
+<meta name="hephaestus-pdf" content="{{{relativize ./file.pub.url}}}">
+{{/with}}
+{{!-- end::meta[] --}}
+<style>
+  .pdf-links { margin-left: auto; display: flex; gap: .5rem; align-items: center; padding: 0 1rem; }
+  .pdf-links a { font-size: .8rem; line-height: 1.6; padding: 0 .6rem; border: 1px solid #c1c1c1; border-radius: .2rem;
+    color: inherit; text-decoration: none; white-space: nowrap; }
+  .pdf-links a:hover { background: #f0f0f0; }
+  .doc .imageblock img { cursor: zoom-in; }
+  .diagram-zoom { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center;
+    padding: 2rem; background: rgba(255, 255, 255, .97); cursor: zoom-out; }
+  .diagram-zoom img { width: 100%; height: 100%; object-fit: contain; }
+</style>
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    var meta = document.querySelector('meta[name="hephaestus-pdf"]')
+    var toolbar = document.querySelector('.toolbar')
+    if (!meta || !toolbar) return
+    // tag::buttons[]
+    var chapter = meta.getAttribute('content')
+    var links = document.createElement('div')
+    links.className = 'pdf-links'
+    links.innerHTML = '<a href="' + chapter + '" download title="Эта часть книги одним PDF">PDF части</a>' +
+      '<a href="' + chapter.replace(/[^/]*$/, 'index.pdf') + '" download title="Вся книга одним PDF">Книга, PDF</a>'
+    toolbar.appendChild(links)
+    // end::buttons[]
+  })
+  // tag::zoom[]
+  document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('.doc .imageblock img').forEach(function (img) {
+      img.addEventListener('click', function () {
+        var overlay = document.createElement('div')
+        overlay.className = 'diagram-zoom'
+        overlay.appendChild(img.cloneNode())
+        var close = function () { overlay.remove(); document.removeEventListener('keydown', onKey) }
+        var onKey = function (e) { if (e.key === 'Escape') close() }
+        overlay.addEventListener('click', close)
+        document.addEventListener('keydown', onKey)
+        document.body.appendChild(overlay)
+      })
+    })
+  })
+  // end::zoom[]
+  // tag::external[]
+  document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('a[href]').forEach(function (a) {
+      if (a.host && a.host !== location.host) {
+        a.target = '_blank'
+        a.rel = 'noopener'
+      }
+    })
+  })
+  // end::external[]
+</script>

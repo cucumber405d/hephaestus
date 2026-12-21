@@ -1,0 +1,20 @@
+# One PDF per part of the book (root_level 1: every top-level entry of the navigation), rendered by asciidoctor-pdf
+# with the Cyrillic-capable theme and Kroki for the diagrams; published with the site in <component>/<version>/_exports/.
+# The file name is the part page's :assembly-docname: (part-N-<slug>, not the Cyrillic title).
+assembly:
+  root_level: 1
+  # The start page (0.1) is in the navigation already: inserting it again would duplicate it
+  insert_start_page: false
+build:
+  # No Bundler in the image: the gems are installed globally
+  command: asciidoctor-pdf -r asciidoctor-kroki
+  dir: ./build/assembler
+  publish: true
+asciidoc:
+  attributes:
+    pdf-theme: ./pdf-theme.yml
+    pdf-fontsdir: /usr/share/fonts/truetype/noto;GEM_FONTS_DIR
+    kroki-server-url: http://kroki:8000
+    kroki-fetch-diagram: true
+    toc: ''
+    toclevels: 2

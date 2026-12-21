@@ -1,0 +1,57 @@
+# The textbook (docs/textbook): site, one PDF per part and the whole book, built exactly as locally
+# (scripts/build.sh --all, toolchain image + Kroki in Compose). Runs on the book and on every subproject the chapters
+# include code from: a renamed file or a removed tag in a subproject breaks the book, and the subproject's PR shows it.
+# The built site with its PDFs is the run's artifact.
+name: textbook
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/textbook/**"
+      # subprojects the chapters include code from (ext.collector in docs/textbook/ru/antora.yml)
+      - "14-contracts-grpc/**"
+      - ".github/workflows/textbook.yml"
+  pull_request:
+    paths:
+      - "docs/textbook/**"
+      - "14-contracts-grpc/**"
+      - ".github/workflows/textbook.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      # Docker Hub images (node, Kroki) through the mirror: anonymous pulls from shared runner IPs hit the limits
+      - uses: ./.github/actions/docker-hub-mirror
+
+      - name: Build site and PDFs
+        run: docs/textbook/scripts/build.sh --all
+
+      # Assembler failing silently produced no PDF once (Antora 3.1): check the result, not the exit code
+      - name: Check PDFs
+        run: |
+          e=docs/textbook/build/site/hephaestus/ru/_exports
+          parts=$(ls "$e"/part-*.pdf | wc -l)
+          echo "parts: $parts"; ls -l "$e"
+          [ "$parts" -eq 10 ] && [ -s "$e/index.pdf" ]
+
+      - name: Stop Kroki
+        if: always()
+        run: docker compose -f docs/textbook/compose.yaml --profile build down
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: textbook
+          path: docs/textbook/build/site
+          retention-days: 14

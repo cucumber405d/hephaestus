@@ -1,9 +1,11 @@
 description: |
   An order without an article number cannot be read: 400 with a short XML error, no status code.
+# tag::priority[]
 name: unlesbar
 # Last: SCC turns an XML body into one XPath match per element it contains, so this stub only checks Menge = 1 and
 # would also answer "FOO x 1" with 400 (forge-service's SupplierContractTest caught exactly that)
 priority: 10
+# end::priority[]
 request:
   method: POST
   url: /lieferant/bestellung

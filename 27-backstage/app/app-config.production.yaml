@@ -11,7 +11,8 @@ backend:
   cors:
     origin: http://backstage.localtest.me
   # The platform serves plain http: Backstage's default CSP has upgrade-insecure-requests, and the browser would
-  # fetch every script over https (nothing listens on 443) — a black page
+  # fetch every script over https (nothing listens on 443) — a black page. Deliberate: the learning stand stays on
+  # http (decision 2026-12-18); with HTTPS through the Gateway this line goes away
   csp:
     upgrade-insecure-requests: false
   database:

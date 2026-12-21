@@ -1,0 +1,13 @@
+= 5 Transition — от коммита до продакшена
+:assembly-docname: part-5-transition
+
+Главы этой части:
+
+* xref:transition/ci.adoc[]
+* xref:transition/images.adoc[]
+* xref:transition/supply-chain.adoc[]
+* xref:transition/releases.adoc[]
+* xref:transition/iac.adoc[]
+* xref:transition/gitops.adoc[]
+* xref:transition/rollout-strategies.adoc[]
+* xref:transition/change-management.adoc[]

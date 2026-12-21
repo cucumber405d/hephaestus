@@ -38,6 +38,7 @@ public class HttpSupplier implements Supplier {
         this.http = RestClient.builder().baseUrl(url).requestFactory(factory).build();
     }
 
+    // tag::order[]
     @Override
     public SupplyResult order(String material, int quantity) {
         String xml;
@@ -59,6 +60,7 @@ public class HttpSupplier implements Supplier {
             default -> new TransientFailure("unexpected supplier answer: " + xml);
         };
     }
+    // end::order[]
 
     private static int number(Pattern pattern, String xml) {
         var m = pattern.matcher(xml == null ? "" : xml);

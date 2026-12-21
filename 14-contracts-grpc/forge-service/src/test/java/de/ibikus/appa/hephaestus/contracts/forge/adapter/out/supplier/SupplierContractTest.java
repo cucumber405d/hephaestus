@@ -19,10 +19,12 @@ class SupplierContractTest {
 
     private static final String SUPPLIER = "contracts-grpc-supplier-stub";
 
+    // tag::stub-runner[]
     @RegisterExtension
     static StubRunnerExtension stubs = new StubRunnerExtension()
             .downloadStub("de.ibikus.appa.hephaestus", SUPPLIER, "+", "stubs")
             .stubsMode(StubRunnerProperties.StubsMode.CLASSPATH);
+    // end::stub-runner[]
 
     @Test
     void status0IsDelivered() {

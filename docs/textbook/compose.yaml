@@ -1,0 +1,28 @@
+# The textbook: build it with scripts/build.sh, read it at http://localhost:8090 (host ports 80/443 belong to kind).
+name: hephaestus-textbook
+services:
+# tag::build[]
+  # One-shot: scripts/build.sh runs it (docker compose run --rm build)
+  build:
+    build: .
+    profiles: ["build"]
+    working_dir: /repo/docs/textbook
+    volumes:
+      - ../..:/repo
+    command: ["antora", "--stacktrace", "antora-playbook.yml"]
+    depends_on: [kroki]
+# end::build[]
+  # Diagrams as text (Mermaid, PlantUML, D2, ...) rendered at build time, no internet: the book embeds the SVGs
+  kroki:
+    image: yuzutech/kroki:0.37.1
+    environment:
+      KROKI_MERMAID_HOST: mermaid
+    depends_on: [mermaid]
+  mermaid:
+    image: yuzutech/kroki-mermaid:0.37.1
+  site:
+    image: nginx:1.29-alpine
+    ports:
+      - "8090:80"
+    volumes:
+      - ./build/site:/usr/share/nginx/html:ro
