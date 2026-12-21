@@ -11,7 +11,6 @@ asciidoc:
     figure-caption: Рисунок
     table-caption: Таблица
     example-caption: Пример
-    listing-caption: Листинг
     note-caption: Примечание
     tip-caption: Совет
     important-caption: Важно
@@ -40,6 +39,14 @@ asciidoc:
     w-serialization: https://ru.wikipedia.org/wiki/Сериализация
     w-asciidoc: https://ru.wikipedia.org/wiki/AsciiDoc
     w-markup: https://ru.wikipedia.org/wiki/Язык_разметки
+    w-schema: https://ru.wikipedia.org/wiki/Схема_базы_данных
+    w-tx: https://ru.wikipedia.org/wiki/Транзакция_(информатика)
+    w-dbrefactoring: https://ru.wikipedia.org/wiki/Рефакторинг_баз_данных
+    w-cdc: https://ru.wikipedia.org/wiki/Захват_изменений
+    w-cqrs: https://ru.wikipedia.org/wiki/CQRS
+    w-eventual: https://ru.wikipedia.org/wiki/Согласованность_в_конечном_счёте
+    w-wal: https://ru.wikipedia.org/wiki/Журнализация_транзакций
+    w-trigger: https://ru.wikipedia.org/wiki/Триггер_(базы_данных)
     w-modular: https://ru.wikipedia.org/wiki/Модульное_программирование
     w-microservices: https://ru.wikipedia.org/wiki/Микросервисная_архитектура
     w-layers: https://ru.wikipedia.org/wiki/Многоуровневая_архитектура
@@ -95,6 +102,22 @@ ext:
           - supplier-stub/src/test/resources/contracts/**/*.yml
           - supplier-stub/pom.xml
         into: modules/ROOT/examples/14
+    - scan:
+        dir: 02-rest-service
+        files:
+          - catalog/src/main/resources/db/migration/V2__item.sql
+          - catalog/src/main/resources/application.yaml
+        into: modules/ROOT/examples/02
+    - scan:
+        dir: 15-cdc-debezium
+        files:
+          - ordering/src/main/resources/db/migration/V2__outbox.sql
+        into: modules/ROOT/examples/15
+    - scan:
+        dir: 16-cqrs-event-sourcing
+        files:
+          - forge-service/src/main/resources/db/migration/V3__event_store.sql
+        into: modules/ROOT/examples/16
     - scan:
         dir: 13-modular-monolith
         files:

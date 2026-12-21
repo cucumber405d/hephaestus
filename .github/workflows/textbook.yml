@@ -10,14 +10,20 @@ on:
     paths:
       - "docs/textbook/**"
       # subprojects the chapters include code from (ext.collector in docs/textbook/ru/antora.yml)
+      - "02-rest-service/**"
       - "13-modular-monolith/**"
       - "14-contracts-grpc/**"
+      - "15-cdc-debezium/**"
+      - "16-cqrs-event-sourcing/**"
       - ".github/workflows/textbook.yml"
   pull_request:
     paths:
       - "docs/textbook/**"
+      - "02-rest-service/**"
       - "13-modular-monolith/**"
       - "14-contracts-grpc/**"
+      - "15-cdc-debezium/**"
+      - "16-cqrs-event-sourcing/**"
       - ".github/workflows/textbook.yml"
   workflow_dispatch:
 
