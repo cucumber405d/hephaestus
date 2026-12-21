@@ -11,6 +11,24 @@ asciidoc:
     hephaestus: link:https://github.com/cucumber405d/hephaestus[Hephaestus]
     gh-tree: https://github.com/cucumber405d/hephaestus/tree/main
     gh-blob: https://github.com/cucumber405d/hephaestus/blob/main
+    # Russian Wikipedia articles for key terms (first definition in a chapter): link:{w-ddd}[конформист]
+    w-ddd: https://ru.wikipedia.org/wiki/Предметно-ориентированное_проектирование
+    w-domain: https://ru.wikipedia.org/wiki/Предметная_область
+    w-model: https://ru.wikipedia.org/wiki/Концептуальная_модель
+    w-api: https://ru.wikipedia.org/wiki/API
+    w-compat: https://ru.wikipedia.org/wiki/Обратная_совместимость
+    w-rest: https://ru.wikipedia.org/wiki/REST
+    w-openapi: https://ru.wikipedia.org/wiki/OpenAPI_(спецификация)
+    w-rpc: https://ru.wikipedia.org/wiki/Удалённый_вызов_процедур
+    w-grpc: https://ru.wikipedia.org/wiki/GRPC
+    w-protobuf: https://ru.wikipedia.org/wiki/Protocol_Buffers
+    w-broker: https://ru.wikipedia.org/wiki/Брокер_сообщений
+    w-pubsub: https://ru.wikipedia.org/wiki/Издатель_—_подписчик
+    w-kafka: https://ru.wikipedia.org/wiki/Apache_Kafka
+    w-dto: https://ru.wikipedia.org/wiki/DTO
+    w-serialization: https://ru.wikipedia.org/wiki/Сериализация
+    w-asciidoc: https://ru.wikipedia.org/wiki/AsciiDoc
+    w-markup: https://ru.wikipedia.org/wiki/Язык_разметки
     sp-01: link:https://github.com/cucumber405d/hephaestus/tree/main/01-modern-java[01]
     sp-02: link:https://github.com/cucumber405d/hephaestus/tree/main/02-rest-service[02]
     sp-03: link:https://github.com/cucumber405d/hephaestus/tree/main/03-containers-ci[03]
