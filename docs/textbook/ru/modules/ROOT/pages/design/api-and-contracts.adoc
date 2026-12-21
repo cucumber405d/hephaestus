@@ -11,14 +11,17 @@ https://github.com/cucumber405d/hephaestus/tree/main/14-contracts-grpc[14-contra
 [mermaid]
 ....
 %%{init: {"htmlLabels": false, "flowchart": {"htmlLabels": false}, "fontFamily": "Noto Sans, sans-serif"}}%%
-flowchart LR
-  ordering["Ordering"] -- "gRPC QuoteService/Quote" --> forge["forge-service"]
-  ordering -- "Kafka forge.requests (Avro)" --> forge
-  forge -- "Kafka forge.events (Avro)" --> ordering
-  forge -- "HTTP POST /lieferant/bestellung (XML)" --> supplier["Поставщик"]
-  proto["quote.proto + buf + Pact"] -.- ordering
-  avro["*.avsc + реестр Apicurio + AsyncAPI"] -.- forge
-  scc["Spring Cloud Contract"] -.- supplier
+flowchart TB
+  ordering["Ordering"]
+  forge["forge-service"]
+  supplier["Поставщик"]
+  ordering -- "gRPC: котировка" --> forge
+  ordering -- "Kafka forge.requests" --> forge
+  forge -- "Kafka forge.events" --> ordering
+  forge -- "HTTP, XML: заказ материала" --> supplier
+  proto["quote.proto<br/>buf + Pact"] -.- ordering
+  avro["*.avsc, Apicurio,<br/>AsyncAPI"] -.- forge
+  scc["Spring Cloud<br/>Contract"] -.- supplier
 
   classDef source fill:#e3eefa,stroke:#3b6fb0,color:#1a2f4a
   classDef service fill:#efe5f8,stroke:#7d4bb0,color:#33204a
