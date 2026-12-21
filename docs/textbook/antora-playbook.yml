@@ -17,10 +17,16 @@ antora:
     # Numbering 1.1.1.1 written in the sources, checked against the navigation (extensions/numbering.js);
     # before the PDFs, so a wrong number fails fast
     - require: ./extensions/numbering.js
-    # The PDFs: Assembler merges pages in navigation order and runs asciidoctor-pdf - one PDF per part
-    # (antora-assembler.yml) and the whole book (antora-assembler-book.yml)
-    - require: /opt/antora/node_modules/@antora/pdf-extension
-      config_files: [./antora-assembler.yml, ./antora-assembler-book.yml]
+    # The PDFs: Assembler merges pages in navigation order and runs asciidoctor-pdf. Off by default - the site alone
+    # builds in a minute; scripts/build.sh --pdf enables "pdf" (one PDF per part), --all also "book" (the whole book)
+    - id: pdf
+      enabled: false
+      require: /opt/antora/node_modules/@antora/pdf-extension
+      config_files: [./antora-assembler.yml]
+    - id: book
+      enabled: false
+      require: /opt/antora/node_modules/@antora/pdf-extension
+      config_files: [./antora-assembler-book.yml]
 asciidoc:
   extensions:
     - /opt/antora/node_modules/asciidoctor-kroki

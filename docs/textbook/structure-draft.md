@@ -44,6 +44,8 @@ Deliver, Support) плюс сквозное улучшение. Нумераци
   - 2.5.2 gRPC и Protobuf [есть] (14)
   - 2.5.3 События: AsyncAPI, Avro, реестр схем [есть] (09, 14)
   - 2.5.4 Контрактные тесты: Pact и Spring Cloud Contract [есть] (14)
+  - 2.5.5 Кто что ловит: сценарии поломок [есть] (14)
+  - 2.5.6 Чего пока нет: Pact Broker, can-i-deploy, openapi-diff [нет]
 - 2.6 Данные: схемы, миграции (Flyway), outbox, CDC, event sourcing [есть] (10, 15, 16)
 - 2.7 Безопасность на этапе дизайна: модель угроз (STRIDE), OWASP ASVS [нет]
 
