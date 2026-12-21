@@ -2,7 +2,10 @@
 
 // Every listing included from the repository gets a title linking to the file on GitHub - for a tagged fragment, to
 // its exact lines. The book shows what explains how a thing works; the rest is one click away, in the real file.
-// Listings that already have a title are left alone. An example root without a repository directory in the config is
+// Listings that already have a title are left alone. The URL and the path are passed through literally: a file name
+// such as V2__item.sql would otherwise turn into italics and break the link. No window=_blank: with it the link text
+// would be parsed as an attribute list and lose everything after the first comma; the site opens external links in
+// a new tab anyway (ui/partials/head-meta.hbs). An example root without a repository directory in the config is
 // an error, so a new subproject cannot be included without its links.
 //
 //   - require: ./extensions/source-links.js
@@ -33,7 +36,7 @@ module.exports.register = function ({ config }) {
         // tag::link[]
         const lines = example && fragmentLines(example.contents.toString(), attrs)
         const url = `${repoUrl}/${dir}/${relative}${lines ? `#L${lines[0]}-L${lines[1]}` : ''}`
-        return `.link:${url}[\`${shortPath(`${dir}/${relative}`)}\`${lines ? `, строки ${lines[0]}–${lines[1]}` : ''},window=_blank]\n${block}include::example$${root}/${relative}[${attrs}]`
+        return `.link:++${url}++[\`+${shortPath(`${dir}/${relative}`)}+\`${lines ? `, строки ${lines[0]}–${lines[1]}` : ''}]\n${block}include::example$${root}/${relative}[${attrs}]`
         // end::link[]
       })
       if (linked !== source) page.contents = Buffer.from(linked)
@@ -41,8 +44,11 @@ module.exports.register = function ({ config }) {
   })
 }
 
-// [first, last] 1-based lines between "tag::<name>[]" and "end::<name>[]" for tag=<name>; undefined for a whole file
+// [first, last] 1-based lines of the fragment: lines=<a>..<b> as given (files that must not carry tags, such as
+// applied Flyway migrations), or between "tag::<name>[]" and "end::<name>[]" for tag=<name>; undefined for a whole file
 function fragmentLines (text, attrs) {
+  const range = attrs.match(/(?:^|,)\s*lines=(\d+)\.\.(\d+)\s*(?:,|$)/)
+  if (range) return [Number(range[1]), Number(range[2])]
   const tag = (attrs.match(/(?:^|,)\s*tag=([^,]+)/) || [])[1]
   if (!tag) return undefined
   const lines = text.split('\n')

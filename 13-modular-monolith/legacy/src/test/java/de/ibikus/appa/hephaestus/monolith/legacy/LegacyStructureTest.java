@@ -14,6 +14,7 @@ class LegacyStructureTest {
 
     @Test
     void verifyFailsWithTheKnownViolations() {
+        // tag::verify[]
         var modules = ApplicationModules.of(LegacyApplication.class);
         var violations = catchThrowable(modules::verify);
         // The list is the story artifact (legacy/README.md): print it into the build log
@@ -22,5 +23,6 @@ class LegacyStructureTest {
                 .hasMessageContaining("Cycle detected")
                 .hasMessageContaining("ordering")
                 .hasMessageContaining("forge");
+        // end::verify[]
     }
 }

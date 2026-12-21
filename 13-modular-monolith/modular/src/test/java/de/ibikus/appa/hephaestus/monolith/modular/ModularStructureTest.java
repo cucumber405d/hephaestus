@@ -10,12 +10,14 @@ import org.springframework.modulith.docs.Documenter;
  */
 class ModularStructureTest {
 
+    // tag::verify[]
     static final ApplicationModules MODULES = ApplicationModules.of(ModularApplication.class);
 
     @Test
     void verifyPasses() {
         MODULES.verify();
     }
+    // end::verify[]
 
     @Test
     void writesTheModuleDocumentation() {
