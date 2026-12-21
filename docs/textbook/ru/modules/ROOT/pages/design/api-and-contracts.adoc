@@ -183,6 +183,7 @@ include::example$14/contracts/src/main/proto/hephaestus/forge/v1/quote.proto[]
 протокола: Ordering ставит 2 секунды, Forge видит, сколько осталось. Цена: через Envoy Gateway нужен HTTP/2 и
 `GRPCRoute`, из браузера — только через gRPC-Web или Connect, вместо `curl` — `grpcurl`.
 
+[[contracts-buf]]
 === 2.5.2.3 Совместимость: buf breaking
 
 *buf* — утилита для работы с `.proto`: линтер, генерация кода и проверка совместимости. Команда `buf breaking`
@@ -234,6 +235,7 @@ include::example$14/contracts/src/main/avro/work_order_request.avsc[]
 до него доехал (долгий ребаланс не должен отклонять заказ, принятый вовремя). Каждое новое поле — необязательное,
 с `default: null`, и каждое — новая минорная версия. Выпущенная версия задним числом не меняется.
 
+[[contracts-compat-rules]]
 === 2.5.3.3 BACKWARD и порядок выкатки
 
 Реестр Apicurio проверяет каждую новую схему правилом `BACKWARD`: новая схема должна читать данные старой. Отсюда
@@ -249,6 +251,7 @@ include::example$14/contracts/src/main/avro/work_order_request.avsc[]
 | `FULL` | и то и другое | в любом порядке
 |===
 
+[[contracts-registry]]
 === 2.5.3.4 Кто регистрирует схемы
 
 Схемы регистрирует пайплайн (в CI, в compose — одноразовый `schema-init`), сервисы — никогда:
@@ -410,7 +413,7 @@ Spring Cloud Contract: контракт заодно становится док
 
 Вопросы для самопроверки:
 
-* Чем `BACKWARD` отличается от `FORWARD` и `FULL`, и кого обновлять первым при каждом?
-* Почему удалённое поле в proto3 — `reserved`, а не просто удалённая строка?
-* Зачем Pact, если есть `buf breaking`?
-* Почему сервисы не регистрируют схемы сами?
+* Чем `BACKWARD` отличается от `FORWARD` и `FULL`, и кого обновлять первым при каждом? — <<contracts-compat-rules>>
+* Почему удалённое поле в proto3 — `reserved`, а не просто удалённая строка? — <<contracts-buf>>
+* Зачем Pact, если есть `buf breaking`? — <<contracts-buf>>, <<contracts-pact>>
+* Почему сервисы не регистрируют схемы сами? — <<contracts-registry>>
