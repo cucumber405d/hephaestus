@@ -23,6 +23,8 @@ antora:
     - require: ./extensions/source-links.js
       repo_url: https://github.com/cucumber405d/hephaestus/blob/main
       examples: { '14': 14-contracts-grpc, textbook: docs/textbook }
+    # The map "which chapter is where" in chapter 0.4, built from the navigation (extensions/lifecycle-map.js)
+    - require: ./extensions/lifecycle-map.js
     # The PDFs: Assembler merges pages in navigation order and runs asciidoctor-pdf. Off by default - the site alone
     # builds in a minute; scripts/build.sh --pdf enables "pdf" (one PDF per part), --all also "book" (the whole book)
     - id: pdf

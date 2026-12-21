@@ -29,6 +29,11 @@ asciidoc:
     w-serialization: https://ru.wikipedia.org/wiki/Сериализация
     w-asciidoc: https://ru.wikipedia.org/wiki/AsciiDoc
     w-markup: https://ru.wikipedia.org/wiki/Язык_разметки
+    w-itil: https://ru.wikipedia.org/wiki/ITIL
+    w-itsm: https://ru.wikipedia.org/wiki/ITSM
+    w-devops: https://ru.wikipedia.org/wiki/DevOps
+    w-sdlc: https://ru.wikipedia.org/wiki/Жизненный_цикл_программного_обеспечения
+    w-waterfall: https://ru.wikipedia.org/wiki/Каскадная_модель
     sp-01: link:https://github.com/cucumber405d/hephaestus/tree/main/01-modern-java[01]
     sp-02: link:https://github.com/cucumber405d/hephaestus/tree/main/02-rest-service[02]
     sp-03: link:https://github.com/cucumber405d/hephaestus/tree/main/03-containers-ci[03]
@@ -91,5 +96,6 @@ ext:
           - ui/partials/head-meta.hbs
           - extensions/numbering.js
           - extensions/source-links.js
+          - extensions/lifecycle-map.js
           - pdf-theme.yml
         into: modules/ROOT/examples/textbook
