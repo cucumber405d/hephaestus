@@ -25,7 +25,7 @@ antora:
     # Every listing included from the repository gets a GitHub link in its title (extensions/source-links.js)
     - require: ./extensions/source-links.js
       repo_url: https://github.com/cucumber405d/hephaestus/blob/main
-      examples: { '02': 02-rest-service, '13': 13-modular-monolith, '15': 15-cdc-debezium, '16': 16-cqrs-event-sourcing, '14': 14-contracts-grpc, textbook: docs/textbook }
+      examples: { repo: ., '02': 02-rest-service, '04': 04-k8s-basics, '13': 13-modular-monolith, '15': 15-cdc-debezium, '16': 16-cqrs-event-sourcing, '14': 14-contracts-grpc, textbook: docs/textbook }
     # The map "which chapter is where" in chapter 0.4, built from the navigation (extensions/lifecycle-map.js)
     - require: ./extensions/lifecycle-map.js
     # The PDFs: Assembler merges pages in navigation order and runs asciidoctor-pdf. Off by default - the site alone
