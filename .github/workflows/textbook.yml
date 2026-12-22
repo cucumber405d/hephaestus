@@ -48,6 +48,7 @@ on:
       - "27-backstage/**"
       - "24-chaos-engineering/**"
       - "25-crossplane/**"
+      - "28-bdd-e2e/**"
       - "22-quality-gates/**"
       - ".github/workflows/textbook.yml"
   pull_request:
@@ -91,6 +92,7 @@ on:
       - "27-backstage/**"
       - "24-chaos-engineering/**"
       - "25-crossplane/**"
+      - "28-bdd-e2e/**"
       - "22-quality-gates/**"
       - ".github/workflows/textbook.yml"
   workflow_dispatch:
