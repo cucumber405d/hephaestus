@@ -136,6 +136,9 @@ asciidoc:
     w-load-test: https://ru.wikipedia.org/wiki/Нагрузочное_тестирование
     w-mock: https://ru.wikipedia.org/wiki/Mock-объект
     w-regression: https://ru.wikipedia.org/wiki/Регрессионное_тестирование
+    w-git: https://ru.wikipedia.org/wiki/Git
+    w-vcs: https://ru.wikipedia.org/wiki/Система_управления_версиями
+    w-monorepo: https://ru.wikipedia.org/wiki/Монорепозиторий
     w-depshell: https://ru.wikipedia.org/wiki/Ад_зависимостей
     w-versioning: https://ru.wikipedia.org/wiki/Нумерация_версий_программного_обеспечения
     w-java: https://ru.wikipedia.org/wiki/Java
@@ -335,6 +338,9 @@ ext:
         files:
           - pom.xml
           - renovate.json
+          - CLAUDE.md
+          - .gitattributes
+          - impacts/impact_2026_12_22_21.26.34.md
           - platform/apps/values.yaml
           - .github/workflows/03-containers-ci.yml
           - .github/workflows/build-subproject.yml
