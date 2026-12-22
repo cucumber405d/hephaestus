@@ -21,6 +21,7 @@ on:
       - ".github/actions/maven-cache/action.yml"
       - ".github/actions/docker-hub-mirror/action.yml"
       - ".mvn/maven.config"
+      - ".github/workflows/21-supply-chain-secrets.yml"
       - "01-modern-java/**"
       - "02-rest-service/**"
       - "03-containers-ci/**"
@@ -36,6 +37,7 @@ on:
       - "16-cqrs-event-sourcing/**"
       - "17-workflow-orchestration/**"
       - "18-fast-startup/**"
+      - "21-supply-chain-secrets/**"
       - "22-quality-gates/**"
       - ".github/workflows/textbook.yml"
   pull_request:
@@ -52,6 +54,7 @@ on:
       - ".github/actions/maven-cache/action.yml"
       - ".github/actions/docker-hub-mirror/action.yml"
       - ".mvn/maven.config"
+      - ".github/workflows/21-supply-chain-secrets.yml"
       - "01-modern-java/**"
       - "02-rest-service/**"
       - "03-containers-ci/**"
@@ -67,6 +70,7 @@ on:
       - "16-cqrs-event-sourcing/**"
       - "17-workflow-orchestration/**"
       - "18-fast-startup/**"
+      - "21-supply-chain-secrets/**"
       - "22-quality-gates/**"
       - ".github/workflows/textbook.yml"
   workflow_dispatch:
