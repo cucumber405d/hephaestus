@@ -1,6 +1,8 @@
 # The shop's application gateway and BFF (Spring Cloud Gateway): no database; reaches the services by Service DNS names.
-# One replica: the login session (and the tokens in it) lives in the pod's memory. A second pod would not know it;
-# shared sessions (Spring Session on Redis) or sticky sessions come with a later subproject.
+# The login session (and the tokens in it) lives in Redis (redis.yaml, Spring Session), not in the pod, so any replica
+# serves any user (Twelve-Factor VI; proven by SharedSessionIT and the second gateway of scripts/e2e.sh).
+# Still one replica here: the image pinned in kustomization.yaml predates the session store. The release that brings it
+# is a change in Git: the new tag in kustomization.yaml together with replicas: 2 (docs/follow-ups.md).
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -40,6 +42,8 @@ spec:
           env:
             - name: PORT
               value: "8080"
+            - name: REDIS_URL
+              value: redis://redis:6379
             - name: ORDERING_URL
               value: http://ordering
             - name: INVENTORY_URL

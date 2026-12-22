@@ -18,6 +18,7 @@
 ** xref:design/data.adoc[]
 ** xref:design/threat-modeling.adoc[]
 ** xref:design/patterns.adoc[]
+** xref:design/cloud-native.adoc[]
 * xref:acquire/index.adoc[]
 ** xref:acquire/stack.adoc[]
 ** xref:acquire/dependencies.adoc[]

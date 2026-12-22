@@ -13,7 +13,7 @@
 | [0004](0004-load-generation-gatling.md) | Нагрузка — Gatling (Java SDK), открытая модель | accepted | 12 |
 | [0005](0005-disruptions-during-peak.md) | Помехи во время пика — обновление, удаление подов, drain узла | accepted | 12 |
 | [0006](0006-deployment-on-platform.md) | Сага из 11 на общей платформе, без нового Java-кода | accepted | 12, platform |
-| [0007](0007-twelve-factor-audit.md) | Аудит 12 факторов — таблица и CronJob | accepted | весь репозиторий |
+| [0007](0007-twelve-factor-audit.md) | Аудит 12 факторов — таблица и CronJob | superseded by [0039](0039-twelve-factor-living-audit.md) | весь репозиторий |
 | [0008](0008-connection-budget.md) | Бюджет соединений: реплики × пул ≤ того, что выдержит база | accepted | 12 |
 | [0009](0009-strangler-fig-new-to-new.md) | Strangler Fig для Forge: новые в новый, старые доживают в старом | accepted | 13 |
 | [0010](0010-module-boundaries-and-events.md) | Границы модулей — Spring Modulith; события; модуль владеет своими таблицами | accepted | 13 |
@@ -45,3 +45,4 @@
 | [0036](0036-knative-serverless.md) | Serverless — Knative через Operator, net-gateway-api на Envoy Gateway, каталоги 18 и функция на чистом Java | accepted | 26, платформа |
 | [0037](0037-backstage-portal.md) | Портал разработчика — своё приложение Backstage, каталог Hephaestus, golden path через pull request | accepted | 27, платформа |
 | [0038](0038-bdd-e2e-cucumber.md) | e2e на Gherkin — Cucumber-JVM, общий модуль шагов в 28, сценарии в подпроектах, bash-путь остаётся | accepted | 28; 06, 10, 19, 26 |
+| [0039](0039-twelve-factor-living-audit.md) | Twelve-Factor — живой аудит в корне, механические правила в CI, осознанные упрощения | accepted | весь репозиторий |

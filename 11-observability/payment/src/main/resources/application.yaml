@@ -1,6 +1,9 @@
 # Configuration from environment variables only: PORT, SPRING_DATASOURCE_URL|USERNAME|PASSWORD,
 # KAFKA_BOOTSTRAP_SERVERS, OTLP_ENDPOINT, OUTBOX_CARRY_TRACE.
 spring:
+  lifecycle:
+    # must stay below terminationGracePeriodSeconds (30s by default in K8s)
+    timeout-per-shutdown-phase: 20s
   application:
     name: payment
   main:

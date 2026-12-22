@@ -3,7 +3,8 @@
 # Configuration from environment variables: PORT, ORDERING_URL, INVENTORY_URL (Kubernetes Service DNS names),
 # GATEWAY_CONNECT_TIMEOUT, GATEWAY_READ_TIMEOUT (defaults 1 s and 5 s),
 # OAUTH2_ISSUER (public "iss"), OAUTH2_AUTHORIZATION_URI (public: the browser goes there),
-# OAUTH2_TOKEN_URI and OAUTH2_JWK_SET_URI (internal: only the gateway talks to them), SHOP_GATEWAY_CLIENT_SECRET.
+# OAUTH2_TOKEN_URI and OAUTH2_JWK_SET_URI (internal: only the gateway talks to them), SHOP_GATEWAY_CLIENT_SECRET,
+# REDIS_URL (the session store).
 spring:
   application:
     name: gateway
@@ -17,6 +18,11 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  data:
+    redis:
+      # The login session (and the tokens in it) lives in Redis, not in the pod: any gateway replica serves any user,
+      # without sticky sessions (Twelve-Factor VI). Spring Session takes the cookie settings below (server.servlet.session).
+      url: ${REDIS_URL:redis://localhost:6379}
   http:
     clients:
       # Spring Boot's settings for the HTTP clients it builds, the gateway's proxy client among them (global review,

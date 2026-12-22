@@ -1,4 +1,5 @@
-# 07's services in 21, unchanged code: Gateway (BFF), Ordering, Inventory, their CNPG databases, NetworkPolicies.
+# 07's services in 21, unchanged code: Gateway (BFF), Ordering, Inventory, their CNPG databases, the gateway's session
+# store (Redis), NetworkPolicies.
 # Differences to 07: realm hephaestus-21, host secure-shop-21.localtest.me, Secret oauth2-clients made by External
 # Secrets (../secrets) instead of committed, images signed and admitted by Kyverno (../policy).
 apiVersion: kustomize.config.k8s.io/v1beta1
@@ -10,5 +11,6 @@ resources:
   - namespace.yaml
   - inventory.yaml
   - ordering.yaml
+  - redis.yaml
   - gateway.yaml
   - network-policies.yaml

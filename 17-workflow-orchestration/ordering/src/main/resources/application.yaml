@@ -2,6 +2,9 @@
 # ORDERS_RECEIPT_REMINDER_AFTER, ORDERS_RECEIPT_AUTO_CLOSE_AFTER, ORDERS_DIGEST_OLDER_THAN, ORDERS_RESCUE_INTERVAL,
 # ORDERS_RESCUE_STALE_AFTER.
 spring:
+  lifecycle:
+    # must stay below terminationGracePeriodSeconds (30s by default in K8s)
+    timeout-per-shutdown-phase: 20s
   application:
     name: ordering
   main:

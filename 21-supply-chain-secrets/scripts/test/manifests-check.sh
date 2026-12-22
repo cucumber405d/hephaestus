@@ -13,7 +13,7 @@ target = sys.argv[1]
 text = sys.stdin.read()
 docs = [d for d in yaml.safe_load_all(text) if d]
 kinds = collections.Counter(d["kind"] for d in docs)
-want = {"Namespace": 1, "Deployment": 3, "Service": 3, "Cluster": 2, "Job": 2, "NetworkPolicy": 6, "ServiceAccount": 5,
+want = {"Namespace": 1, "Deployment": 4, "Service": 4, "Cluster": 2, "Job": 2, "NetworkPolicy": 7, "ServiceAccount": 5,
         "SecretStore": 3, "PushSecret": 6, "Password": 1, "ExternalSecret": 2, "KeycloakRealmImport": 1, "ClusterIssuer": 2, "Certificate": 2,
         "EnvoyProxy": 1, "Gateway": 1, "HTTPRoute": 2, "ImageValidatingPolicy": 2, "ValidatingPolicy": 1, "Secret": 0}
 bad = {k: (kinds.get(k, 0), v) for k, v in want.items() if kinds.get(k, 0) != v}
@@ -37,7 +37,10 @@ local = target.endswith("overlay-local")
 for d in docs:
     if d["kind"] in ("Deployment", "Job"):
         image = d["spec"]["template"]["spec"]["containers"][0]["image"]
-        if local:
+        if d["metadata"]["name"] == "redis":
+            # The gateway's session store: a public image, admitted by the registry list (allowed-registries.yaml)
+            assert image == "redis:8-alpine", f"{target}: redis image {image}"
+        elif local:
             assert image.startswith("kind-registry:5000/hephaestus/supply-") and "@sha256:" in image, f"{target}: {image}"
         else:
             # Argo CD (profile full) runs GHCR images published and signed keyless on main: a real tag, not a placeholder

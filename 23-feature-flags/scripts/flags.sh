@@ -40,6 +40,14 @@ push() {
             "$TMP" > target/flags.patch.json
         k patch configmap feature-flags --type merge --patch-file target/flags.patch.json >/dev/null
     else
+        # flagd notices a change by the file's modification time, and docker cp carries it in whole seconds: a second
+        # switch within the second of the first would leave the time unchanged and go unnoticed. So the new file gets
+        # a modification time in a later second than the one in the volume.
+        compose cp flagd:/flags/flags.json target/flags.json.live >/dev/null
+        local live
+        live=$(stat -c %Y target/flags.json.live)
+        while [ "$(date +%s)" -le "$live" ]; do sleep 0.2; done
+        touch "$TMP"
         compose cp "$TMP" flagd:/flags/flags.json >/dev/null
     fi
 }

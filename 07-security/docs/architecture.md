@@ -31,7 +31,7 @@ sequenceDiagram
     G->>K: POST /token code + code_verifier + client secret (внутренний адрес)
     K-->>G: access token (aud ordering, inventory), refresh token, ID token
     Note over G: ID token: подпись, iss, aud, nonce; новая сессия (fixation)
-    G-->>B: 302 / + Set-Cookie JSESSIONID (HttpOnly, SameSite=Lax)
+    G-->>B: 302 / + Set-Cookie SESSION (HttpOnly, SameSite=Lax; сессия в Redis)
     B->>G: GET /me → XSRF-TOKEN cookie
 ```
 

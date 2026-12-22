@@ -5,6 +5,7 @@ kind: Kustomization
 resources:
   - inventory.yaml
   - ordering.yaml
+  - redis.yaml
   - gateway.yaml
   - oauth2-secrets.yaml
   - keycloak-realm.yaml

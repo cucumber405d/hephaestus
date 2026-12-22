@@ -1,6 +1,9 @@
 # Configuration from environment variables only: PORT, SPRING_DATASOURCE_URL|USERNAME|PASSWORD, SUPPLIER_URL,
 # SUPPLIER_TIMEOUT, FORGE_SUPPLY_RETRY, KAFKA_BOOTSTRAP_SERVERS, MONOLITH_URL (empty: no monolith orders in the list).
 spring:
+  lifecycle:
+    # must stay below terminationGracePeriodSeconds (30s by default in K8s)
+    timeout-per-shutdown-phase: 20s
   application:
     name: forge-service
   main:
@@ -44,3 +47,9 @@ management:
     health:
       probes:
         enabled: true
+
+logging:
+  structured:
+    format:
+      # JSON event stream on stdout (Elastic Common Schema), as in every service of the repository
+      console: ecs

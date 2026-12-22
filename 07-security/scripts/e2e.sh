@@ -4,12 +4,14 @@
 # session cookie and the CSRF header; roles and order ownership are checked for alice, bob and admin; finally the
 # services are called directly inside the Compose network to show they trust only valid, suitable tokens.
 #   07-security/scripts/e2e.sh          (SKIP_BUILD=true to reuse images, KEEP_STACK=true to keep it up)
-# Needs JDK 25, Docker and curl. The Gateway must be on port 8080: that is the redirect URI registered in the realm.
+# Needs JDK 25, Docker and curl. The Gateway must be on port 8080: that is the redirect URI registered in the realm;
+# the second gateway replica is on 8081 (GATEWAY_2_PORT).
 set -euo pipefail
 
 cd "$(dirname "$0")/.."   # 07-security
 PROJECT=hephaestus-07
 BASE="http://localhost:8080"
+BASE_2="http://localhost:${GATEWAY_2_PORT:-8081}"   # the second gateway replica, same session store
 KEYCLOAK="http://localhost:8180"
 CURL_IMAGE=curlimages/curl:8.11.1
 BODY=/tmp/07-e2e-body.json
@@ -85,6 +87,10 @@ echo "==> login"
 login alice
 login bob
 login admin
+
+echo "==> a second gateway replica (Twelve-Factor VI: the session lives in Redis, not in the gateway)"
+as alice "$BASE_2/me" | grep -q '"name":"alice"' || fail "the second gateway does not know alice's session"
+ok "alice logged in through gateway 1; gateway 2 serves her session (no sticky sessions)"
 
 echo "==> API versions (Inventory through the gateway, as alice)"
 headers=$(as alice -D - -o "$BODY" -H 'API-Version: 1' "$BASE/api/stock/ANVIL-01")

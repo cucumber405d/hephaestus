@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by ADR-0039
 date: 2026-11-19
 decision-makers: Dmitry
 scope: весь репозиторий (12-scaling-operations)

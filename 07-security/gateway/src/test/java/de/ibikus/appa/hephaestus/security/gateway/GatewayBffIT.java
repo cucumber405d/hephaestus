@@ -44,6 +44,7 @@ class GatewayBffIT {
         registry.add("OAUTH2_TOKEN_URI", () -> KEYCLOAK.url() + "/token");
         registry.add("OAUTH2_JWK_SET_URI", () -> KEYCLOAK.url() + "/certs");
         registry.add("SHOP_GATEWAY_CLIENT_SECRET", () -> "test-secret");
+        registry.add("REDIS_URL", TestRedis::url);
     }
 
     @AfterAll
@@ -132,8 +133,8 @@ class GatewayBffIT {
         assertThat(me.statusCode()).isEqualTo(200);
         assertThat(me.body()).contains("\"name\":\"alice\"").contains("\"subject\":\"alice-sub\"");
         assertThat(browser.cookie("XSRF-TOKEN")).isPresent();
-        // The session cookie must be out of reach for JavaScript
-        assertThat(browser.cookieDetails("JSESSIONID"))
+        // The session cookie (Spring Session names it SESSION) must be out of reach for JavaScript
+        assertThat(browser.cookieDetails("SESSION"))
                 .hasValueSatisfying(c -> assertThat(c.isHttpOnly()).isTrue());
     }
 

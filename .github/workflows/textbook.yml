@@ -17,11 +17,13 @@ on:
       - "02-rest-service/**"
       - "04-k8s-basics/**"
       - "06-service-communication/**"
+      - "07-security/**"
       - "09-events-kafka/**"
       - "13-modular-monolith/**"
       - "14-contracts-grpc/**"
       - "15-cdc-debezium/**"
       - "16-cqrs-event-sourcing/**"
+      - "22-quality-gates/**"
       - ".github/workflows/textbook.yml"
   pull_request:
     paths:
@@ -33,11 +35,13 @@ on:
       - "02-rest-service/**"
       - "04-k8s-basics/**"
       - "06-service-communication/**"
+      - "07-security/**"
       - "09-events-kafka/**"
       - "13-modular-monolith/**"
       - "14-contracts-grpc/**"
       - "15-cdc-debezium/**"
       - "16-cqrs-event-sourcing/**"
+      - "22-quality-gates/**"
       - ".github/workflows/textbook.yml"
   workflow_dispatch:
 

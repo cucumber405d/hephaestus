@@ -48,6 +48,11 @@ asciidoc:
     w-discovery: https://ru.wikipedia.org/wiki/Обнаружение_сервисов
     w-eda: https://ru.wikipedia.org/wiki/Событийно-ориентированная_архитектура
     w-mq: https://ru.wikipedia.org/wiki/Очередь_сообщений
+    w-cloud: https://ru.wikipedia.org/wiki/Облачные_вычисления
+    w-saas: https://ru.wikipedia.org/wiki/Программное_обеспечение_как_услуга
+    w-containers: https://ru.wikipedia.org/wiki/Контейнеризация
+    w-cd: https://ru.wikipedia.org/wiki/Непрерывная_доставка
+    w-serverless: https://ru.wikipedia.org/wiki/Бессерверные_вычисления
     w-depshell: https://ru.wikipedia.org/wiki/Ад_зависимостей
     w-versioning: https://ru.wikipedia.org/wiki/Нумерация_версий_программного_обеспечения
     w-java: https://ru.wikipedia.org/wiki/Java
@@ -177,6 +182,17 @@ ext:
           - notification/src/main/java/**/adapter/in/messaging/ErrorHandlingConfiguration.java
           - notification/src/main/java/**/adapter/out/persistence/JdbcNotificationStore.java
         into: modules/ROOT/examples/09
+    - scan:
+        dir: 07-security
+        files:
+          - gateway/src/main/resources/application.yaml
+          - gateway/src/test/java/**/SharedSessionIT.java
+        into: modules/ROOT/examples/07
+    - scan:
+        dir: 22-quality-gates
+        files:
+          - scripts/test/twelve_factor_check.py
+        into: modules/ROOT/examples/22
     - scan:
         dir: 04-k8s-basics
         files:

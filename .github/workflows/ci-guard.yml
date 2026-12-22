@@ -2,7 +2,8 @@
 # a module POM (profile "quality" needs appended javac arguments and processors) and the workflows themselves
 # (cache-saving jobs must resolve the build plugins, or Jib comes from Maven Central on every run - HTTP 429;
 # jobs that only restore while the saver runs in parallel - 22 sonar, 01 format, 19 without a saver - still fetch),
-# and a new subproject (its README) that the portal catalog of 27 does not list yet.
+# a new subproject (its README) that the portal catalog of 27 does not list yet, and the mechanical Twelve-Factor rules
+# of every service and manifest (docs/twelve-factor-audit.md).
 name: ci-guard
 
 on:
@@ -16,6 +17,9 @@ on:
       - "[0-9][0-9]-*/README.md"
       - "27-backstage/catalog/**"
       - "27-backstage/scripts/catalog_check.py"
+      - "**/src/main/resources/application.yaml"
+      - "**/k8s/**"
+      - "platform/**"
   pull_request:
     paths:
       - "**/pom.xml"
@@ -25,6 +29,9 @@ on:
       - "[0-9][0-9]-*/README.md"
       - "27-backstage/catalog/**"
       - "27-backstage/scripts/catalog_check.py"
+      - "**/src/main/resources/application.yaml"
+      - "**/k8s/**"
+      - "platform/**"
   workflow_dispatch:
 
 concurrency:
@@ -49,3 +56,6 @@ jobs:
       # 27 runs this too, but only for its own paths: a new subproject (28) slipped past it
       - name: Every subproject has a Component in the portal catalog
         run: 27-backstage/scripts/test/catalog-check.sh
+
+      - name: Twelve-Factor rules of every service and manifest
+        run: 22-quality-gates/scripts/test/twelve-factor-check.sh
