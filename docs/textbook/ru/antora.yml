@@ -116,6 +116,7 @@ asciidoc:
     w-cert: https://ru.wikipedia.org/wiki/Сертификат_открытого_ключа
     w-ca: https://ru.wikipedia.org/wiki/Центр_сертификации
     w-observability: https://ru.wikipedia.org/wiki/Наблюдаемость_(теория_управления)
+    w-sla: https://ru.wikipedia.org/wiki/Соглашение_об_уровне_услуг
     w-depshell: https://ru.wikipedia.org/wiki/Ад_зависимостей
     w-versioning: https://ru.wikipedia.org/wiki/Нумерация_версий_программного_обеспечения
     w-java: https://ru.wikipedia.org/wiki/Java
@@ -217,6 +218,12 @@ ext:
           - k8s/app/ordering.yaml
           - k8s/observability/analysis-canary-sli.yaml
           - k8s/observability/analysis-preview-smoke.yaml
+          - k8s/observability/prometheusrule-slo.yaml
+          - k8s/observability/alertmanager-config.yaml
+          - k8s/observability/podmonitor-waypoint.yaml
+          - slo/inventory.sloth.yaml
+          - slo/windows/windows-1d.yaml
+          - scripts/gen-slo.sh
         into: modules/ROOT/examples/20
     - scan:
         dir: 23-feature-flags
@@ -287,6 +294,7 @@ ext:
           - platform/components/gateway/gateway.yaml
           - platform/apps/templates/openbao.yaml
           - platform/components/openbao-seal/seal.yaml
+          - platform/apps/templates/monitoring.yaml
           - 22-quality-gates/scripts/test/cache_plugins_check.py
         into: modules/ROOT/examples/repo
     - scan:
