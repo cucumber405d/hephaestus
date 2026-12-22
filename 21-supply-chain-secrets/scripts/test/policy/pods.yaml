@@ -27,6 +27,16 @@ spec:
 apiVersion: v1
 kind: Pod
 metadata:
+  name: ok-redis
+  namespace: hephaestus-21
+spec:
+  containers:
+    - name: redis
+      image: redis:8-alpine
+---
+apiVersion: v1
+kind: Pod
+metadata:
   name: bad-nginx
   namespace: hephaestus-21
 spec:

@@ -1,6 +1,6 @@
 # Everything else that runs in hephaestus-21 comes from a short list: PostgreSQL and the CNPG operator's init
-# container, the curl probes and k6 of the scripts. Our own images are only allowed from the two places the
-# signature policies cover.
+# container, the gateway's session store (Redis), the curl probes and k6 of the scripts. Our own images are only allowed
+# from the two places the signature policies cover.
 apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
 metadata:
@@ -24,7 +24,8 @@ spec:
     - name: allowed
       expression: >-
         ['kind-registry:5000/hephaestus/supply-', 'ghcr.io/cucumber405d/hephaestus/supply-',
-         'ghcr.io/cloudnative-pg/', 'curlimages/curl:', 'docker.io/curlimages/curl:',
+         'ghcr.io/cloudnative-pg/', 'redis:8-alpine', 'docker.io/library/redis:8-alpine',
+         'curlimages/curl:', 'docker.io/curlimages/curl:',
          'grafana/k6:', 'docker.io/grafana/k6:']
     - name: images
       expression: >-

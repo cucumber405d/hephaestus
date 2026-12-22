@@ -49,6 +49,10 @@
         <argLine/>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 
+        <!-- Overrides of Spring Boot's managed versions: each until a Spring Boot release manages the fixed version -->
+        <!-- CVE-2026-118028 (CRITICAL) in tomcat-embed-core 11.0.27; 21's admission policy refuses images with it -->
+        <tomcat.version>11.0.29</tomcat.version>
+
         <!-- Versions not managed by Spring Boot -->
         <archunit.version>1.5.1</archunit.version>
         <jib-maven-plugin.version>3.5.2</jib-maven-plugin.version>

@@ -1,6 +1,6 @@
 # The shop's application gateway and BFF (Spring Cloud Gateway): no database; reaches the services by Service DNS names.
-# One replica: the login session (and the tokens in it) lives in the pod's memory. A second pod would not know it;
-# shared sessions (Spring Session on Redis) or sticky sessions come with a later subproject.
+# The login session (and the tokens in it) lives in Redis (Spring Session, redis.yaml), as in 07. One replica, as in 07's
+# Kubernetes manifests.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -53,6 +53,9 @@ spec:
               value: http://keycloak-service.keycloak:8080/realms/hephaestus-21/protocol/openid-connect/token
             - name: OAUTH2_JWK_SET_URI
               value: http://keycloak-service.keycloak:8080/realms/hephaestus-21/protocol/openid-connect/certs
+            # The session store: Spring Session keeps the login session in Redis, not in the pod (Twelve-Factor VI)
+            - name: REDIS_URL
+              value: redis://redis:6379
             - name: SHOP_GATEWAY_CLIENT_SECRET
               valueFrom:
                 secretKeyRef:

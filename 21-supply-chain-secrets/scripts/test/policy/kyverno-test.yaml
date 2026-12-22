@@ -12,7 +12,7 @@ variables: values.yaml
 results:
   - policy: supply-21-allowed-registries
     kind: Pod
-    resources: [ok-supply, ok-cnpg]
+    resources: [ok-supply, ok-cnpg, ok-redis]
     result: pass
   - policy: supply-21-allowed-registries
     kind: Pod
