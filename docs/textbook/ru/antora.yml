@@ -147,6 +147,8 @@ asciidoc:
     w-uml: https://ru.wikipedia.org/wiki/UML
     w-sw-architecture: https://ru.wikipedia.org/wiki/Архитектура_программного_обеспечения
     w-sw-docs: https://ru.wikipedia.org/wiki/Документация_на_программное_обеспечение
+    w-subject-area: https://ru.wikipedia.org/wiki/Предметная_область
+    w-conway: https://ru.wikipedia.org/wiki/Закон_Конвея
     w-depshell: https://ru.wikipedia.org/wiki/Ад_зависимостей
     w-versioning: https://ru.wikipedia.org/wiki/Нумерация_версий_программного_обеспечения
     w-java: https://ru.wikipedia.org/wiki/Java
@@ -535,6 +537,9 @@ ext:
     - scan:
         dir: 13-modular-monolith
         files:
+          - modular/src/main/java/**/supplier/SupplyResult.java
+          - modular/src/main/java/**/supplier/SupplierGateway.java
+          - modular/src/main/java/**/supplier/internal/HttpSupplierGateway.java
           - legacy/src/test/java/**/LegacyStructureTest.java
           - modular/src/test/java/**/ModularStructureTest.java
           - modular/src/main/java/**/ordering/internal/OrderService.java
