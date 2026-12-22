@@ -38,7 +38,9 @@ on:
       - "16-cqrs-event-sourcing/**"
       - "17-workflow-orchestration/**"
       - "18-fast-startup/**"
+      - "20-progressive-delivery/**"
       - "21-supply-chain-secrets/**"
+      - "23-feature-flags/**"
       - "22-quality-gates/**"
       - ".github/workflows/textbook.yml"
   pull_request:
@@ -72,7 +74,9 @@ on:
       - "16-cqrs-event-sourcing/**"
       - "17-workflow-orchestration/**"
       - "18-fast-startup/**"
+      - "20-progressive-delivery/**"
       - "21-supply-chain-secrets/**"
+      - "23-feature-flags/**"
       - "22-quality-gates/**"
       - ".github/workflows/textbook.yml"
   workflow_dispatch:
