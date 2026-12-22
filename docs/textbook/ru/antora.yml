@@ -115,6 +115,7 @@ asciidoc:
     w-shamir: https://ru.wikipedia.org/wiki/Схема_разделения_секрета_Шамира
     w-cert: https://ru.wikipedia.org/wiki/Сертификат_открытого_ключа
     w-ca: https://ru.wikipedia.org/wiki/Центр_сертификации
+    w-observability: https://ru.wikipedia.org/wiki/Наблюдаемость_(теория_управления)
     w-depshell: https://ru.wikipedia.org/wiki/Ад_зависимостей
     w-versioning: https://ru.wikipedia.org/wiki/Нумерация_версий_программного_обеспечения
     w-java: https://ru.wikipedia.org/wiki/Java
@@ -245,6 +246,19 @@ ext:
           - k8s/app/catalogs.yaml
           - revisions/v2.yaml
         into: modules/ROOT/examples/26
+    - scan:
+        dir: 11-observability
+        files:
+          - compose.yaml
+          - ordering/src/main/resources/application.yaml
+          - ordering/src/main/resources/logback-spring.xml
+          - ordering/src/main/java/**/messaging/TraceCarrier.java
+          - ordering/src/main/java/**/messaging/OutboxRelay.java
+          - ordering/src/main/java/**/orders/SagaMetrics.java
+          - delivery/pom.xml
+          - grafana/provisioning/alerting/outbox.yaml
+          - scripts/e2e.sh
+        into: modules/ROOT/examples/11
     # The repository root itself: a leading "./" is relative to this file's directory (docs/textbook/ru)
     - scan:
         dir: ./../../..
