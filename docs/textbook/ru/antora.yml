@@ -128,6 +128,14 @@ asciidoc:
     w-terraform: https://ru.wikipedia.org/wiki/Terraform
     w-imperative: https://ru.wikipedia.org/wiki/Императивное_программирование
     w-template-engine: https://ru.wikipedia.org/wiki/Шаблонизатор
+    w-testing: https://ru.wikipedia.org/wiki/Тестирование_программного_обеспечения
+    w-unit-test: https://ru.wikipedia.org/wiki/Модульное_тестирование
+    w-integration-test: https://ru.wikipedia.org/wiki/Интеграционное_тестирование
+    w-tdd: https://ru.wikipedia.org/wiki/Разработка_через_тестирование
+    w-bdd: https://ru.wikipedia.org/wiki/BDD_(программирование)
+    w-load-test: https://ru.wikipedia.org/wiki/Нагрузочное_тестирование
+    w-mock: https://ru.wikipedia.org/wiki/Mock-объект
+    w-regression: https://ru.wikipedia.org/wiki/Регрессионное_тестирование
     w-depshell: https://ru.wikipedia.org/wiki/Ад_зависимостей
     w-versioning: https://ru.wikipedia.org/wiki/Нумерация_версий_программного_обеспечения
     w-java: https://ru.wikipedia.org/wiki/Java
@@ -245,6 +253,7 @@ ext:
     - scan:
         dir: 19-service-mesh
         files:
+          - scripts/load.js
           - k8s/mesh/enrol.yaml
           - k8s/mesh/peer-authentication.yaml
           - k8s/mesh/authz-l4.yaml
@@ -255,6 +264,7 @@ ext:
     - scan:
         dir: 12-scaling-operations
         files:
+          - load/src/test/java/**/PeakSaleSimulation.java
           - k8s/ordering.yaml
           - k8s/quota.yaml
         into: modules/ROOT/examples/12
@@ -301,6 +311,11 @@ ext:
           - test/invalid/database-medium-16.yaml
           - scripts/test/render-check.sh
         into: modules/ROOT/examples/25
+    - scan:
+        dir: 28-bdd-e2e
+        files:
+          - src/main/java/**/wait/Waits.java
+        into: modules/ROOT/examples/28
     - scan:
         dir: 11-observability
         files:
@@ -358,6 +373,9 @@ ext:
     - scan:
         dir: 02-rest-service
         files:
+          - catalog/src/test/java/**/domain/CategoryTest.java
+          - catalog/src/test/java/**/CategoriesControllerTest.java
+          - catalog/src/test/java/**/JpaCategoryRepositoryIT.java
           - scripts/check-openapi.sh
           - scripts/test/check-openapi-selftest.sh
           - catalog/src/main/resources/db/migration/V2__item.sql
@@ -439,6 +457,7 @@ ext:
     - scan:
         dir: 10-outbox-saga
         files:
+          - e2e/features/02-compensations.feature
           - ordering/src/main/java/**/messaging/OutboxConfiguration.java
           - ordering/src/main/java/**/messaging/KafkaErrorHandling.java
           - ordering/src/main/java/**/saga/Orchestrator.java
