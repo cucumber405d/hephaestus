@@ -32,6 +32,7 @@ on:
       - "08-resilience/**"
       - "09-events-kafka/**"
       - "10-outbox-saga/**"
+      - "12-scaling-operations/**"
       - "13-modular-monolith/**"
       - "14-contracts-grpc/**"
       - "15-cdc-debezium/**"
@@ -42,6 +43,7 @@ on:
       - "20-progressive-delivery/**"
       - "21-supply-chain-secrets/**"
       - "23-feature-flags/**"
+      - "26-knative/**"
       - "22-quality-gates/**"
       - ".github/workflows/textbook.yml"
   pull_request:
@@ -69,6 +71,7 @@ on:
       - "08-resilience/**"
       - "09-events-kafka/**"
       - "10-outbox-saga/**"
+      - "12-scaling-operations/**"
       - "13-modular-monolith/**"
       - "14-contracts-grpc/**"
       - "15-cdc-debezium/**"
@@ -79,6 +82,7 @@ on:
       - "20-progressive-delivery/**"
       - "21-supply-chain-secrets/**"
       - "23-feature-flags/**"
+      - "26-knative/**"
       - "22-quality-gates/**"
       - ".github/workflows/textbook.yml"
   workflow_dispatch:

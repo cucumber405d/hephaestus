@@ -224,6 +224,18 @@ ext:
           - k8s/mesh/outlier.yaml
           - k8s/mesh/route/inventory.yaml
         into: modules/ROOT/examples/19
+    - scan:
+        dir: 12-scaling-operations
+        files:
+          - k8s/ordering.yaml
+          - k8s/quota.yaml
+        into: modules/ROOT/examples/12
+    - scan:
+        dir: 26-knative
+        files:
+          - k8s/app/catalogs.yaml
+          - revisions/v2.yaml
+        into: modules/ROOT/examples/26
     # The repository root itself: a leading "./" is relative to this file's directory (docs/textbook/ru)
     - scan:
         dir: ./../../..
