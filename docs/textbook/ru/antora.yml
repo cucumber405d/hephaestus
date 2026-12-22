@@ -108,6 +108,10 @@ asciidoc:
     w-esign: https://ru.wikipedia.org/wiki/Электронная_подпись
     w-cve: https://ru.wikipedia.org/wiki/Common_Vulnerabilities_and_Exposures
     w-declarative: https://ru.wikipedia.org/wiki/Декларативное_программирование
+    w-tls: https://ru.wikipedia.org/wiki/TLS
+    w-osi: https://ru.wikipedia.org/wiki/Сетевая_модель_OSI
+    w-lb: https://ru.wikipedia.org/wiki/Балансировка_нагрузки
+    w-revproxy: https://ru.wikipedia.org/wiki/Обратный_прокси
     w-depshell: https://ru.wikipedia.org/wiki/Ад_зависимостей
     w-versioning: https://ru.wikipedia.org/wiki/Нумерация_версий_программного_обеспечения
     w-java: https://ru.wikipedia.org/wiki/Java
@@ -210,6 +214,16 @@ ext:
           - flags/flags.json
           - ordering/src/main/java/**/adapter/out/flags/OpenFeatureFlags.java
         into: modules/ROOT/examples/23
+    - scan:
+        dir: 19-service-mesh
+        files:
+          - k8s/mesh/enrol.yaml
+          - k8s/mesh/peer-authentication.yaml
+          - k8s/mesh/authz-l4.yaml
+          - k8s/mesh/authz-l7.yaml
+          - k8s/mesh/outlier.yaml
+          - k8s/mesh/route/inventory.yaml
+        into: modules/ROOT/examples/19
     # The repository root itself: a leading "./" is relative to this file's directory (docs/textbook/ru)
     - scan:
         dir: ./../../..
@@ -234,6 +248,8 @@ ext:
           - platform/components/catalog/catalog.yaml
           - .github/workflows/05-platform-gitops.yml
           - platform/apps/templates/progressive-delivery.yaml
+          - platform/kind/cluster.yaml
+          - platform/components/gateway/gateway.yaml
           - 22-quality-gates/scripts/test/cache_plugins_check.py
         into: modules/ROOT/examples/repo
     - scan:
@@ -352,6 +368,9 @@ ext:
         dir: 04-k8s-basics
         files:
           - kind/cluster.yaml
+          - k8s/base/catalog.yaml
+          - k8s/base/kustomization.yaml
+          - k8s/overlays/local/kustomization.yaml
         into: modules/ROOT/examples/04
     - scan:
         dir: 15-cdc-debezium
