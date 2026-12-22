@@ -1,7 +1,276 @@
 = 5.6 GitOps: Argo CD
+:description: Как платформа Hephaestus разворачивается из Git: принципы GitOps, Argo CD и Application, единственная императивная установка, App-of-Apps на Helm-чарте с профилями, Argo CD управляет сам собой, волны и хуки, server-side diff и apply, ветка PR в CI, выпуск сменой тега, ловушки.
+
+*GitOps* — способ эксплуатации, при котором желаемое состояние системы описано в Git, а агент в самой системе
+постоянно приводит её к этому описанию. Сообщество OpenGitOps сформулировало четыре принципа:
+
+. *Декларативность.* Состояние описано link:{w-declarative}[декларативно]: *что* должно быть, а не *какими командами*
+  к этому прийти.
+. *Версионирование и неизменяемость.* Описание хранится с полной историей и не меняется задним числом. Манифест с
+  тегом `latest` этот принцип нарушает: по истории нельзя восстановить, что именно было развёрнуто.
+. *Автоматическое вытягивание.* Агент сам забирает описание из источника; никто не заталкивает его снаружи.
+. *Непрерывная сверка.* Агент постоянно сравнивает реальное состояние с желаемым и устраняет расхождения.
+
+В {hephaestus} агент — *Argo CD*, а описание — каталог `platform/` и манифесты подпроектов в репозитории на GitHub.
 
 [TIP]
-.Есть в {hephaestus}
+.В {hephaestus}
 ====
-Тема освоена ({sp-05}). Текст главы — в работе.
+{sp-05}: link:{gh-blob}/05-platform-gitops/docs/architecture.md[`architecture.md`],
+link:{gh-blob}/05-platform-gitops/docs/learning-notes.md[`learning-notes.md`]; платформа — link:{gh-tree}/platform[`platform/`].
+Операторы и Gateway API, которые Argo CD здесь устанавливает, — тема главы xref:operate/platform.adoc[6.1], секреты в
+GitOps — главы xref:operate/secrets-certs.adoc[6.3], постепенная выкатка — главы
+xref:transition/rollout-strategies.adoc[5.7].
 ====
+
+[[go-pull]]
+== 5.6.1 Вытягивание вместо заталкивания
+
+Привычный конвейер *заталкивает* (*_push_*) изменения: последний шаг CI выполняет `kubectl apply` или `helm upgrade`
+в кластере. GitOps *вытягивает* (*_pull_*): CI только собирает и публикует образ, а агент в кластере сам читает Git и
+применяет разницу.
+
+[cols="1,2,2"]
+|===
+| | Заталкивание из CI | Вытягивание агентом
+
+| Учётные данные кластера | в секретах CI | не покидают кластер
+| Ручная правка `kubectl edit` | живёт, пока её не затрут | откатывается агентом
+| Удалённый из Git ресурс | остаётся в кластере | удаляется
+| Что сейчас развёрнуто | смотреть в кластер | смотреть в Git
+| Откат | перезапуск старой сборки | `git revert`
+|===
+
+Цена — дисциплина: срочная правка в обход Git будет откачена. Аварийный путь — тоже через Git или через временное
+отключение автосинхронизации.
+
+[[go-application]]
+== 5.6.2 Application
+
+Единица работы Argo CD — ресурс `Application`: *источник* (репозиторий Git, Helm-репозиторий или OCI-реестр, ревизия,
+путь), *назначение* (кластер и namespace) и *политика синхронизации*. Общая политика платформы вынесена в шаблон:
+
+[source,yaml]
+----
+include::example$repo/platform/apps/templates/_helpers.tpl[lines=1..27]
+----
+
+* *`automated`* — синхронизировать без человека, как только Git изменился.
+* *`selfHeal: true`* — откатывать ручные правки в кластере. *`prune: true`* — удалять то, что удалили из Git.
+* *`retry`* с link:{w-backoff}[экспоненциальной паузой] — дочернее приложение, которое ещё не стало здоровым, не
+  оставляет синхронизацию висеть.
+* *`ServerSideApply`* и *`SkipDryRunOnMissingResource`* — о них в <<go-server-side>>.
+
+[[go-bootstrap]]
+== 5.6.3 Единственная императивная установка
+
+Кто-то должен установить сам Argo CD — это *парадокс начальной загрузки* (*_bootstrap_*). В {hephaestus} императивных
+шагов ровно два: один `helm install` и одно корневое `Application`.
+
+[source,bash]
+----
+include::example$repo/platform/bootstrap.sh[lines=30..75]
+----
+
+Дальше всё делает Argo CD, включая обновление самого себя (<<go-self>>). Повторный запуск скрипта Helm уже не
+трогает: второй `helm upgrade` воевал бы с Argo CD за один и тот же релиз.
+
+Ревизия — параметр. По умолчанию `main`, а в CI — коммит проверяемого PR: Argo CD читает репозиторий с GitHub, а не
+рабочую копию, поэтому ветку нужно сначала отправить.
+
+[[go-app-of-apps]]
+== 5.6.4 App-of-Apps на Helm-чарте
+
+Корневое `Application` указывает на Helm-чарт `platform/apps`, который рендерит *дочерние* `Application` — по одному
+на компонент. Это шаблон *App-of-Apps*. Каждый компонент включается флагом, а *профиль* — набор флагов:
+
+[source,yaml]
+----
+include::example$repo/platform/apps/values-minimal.yaml[]
+----
+
+Профилей одиннадцать: `minimal` для ноутбука и CI (около 4 ГБ памяти), `full` со всем подряд и профили подпроектов —
+`scaling`, `mesh`, `delivery`, `supply-chain` и другие. `full` давно перерос ноутбук, и для работы над подпроектом
+включают его профиль.
+
+Почему чарт, а не каталог YAML-файлов? Ревизия Git и профиль — значения чарта. Для проверки ветки PR CI передаёт её в
+корень одним параметром, и она расходится по всем дочерним приложениям. В статических YAML ревизия была бы зашита в
+каждый файл.
+
+Версии чартов — тоже значения, с пометками для Renovate (глава xref:acquire/dependencies.adoc[3.2]):
+
+[source,yaml]
+----
+include::example$repo/platform/apps/values.yaml[lines=1..17]
+----
+
+Альтернатива App-of-Apps — *ApplicationSet*: генератор, который создаёт `Application` по шаблону — для каждого
+каталога, каждого кластера, каждого PR. App-of-Apps — явный список; ApplicationSet — правило.
+
+[[go-self]]
+== 5.6.5 Argo CD управляет собой
+
+Первый дочерний `Application` — сам Argo CD, тем же чартом и с тем же именем релиза, что ставил `bootstrap.sh`:
+
+[source,yaml]
+----
+include::example$repo/platform/apps/templates/argocd.yaml[]
+----
+
+* *Тот же `releaseName`* — Argo CD *усыновляет* ресурсы, созданные Helm, а не создаёт рядом вторые.
+* *Несколько источников* (*_multi-source_*): чарт — из Helm-репозитория Argo, значения — из нашего Git (`$values/…`).
+* *Волна `-3`* — раньше всех.
+
+Его значения:
+
+[source,yaml]
+----
+include::example$repo/platform/argocd/values.yaml[]
+----
+
+Обратная сторона самоуправления: ошибка в этих значениях сломает Argo CD *его же синхронизацией*, и чинить его будет
+некому. Починка — `helm upgrade` руками и правка в Git.
+
+[[go-waves]]
+== 5.6.6 Порядок: волны и хуки
+
+Внутри синхронизации Argo CD применяет ресурсы по *волнам* (*_sync waves_*) — аннотация
+`argocd.argoproj.io/sync-wave`, от меньшего к большему. Следующая волна начинается, только когда все ресурсы
+предыдущей синхронизированы и здоровы.
+
+На уровне платформы волны — у дочерних приложений:
+
+[cols="1,4"]
+|===
+| Волна | Приложения
+
+| −3 | Argo CD
+| −2 | операторы: Envoy Gateway, CloudNativePG, Strimzi, Keycloak Operator
+| −1 | GatewayClass и Gateway
+| 0 | наблюдаемость, каталог, Kafka, Keycloak, Redis
+|===
+
+Здесь ловушка: с версии 1.8 Argo CD не оценивает здоровье `Application` как ресурса, и корень не ждал бы детей —
+волны применились бы все разом. Проверка здоровья для `Application` возвращена в значениях Argo CD (строки 17–29
+листинга из <<go-self>>), и тогда волна значит «после того, как предыдущие приложения стали Healthy».
+
+Внутри приложения каталога порядок «база → миграция → API», который в {sp-04} выдерживал скрипт, тоже описан волнами:
+волна 0 — кластер PostgreSQL CloudNativePG, волна 1 — миграция, волна 2 — Deployment, Service и HTTPRoute. Миграция —
+*хук* (*_hook_*):
+
+[source,yaml]
+----
+include::example$repo/platform/components/catalog/catalog.yaml[lines=27..36]
+----
+
+Хук `Sync` выполняется при каждой синхронизации, а политика `BeforeHookCreation` удаляет прошлый Job перед созданием
+нового. Так решена проблема из {sp-04}: шаблон Job неизменяем, и `kubectl apply` с новым образом миграции падал. Кроме
+`Sync`, есть `PreSync`, `PostSync` и `SyncFail` — например, для резервной копии до миграции или уведомления после
+неудачи.
+
+[[go-server-side]]
+== 5.6.7 Server-side diff и server-side apply
+
+*Ложный OutOfSync.* По умолчанию Argo CD сравнивает Git с кластером у себя. API-сервер дописывает в объекты значения
+по умолчанию: у HTTPRoute — `matches: PathPrefix /`, `group`, `kind` и `weight` в ссылках. Для Argo CD это выглядит
+как вечное расхождение: при первом запуске три приложения с HTTPRoute навсегда остались `OutOfSync`, а `selfHeal`
+крутился вхолостую. *Server-side diff* (`controller.diff.server.side: "true"`, строка 14 значений Argo CD) сравнивает
+через пробное применение на самом API-сервере — с его значениями по умолчанию и вебхуками.
+
+Включение на живом кластере потребовало одного шага: результаты сравнения кэшируются, и два приложения оставались
+`OutOfSync` до *hard refresh*:
+
+[source,bash]
+----
+kubectl -n argocd annotate application catalog argocd.argoproj.io/refresh=hard --overwrite
+----
+
+*Server-side apply.* CRD Envoy Gateway и Strimzi больше 256 КБ — предела аннотации `last-applied-configuration`, которую
+пишет обычный `kubectl apply`. Применение на стороне сервера (`ServerSideApply=true`) этой аннотации не пишет и
+заодно ведёт учёт владельцев полей: поле, которое выставляет контроллер, не воюет с полем из Git.
+
+*`SkipDryRunOnMissingResource`* нужен для ресурсов, CRD которых ставит *другое* приложение более ранней волны: пробный
+прогон до установки CRD упал бы.
+
+[[go-ci]]
+== 5.6.8 Платформа в CI
+
+Workflow {sp-05} поднимает в kind ту самую платформу, которую видит разработчик, — из коммита проверяемого PR:
+
+[source,yaml]
+----
+include::example$repo/.github/workflows/05-platform-gitops.yml[lines=59..63]
+----
+
+`head.sha` у PR из форка тоже работает: GitHub отдаёт его коммит в основном репозитории. Дымовой тест
+`smoke.sh` ждёт, пока *все* приложения станут `Synced` и `Healthy`, и проверяет, что Gateway отдаёт Argo CD, Grafana и
+API каталога. Перед ним задача `render` прогоняет `helm template` для нескольких профилей — опечатка в шаблоне ловится
+за секунды, а не через двадцать минут подъёма кластера.
+
+[[go-release]]
+== 5.6.9 Выпуск — это коммит
+
+CI публикует образ с тегом `sha-<7>` (глава xref:transition/ci.adoc#ci-graph[5.1.4]), но кластер про это не знает.
+Новая версия выкатывается *изменением тега в Git*:
+
+[source,yaml]
+----
+include::example$07/k8s/kustomization.yaml[lines=14..25]
+----
+
+Так и было: PR #90 собрал образы {sp-07} с сессией шлюза в Redis и новым Tomcat, а отдельный PR #91 поменял три тега
+на `sha-266ccbc`. После слияния Argo CD увидел новый коммит и выкатил его. История выпусков — это история файла, откат —
+`git revert`.
+
+Ручную смену тега автоматизируют: *Argo CD Image Updater* сам пишет в Git новый тег из реестра, Renovate открывает PR.
+Постепенная выкатка с анализом метрик — Argo Rollouts, глава xref:transition/rollout-strategies.adoc[5.7].
+
+[[go-secrets]]
+== 5.6.10 Секреты в GitOps
+
+Всё в Git — но не пароли. В {hephaestus} секреты в Git не попадают никогда:
+
+* *Генерируют операторы.* CloudNativePG создаёт секрет `catalog-db-app` с паролем владельца базы, Keycloak Operator —
+  секрет администратора. В Git лежит только `Cluster` без пароля.
+* *Приходят из хранилища.* External Secrets переносит значения из OpenBao в Secret ({sp-21}, глава
+  xref:operate/secrets-certs.adoc[6.3]). В Git — ссылка на путь в хранилище.
+
+Альтернатива — Sealed Secrets или SOPS: секрет лежит в Git, но зашифрованный, а ключ расшифровки — в кластере.
+
+[[go-choose]]
+== 5.6.11 Argo CD, Flux и заталкивание
+
+* *Argo CD* — интерфейс с деревом ресурсов и разницей, App-of-Apps и ApplicationSet, своя модель проектов и прав.
+* *Flux* — набор контроллеров без собственного интерфейса, ближе к «чистому Kubernetes»: `Kustomization` и
+  `HelmRelease` как ресурсы.
+* *Заталкивание* оправдано, когда агента в кластер ставить нельзя или незачем. Так устроен учебный {sp-04}: его
+  скрипт сам применяет манифесты `kubectl apply`, чтобы был виден каждый шаг. А E2E подпроектов с kind поднимают
+  платформу тем же `bootstrap.sh`, что и разработчик, — проверяется ровно тот путь, по которому код попадает в кластер.
+
+[[go-sources]]
+== 5.6.12 Источники
+
+* https://opengitops.dev/[OpenGitOps] — четыре принципа GitOps.
+* https://argo-cd.readthedocs.io/en/stable/operator-manual/cluster-bootstrapping/[Argo CD: Cluster Bootstrapping] —
+  App-of-Apps и ApplicationSet.
+* https://argo-cd.readthedocs.io/en/stable/user-guide/sync-waves/[Argo CD: Sync Phases and Waves] — волны, хуки,
+  политики удаления хуков.
+* https://argo-cd.readthedocs.io/en/stable/user-guide/diff-strategies/[Argo CD: Diff Strategies] — server-side diff и
+  его кэш.
+
+[[go-questions]]
+== 5.6.13 Вопросы для самопроверки
+
+* Назовите четыре принципа GitOps. Почему `latest` нарушает второй? — <<go-pull>> и начало главы
+* Чем вытягивание лучше заталкивания из CI, и чем за него платим? — <<go-pull>>
+* Что делают `selfHeal` и `prune`? — <<go-application>>
+* Как установить Argo CD, если всё ставит Argo CD? — <<go-bootstrap>>
+* Почему корень App-of-Apps — Helm-чарт, а не каталог YAML? — <<go-app-of-apps>>
+* App-of-Apps или ApplicationSet? — <<go-app-of-apps>>
+* Что будет при ошибке в значениях Argo CD, который управляет сам собой? — <<go-self>>
+* Почему без health-проверки для `Application` волны корня не работают? — <<go-waves>>
+* Как запускать миграции базы в GitOps? — <<go-waves>>
+* Откуда вечный `OutOfSync` у HTTPRoute и как его убрать? — <<go-server-side>>
+* Зачем `ServerSideApply` и `SkipDryRunOnMissingResource`? — <<go-server-side>>
+* Как в {hephaestus} выкатывается новая версия сервиса и как её откатить? — <<go-release>>
+* Где держать секреты, если всё в Git? — <<go-secrets>>

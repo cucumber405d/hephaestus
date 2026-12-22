@@ -107,6 +107,7 @@ asciidoc:
     w-solarwinds: https://ru.wikipedia.org/wiki/SolarWinds
     w-esign: https://ru.wikipedia.org/wiki/Электронная_подпись
     w-cve: https://ru.wikipedia.org/wiki/Common_Vulnerabilities_and_Exposures
+    w-declarative: https://ru.wikipedia.org/wiki/Декларативное_программирование
     w-depshell: https://ru.wikipedia.org/wiki/Ад_зависимостей
     w-versioning: https://ru.wikipedia.org/wiki/Нумерация_версий_программного_обеспечения
     w-java: https://ru.wikipedia.org/wiki/Java
@@ -211,6 +212,13 @@ ext:
           - .github/actions/docker-hub-mirror/action.yml
           - .mvn/maven.config
           - .github/workflows/21-supply-chain-secrets.yml
+          - platform/bootstrap.sh
+          - platform/apps/templates/_helpers.tpl
+          - platform/apps/templates/argocd.yaml
+          - platform/apps/values-minimal.yaml
+          - platform/argocd/values.yaml
+          - platform/components/catalog/catalog.yaml
+          - .github/workflows/05-platform-gitops.yml
           - 22-quality-gates/scripts/test/cache_plugins_check.py
         into: modules/ROOT/examples/repo
     - scan:
@@ -269,6 +277,7 @@ ext:
     - scan:
         dir: 07-security
         files:
+          - k8s/kustomization.yaml
           - gateway/src/main/resources/application.yaml
           - gateway/src/test/java/**/SharedSessionIT.java
           - gateway/src/test/java/**/GatewayBffIT.java
