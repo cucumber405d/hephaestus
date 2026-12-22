@@ -143,6 +143,10 @@ asciidoc:
     w-glossary: https://ru.wikipedia.org/wiki/Глоссарий
     w-roadmap: https://ru.wikipedia.org/wiki/Технологическая_дорожная_карта
     w-kanban: https://ru.wikipedia.org/wiki/Канбан_(разработка)
+    w-c4: https://ru.wikipedia.org/wiki/Модель_C4
+    w-uml: https://ru.wikipedia.org/wiki/UML
+    w-sw-architecture: https://ru.wikipedia.org/wiki/Архитектура_программного_обеспечения
+    w-sw-docs: https://ru.wikipedia.org/wiki/Документация_на_программное_обеспечение
     w-depshell: https://ru.wikipedia.org/wiki/Ад_зависимостей
     w-versioning: https://ru.wikipedia.org/wiki/Нумерация_версий_программного_обеспечения
     w-java: https://ru.wikipedia.org/wiki/Java
@@ -349,6 +353,9 @@ ext:
           - docs/follow-ups.md
           - docs/superpowers/specs/2026-11-05-hephaestus-root-design.md
           - docs/adr/0001-peak-sale-success-criteria.md
+          - docs/adr/0000-use-madr.md
+          - docs/adr/README.md
+          - docs/adr/template.md
           - platform/apps/values.yaml
           - .github/workflows/03-containers-ci.yml
           - .github/workflows/build-subproject.yml
