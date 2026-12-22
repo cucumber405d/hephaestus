@@ -196,6 +196,20 @@ ext:
           - k8s/policy/signed-images-keyless.yaml
           - k8s/policy/allowed-registries.yaml
         into: modules/ROOT/examples/21
+    - scan:
+        dir: 20-progressive-delivery
+        files:
+          - k8s/app/inventory.yaml
+          - k8s/app/ordering.yaml
+          - k8s/observability/analysis-canary-sli.yaml
+          - k8s/observability/analysis-preview-smoke.yaml
+        into: modules/ROOT/examples/20
+    - scan:
+        dir: 23-feature-flags
+        files:
+          - flags/flags.json
+          - ordering/src/main/java/**/adapter/out/flags/OpenFeatureFlags.java
+        into: modules/ROOT/examples/23
     # The repository root itself: a leading "./" is relative to this file's directory (docs/textbook/ru)
     - scan:
         dir: ./../../..
@@ -219,6 +233,7 @@ ext:
           - platform/argocd/values.yaml
           - platform/components/catalog/catalog.yaml
           - .github/workflows/05-platform-gitops.yml
+          - platform/apps/templates/progressive-delivery.yaml
           - 22-quality-gates/scripts/test/cache_plugins_check.py
         into: modules/ROOT/examples/repo
     - scan:
