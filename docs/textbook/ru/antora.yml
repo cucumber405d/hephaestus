@@ -93,6 +93,10 @@ asciidoc:
     w-null: https://ru.wikipedia.org/wiki/Указатель_(тип_данных)#Нулевой_указатель
     w-sonar: https://ru.wikipedia.org/wiki/SonarQube
     w-techdebt: https://ru.wikipedia.org/wiki/Технический_долг
+    w-ci: https://ru.wikipedia.org/wiki/Непрерывная_интеграция
+    w-vm: https://ru.wikipedia.org/wiki/Виртуальная_машина
+    w-dag: https://ru.wikipedia.org/wiki/Ориентированный_ациклический_граф
+    w-least: https://ru.wikipedia.org/wiki/Принцип_минимальных_привилегий
     w-depshell: https://ru.wikipedia.org/wiki/Ад_зависимостей
     w-versioning: https://ru.wikipedia.org/wiki/Нумерация_версий_программного_обеспечения
     w-java: https://ru.wikipedia.org/wiki/Java
@@ -171,6 +175,15 @@ ext:
           - pom.xml
           - renovate.json
           - platform/apps/values.yaml
+          - .github/workflows/03-containers-ci.yml
+          - .github/workflows/build-subproject.yml
+          - .github/workflows/07-security.yml
+          - .github/workflows/publish-image.yml
+          - .github/workflows/ci-guard.yml
+          - .github/actions/maven-cache/action.yml
+          - .github/actions/docker-hub-mirror/action.yml
+          - .mvn/maven.config
+          - 22-quality-gates/scripts/test/cache_plugins_check.py
         into: modules/ROOT/examples/repo
     - scan:
         dir: 01-modern-java
