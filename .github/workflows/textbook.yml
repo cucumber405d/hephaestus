@@ -47,6 +47,7 @@ on:
       - "26-knative/**"
       - "27-backstage/**"
       - "24-chaos-engineering/**"
+      - "25-crossplane/**"
       - "22-quality-gates/**"
       - ".github/workflows/textbook.yml"
   pull_request:
@@ -89,6 +90,7 @@ on:
       - "26-knative/**"
       - "27-backstage/**"
       - "24-chaos-engineering/**"
+      - "25-crossplane/**"
       - "22-quality-gates/**"
       - ".github/workflows/textbook.yml"
   workflow_dispatch:
