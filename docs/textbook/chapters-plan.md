@@ -50,7 +50,7 @@
 | 1.1–1.4 | Lean Canvas / Impact Mapping, Event Storming, GitHub Issues и Projects, оценка — «пока нет»; остальное по корневой спеке, домену, ADR-0001, Gherkin | ✅ |
 | 2.1 | Structurizr и arc42 — «пока нет»; C4 на C4-PlantUML в главе | ✅ |
 | 2.2 | Log4brains — «пока нет» | ✅ |
-| 2.3 | стратегический DDD — частично (domain.md) | |
+| 2.3 | стратегический DDD: карта контекстов, ACL поставщика | ✅ |
 | 2.5 | Pact Broker и can-i-deploy (14) — раздел 2.5.7 «чего пока нет» | 2.5.6 oasdiff ✅ |
 | 2.7 | модель угроз STRIDE, OWASP ASVS | |
 | 3.3 | лицензии и SBOM — частично (21) | |
