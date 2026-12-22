@@ -104,6 +104,9 @@ asciidoc:
     w-cgroup: https://ru.wikipedia.org/wiki/Контрольная_группа_(Linux)
     w-x86-64: https://ru.wikipedia.org/wiki/X86-64
     w-arm: https://ru.wikipedia.org/wiki/ARM_(архитектура)
+    w-solarwinds: https://ru.wikipedia.org/wiki/SolarWinds
+    w-esign: https://ru.wikipedia.org/wiki/Электронная_подпись
+    w-cve: https://ru.wikipedia.org/wiki/Common_Vulnerabilities_and_Exposures
     w-depshell: https://ru.wikipedia.org/wiki/Ад_зависимостей
     w-versioning: https://ru.wikipedia.org/wiki/Нумерация_версий_программного_обеспечения
     w-java: https://ru.wikipedia.org/wiki/Java
@@ -183,6 +186,15 @@ ext:
           - catalog/Dockerfile.jlink
           - catalog/src/test/java/**/image/CatalogImageIT.java
         into: modules/ROOT/examples/03
+    - scan:
+        dir: 21-supply-chain-secrets
+        files:
+          - base-image.txt
+          - scripts/supply.sh
+          - k8s/policy/signed-images-key.yaml
+          - k8s/policy/signed-images-keyless.yaml
+          - k8s/policy/allowed-registries.yaml
+        into: modules/ROOT/examples/21
     # The repository root itself: a leading "./" is relative to this file's directory (docs/textbook/ru)
     - scan:
         dir: ./../../..
@@ -198,6 +210,7 @@ ext:
           - .github/actions/maven-cache/action.yml
           - .github/actions/docker-hub-mirror/action.yml
           - .mvn/maven.config
+          - .github/workflows/21-supply-chain-secrets.yml
           - 22-quality-gates/scripts/test/cache_plugins_check.py
         into: modules/ROOT/examples/repo
     - scan:
