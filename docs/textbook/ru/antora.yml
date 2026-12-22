@@ -161,6 +161,7 @@ asciidoc:
     w-mpl: https://ru.wikipedia.org/wiki/Mozilla_Public_License
     w-copyleft: https://ru.wikipedia.org/wiki/Копилефт
     w-wsl: https://ru.wikipedia.org/wiki/Windows_Subsystem_for_Linux
+    w-backward-compat: https://ru.wikipedia.org/wiki/Обратная_совместимость
     w-depshell: https://ru.wikipedia.org/wiki/Ад_зависимостей
     w-versioning: https://ru.wikipedia.org/wiki/Нумерация_версий_программного_обеспечения
     w-java: https://ru.wikipedia.org/wiki/Java
@@ -223,6 +224,7 @@ ext:
     - scan:
         dir: 14-contracts-grpc
         files:
+          - contracts/pom.xml
           - contracts/src/main/proto/**/*.proto
           - contracts/src/main/avro/*.avsc
           - ordering/src/test/java/**/QuotePactConsumerTest.java
@@ -442,6 +444,7 @@ ext:
     - scan:
         dir: 06-service-communication
         files:
+          - pom.xml
           - gateway/src/main/resources/application.yaml
           - ordering/src/main/resources/application.yaml
           - ordering/src/main/java/**/adapter/out/inventory/InventoryHttpApi.java
