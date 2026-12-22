@@ -124,6 +124,10 @@ asciidoc:
     w-dns-rebinding: https://ru.wikipedia.org/wiki/DNS_rebinding
     w-netflix: https://ru.wikipedia.org/wiki/Netflix
     w-iptables: https://ru.wikipedia.org/wiki/Iptables
+    w-iac: https://ru.wikipedia.org/wiki/Инфраструктура_как_код
+    w-terraform: https://ru.wikipedia.org/wiki/Terraform
+    w-imperative: https://ru.wikipedia.org/wiki/Императивное_программирование
+    w-template-engine: https://ru.wikipedia.org/wiki/Шаблонизатор
     w-depshell: https://ru.wikipedia.org/wiki/Ад_зависимостей
     w-versioning: https://ru.wikipedia.org/wiki/Нумерация_версий_программного_обеспечения
     w-java: https://ru.wikipedia.org/wiki/Java
@@ -287,6 +291,17 @@ ext:
           - scripts/chaos.sh
         into: modules/ROOT/examples/24
     - scan:
+        dir: 25-crossplane
+        files:
+          - team/catalog-app.yaml
+          - apis/database/definition.yaml
+          - apis/database/composition.yaml
+          - apis/app/composition.yaml
+          - test/render/app-db-ready/observed.yaml
+          - test/invalid/database-medium-16.yaml
+          - scripts/test/render-check.sh
+        into: modules/ROOT/examples/25
+    - scan:
         dir: 11-observability
         files:
           - compose.yaml
@@ -330,6 +345,7 @@ ext:
           - platform/apps/templates/monitoring.yaml
           - platform/apps/templates/backstage.yaml
           - platform/components/backstage/rbac.yaml
+          - platform/components/crossplane/rbac.yaml
           - 22-quality-gates/scripts/test/cache_plugins_check.py
         into: modules/ROOT/examples/repo
     - scan:
