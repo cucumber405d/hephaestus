@@ -86,6 +86,13 @@ asciidoc:
     w-percentile: https://ru.wikipedia.org/wiki/Процентиль
     w-gc: https://ru.wikipedia.org/wiki/Сборка_мусора
     w-paging: https://ru.wikipedia.org/wiki/Подкачка_страниц
+    w-static: https://ru.wikipedia.org/wiki/Статический_анализ_кода
+    w-coverage: https://ru.wikipedia.org/wiki/Покрытие_кода
+    w-mutation: https://ru.wikipedia.org/wiki/Мутационное_тестирование
+    w-codestyle: https://ru.wikipedia.org/wiki/Стандарт_оформления_кода
+    w-null: https://ru.wikipedia.org/wiki/Указатель_(тип_данных)#Нулевой_указатель
+    w-sonar: https://ru.wikipedia.org/wiki/SonarQube
+    w-techdebt: https://ru.wikipedia.org/wiki/Технический_долг
     w-depshell: https://ru.wikipedia.org/wiki/Ад_зависимостей
     w-versioning: https://ru.wikipedia.org/wiki/Нумерация_версий_программного_обеспечения
     w-java: https://ru.wikipedia.org/wiki/Java
@@ -192,6 +199,9 @@ ext:
           - catalog/src/test/java/**/CatalogScenarioIT.java
           - catalog/src/test/java/**/OperationsIT.java
           - catalog/src/test/java/**/GeneratedApiTest.java
+          - pom.xml
+          - catalog/src/main/java/**/application/service/package-info.java
+          - catalog/src/main/java/**/domain/NewItem.java
         into: modules/ROOT/examples/02
     - scan:
         dir: 06-service-communication
@@ -236,6 +246,7 @@ ext:
         dir: 22-quality-gates
         files:
           - scripts/test/twelve_factor_check.py
+          - sonar/quality-gate.json
         into: modules/ROOT/examples/22
     - scan:
         dir: 08-resilience
