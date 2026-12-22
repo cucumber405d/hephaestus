@@ -33,7 +33,7 @@
 | 5.1 | CI на GitHub Actions | 03, все | ✅ |
 | 5.2 | Образы | 03 | ✅ |
 | 5.3 | Цепочка поставок | 21 | ✅ |
-| 5.6 | GitOps: Argo CD | 05 | |
+| 5.6 | GitOps: Argo CD | 05 | ✅ |
 | 5.7 | Стратегии выкатки | 20, 23 | |
 | 6.1 | Платформа: Kubernetes, Gateway API, service mesh | 04, 05, 19 | |
 | 6.2 | Масштабирование: HPA, KEDA, Knative | 12, 26 | |
