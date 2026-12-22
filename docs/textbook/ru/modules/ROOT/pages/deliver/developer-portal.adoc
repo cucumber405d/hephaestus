@@ -1,7 +1,288 @@
 = 7.3 Портал разработчика: Backstage, golden path
+:description: Как в Hephaestus устроен портал разработчика: каталог систем, компонентов и API, TechDocs, golden path — заказ приложения через шаблон и pull request, плагин Kubernetes, своё приложение Backstage на платформе и его проверки.
+
+К этой главе у платформы уже есть доставка (Argo CD), платформенные API (Crossplane), serverless (Knative). Нет
+одного — *витрины*. Где лежит код сервиса, кто им владеет, где его документация и API, какие поды сейчас работают?
+Как заказать новое приложение с базой, не зная ни CloudNativePG, ни Crossplane? На эти вопросы отвечает
+*внутренний портал разработчика* (*_internal developer portal_*, IDP).
 
 [TIP]
-.Есть в {hephaestus}
+.В {hephaestus}
 ====
-Тема освоена ({sp-27}). Текст главы — в работе.
+{sp-27}: устройство — link:{gh-blob}/27-backstage/docs/architecture.md[`architecture.md`], уроки —
+link:{gh-blob}/27-backstage/docs/learning-notes.md[`learning-notes.md`], решение —
+link:{gh-blob}/docs/adr/0037-backstage-portal.md[ADR-0037]. Доставка портала — глава
+xref:transition/gitops.adoc[5.6], платформенный API `App` — глава xref:transition/iac.adoc[5.5].
 ====
+
+[[dp-what]]
+== 7.3.1 Портал и golden path
+
+* *Портал разработчика* — единое место, где видно всё ПО организации и его связи, а частые действия выполняются
+  самообслуживанием.
+* *Golden path* (*_«золотая тропа»_*) — рекомендованный и поддерживаемый путь сделать типовую вещь: завести сервис,
+  базу, пайплайн. Термин придумали в link:{w-spotify}[Spotify]; у Netflix то же называется *paved road*. Свернуть с
+  тропы можно, но тогда сопровождение — на команде.
+
+*Backstage* — открытый каркас портала из Spotify. Четыре его опоры:
+
+* *каталог* (*_software catalog_*) — системы, компоненты, API, группы и связи между ними;
+* *шаблоны* (*_software templates_*, плагин scaffolder) — формы, которые порождают код и конфигурацию;
+* *TechDocs* — документация из Markdown рядом с кодом, собранная MkDocs;
+* *плагины* — Kubernetes, CI, Argo CD и сотни других.
+
+Важно: Backstage — *каркас, а не продукт*. Его собирают как своё приложение на link:{w-nodejs}[Node.js] и
+link:{w-typescript}[TypeScript], и у него свой образ и своё сопровождение (<<dp-cost>>).
+
+[[dp-catalog]]
+== 7.3.2 Каталог Hephaestus
+
+Каталог описан файлами в формате Backstage: `apiVersion`, `kind`, `metadata`, `spec` — по виду как ресурс Kubernetes.
+Входная точка — сущность `Location`, которая перечисляет остальные файлы:
+
+[source,yaml]
+----
+include::example$27/catalog/all.yaml[]
+----
+
+* *System* — пять тематических систем: основы, сервисы, события, эксплуатация, платформа.
+* *Component* — по одному на каждый подпроект и на сам репозиторий.
+* *API* — три контракта: OpenAPI каталога {sp-02}, gRPC и AsyncAPI из {sp-14}.
+* *Group* `hephaestus` — владелец всего.
+
+Компонент подпроекта 02 — сервис, который предоставляет API и чьи поды плагин Kubernetes ищет по метке:
+
+[source,yaml]
+----
+include::example$27/catalog/components.yaml[lines=33..47]
+----
+
+API ссылается на определение в репозитории — портал отрисует его прямо с GitHub:
+
+[source,yaml]
+----
+include::example$27/catalog/apis.yaml[lines=1..13]
+----
+
+*Каталог не должен врать.* Если завтра появится подпроект 29, а компонента для него нет, портал тихо устареет.
+Поэтому `catalog-check.sh` в CI сверяет каталог с репозиторием:
+
+* у каждого подпроекта есть компонент, имена уникальны;
+* TechDocs есть ровно у подпроектов из `techdocs.list`;
+* определение API указывает на существующий файл;
+* `providesApis` и `consumesApis` называют объявленные API.
+
+Фикстуры проверяют саму проверку: лишний подпроект, определение на несуществующий файл и необъявленный API должны
+её уронить.
+
+[[dp-techdocs]]
+== 7.3.3 TechDocs
+
+Документация подпроектов уже живёт в `docs/` рядом с кодом (Documentation as Code). TechDocs показывает её в портале.
+Сборка образа раскладывает исходники корня и подпроектов 25, 26, 27: README становится `index.md`, `docs/` копируется
+без рабочих бумаг, рядом кладётся `mkdocs.yml`. Компонент ссылается на папку аннотацией
+`backstage.io/techdocs-ref: dir:./techdocs/<имя>`.
+
+Ловушка: путь `dir:` считается *от `backstage.io/source-location`*, если она задана. У компонента с GitHub-ссылкой в
+этой аннотации Backstage собирал пустую документацию с `mkdocs.yml` по умолчанию. Поэтому у компонентов с TechDocs
+`source-location` нет, а ссылка на код — в `links`.
+
+[[dp-golden]]
+== 7.3.4 Golden path: заказ приложения
+
+Шаблон `new-app` — это форма и шаги:
+
+[source,yaml]
+----
+include::example$27/templates/new-app/template.yaml[lines=14..83]
+----
+
+*Форма проверяет правила до запуска*: имя по шаблону, реплики 1–5, размер базы из перечня. Ошибку видно сразу, а не
+после ревью.
+
+*Три файла в одном pull request*, разложенные так, как требует репозиторий:
+
+* `27-backstage/team/<имя>.yaml` — `App`, платформенный API из подпроекта 25;
+* `27-backstage/catalog-team/<имя>.yaml` — компонент каталога;
+* `impacts/impact_backstage_new-app-<имя>.md` — impact-файл, обязательный для каждого коммита.
+
+Так выглядит первое заказанное приложение — `smithy`:
+
+[source,yaml]
+----
+include::example$27/team/smithy.yaml[]
+----
+
+*Почему pull request, а не `kubectl apply` из портала?* Заказ попадает в Git: его видно в ревью, у него есть
+история, и Argo CD с `selfHeal` остаётся единственным, кто меняет кластер. Шаблон с прямым применением в кластер
+обошёл бы GitOps.
+
+Путь после merge:
+
+. Argo CD (Application `backstage-team`) видит новый файл в `27-backstage/team`.
+. Crossplane превращает `App` в базу CNPG, Job миграции, Deployment и маршрут.
+. Каталог перечитывает `catalog-team/` с GitHub и показывает новый компонент.
+. Плагин Kubernetes находит поды по метке `app.kubernetes.io/name=<имя>`.
+
+[source,yaml]
+----
+include::example$27/catalog-team/smithy.yaml[]
+----
+
+Первый прогон golden path (`smithy`, PR #70) занял около трёх минут от merge до готового `App`: база, Job миграции за
+11 секунд, Deployment, ответ `200` от `GET /api/categories`.
+
+*Урок первого PR.* Шаблон сначала создавал только `App`. PR из портала нарушил правило impact-файлов, а приложение не
+появилось в каталоге: портал читал только файлы из образа. Отсюда правило: golden path — это не «создать ресурс», а
+«создать *всё, что положено*». Теперь шаблон пишет три файла, а заказы каталог читает с GitHub:
+
+[source,yaml]
+----
+include::example$27/app/app-config.production.yaml[lines=38..49]
+----
+
+[[dp-k8s]]
+== 7.3.5 Плагин Kubernetes
+
+На странице компонента — вкладка с его подами. Бэкенд портала ходит в API-сервер со своим ServiceAccount и правами
+*только на чтение* и только на нужные виды:
+
+[source,yaml]
+----
+include::example$repo/platform/components/backstage/rbac.yaml[lines=7..29]
+----
+
+Компонент находит свои объекты по аннотации `backstage.io/kubernetes-label-selector`. У `smithy` вкладка показала
+один под: база и Job миграции несут другие метки.
+
+[[dp-platform]]
+== 7.3.6 Портал на платформе
+
+Своё приложение собрано из `create-app` 0.9.5: образ в GHCR, официальный Helm-чарт, база PostgreSQL от CNPG, вход
+через Gateway платформы. Несколько уроков установки:
+
+* *Чарт заменяет CMD образа*, поэтому конфиг production приходится называть снова:
++
+[source,yaml]
+----
+include::example$repo/platform/apps/templates/backstage.yaml[lines=31..32]
+----
+* *Конфиг Backstage — слияние слоёв.* Массивы не сливаются: список production затёр бы базовый. Строка и объект тоже
+  не сливаются: чарт задаёт порт переменной `APP_CONFIG_backend_listen_port`, поэтому `backend.listen` — объект, а не
+  `':7007'`.
+* *Волны и ссылки.* Маршрут ссылается на сервис чарта. В более ранней волне маршрут остаётся Degraded и навсегда
+  блокирует волну чарта — поэтому база, маршрут и чарт в одной волне (глава
+  xref:transition/gitops.adoc#go-waves[5.6.6]).
+* *Проваленный старт должен убивать процесс.* В CI портал стартовал раньше первичного узла базы. Плагины упали, но
+  Backstage лишь залогировал отказ: процесс жил, liveness отвечал `200`, readiness — `503` навсегда, и Kubernetes не
+  перезапускал под-зомби. Решение — одна строка:
++
+[source,typescript]
+----
+include::example$27/app/packages/backend/src/index.ts[lines=72..77]
+----
++
+Тест `db-late.sh` в CI воспроизводит это без кластера: хост базы резолвится, но отказывает 75 секунд. Локально на
+kind баг не виден — база успевала первой.
+
+[[dp-http]]
+== 7.3.7 HTTP и безопасный контекст
+
+Учебная платформа отдаёт портал по `http://backstage.localtest.me`. Это стоило двух обходов:
+
+* *CSP.* Политика безопасности контента Backstage по умолчанию содержит `upgrade-insecure-requests`: браузер грузил
+  все скрипты по https, где никто не слушает, — чёрный экран. Директива выключена в конфиге.
+* *Безопасный контекст.* Браузер даёт `crypto.randomUUID` только на https и localhost, а навигация нового фронтенда
+  его вызывает — меню падало. Полифилл строит link:{w-uuid}[UUID] версии 4 из `crypto.getRandomValues`:
++
+[source,typescript]
+----
+include::example$27/app/packages/app/src/secureContextPolyfill.ts[lines=5..14]
+----
+
+Решение Dmitry: учебный стенд остаётся на HTTP, оба обхода — осознанные. В эксплуатации — HTTPS через Gateway, как в
+главе xref:operate/secrets-certs.adoc#sec2-https[6.3.10], и тогда не нужны ни директива, ни полифилл.
+
+Ещё одна мелочь окружения: домашний роутер (FRITZ!Box) режет ответы `*.localtest.me → 127.0.0.1` как защиту от
+link:{w-dns-rebinding}[DNS rebinding]. Исключения в роутере задаются полными именами.
+
+[[dp-checks]]
+== 7.3.8 Проверки без токенов
+
+Портал проверяется в CI на kind, без токена GitHub. Ключевой приём — *dry-run шаблона*: scaffolder выполняет шаги, но
+не публикует, и возвращает файлы, которые попали бы в PR.
+
+[source,python]
+----
+include::example$27/scripts/e2e.py[lines=106..129]
+----
+
+* *Три файла*, и `App` равен фикстуре.
+* *Имя `Bad_Name` отвергнуто* — правило формы работает и на сервере.
+
+Тот же E2E проверяет все компоненты и API каталога, сборку TechDocs подпроекта 26 и вызов, который делает вкладка
+Kubernetes: плагин видит поды каталога 02.
+
+[[dp-cost]]
+== 7.3.9 Цена и альтернативы
+
+[cols="1,2,2"]
+|===
+| | Плюсы | Минусы
+
+| Своё приложение Backstage
+| видно устройство портала; любой плагин
+| второй стек (Node, yarn), большой образ, частые обновления
+
+| Red Hat Developer Hub
+| дистрибутив Backstage, плагины конфигом без пересборки
+| учим дистрибутив, а не Backstage
+
+| Port, Cortex, OpsLevel
+| SaaS, готовые интеграции
+| подписка, данные у поставщика
+
+| Roadie
+| управляемый Backstage
+| подписка
+|===
+
+Hephaestus выбрал своё приложение: цель — понять, как портал устроен. Второй стек дал о себе знать сразу: на Windows
+`yarn install` завис на окне установки Python (`node-gyp` искал `python`). С тех пор все шаги Node идут в контейнере
+`node:24` — как в образе и в CI.
+
+Честные минусы решения: личный токен GitHub в кластере (в эксплуатации — GitHub App), вход гостем.
+
+[[dp-next]]
+== 7.3.10 Что дальше
+
+* HTTPS для портала через cert-manager, как в подпроекте 21.
+* Вход через GitHub или Keycloak — чтобы PR создавался от имени пользователя.
+* GitHub App вместо личного токена.
+* Плагин Argo CD и Scorecards.
+* `catalog-info.yaml` в каждом подпроекте и GitHub discovery вместо центральных файлов.
+
+[[dp-sources]]
+== 7.3.11 Источники
+
+* https://backstage.io/docs/features/software-catalog/descriptor-format[Backstage: Descriptor Format of Catalog
+  Entities] — формат сущностей каталога.
+* https://backstage.io/docs/features/software-templates/configuration[Backstage: Software Template Configuration] —
+  настройка шаблонов и публикации.
+* https://engineering.atspotify.com/2020/8/how-we-use-golden-paths-to-solve-fragmentation-in-our-software-ecosystem[Spotify
+  Engineering: How We Use Golden Paths to Solve Fragmentation in Our Software Ecosystem] — откуда термин.
+
+[[dp-questions]]
+== 7.3.12 Вопросы для самопроверки
+
+* Что такое портал разработчика и golden path? Чем Backstage отличается от готового продукта? — <<dp-what>>
+* Из каких сущностей состоит каталог Hephaestus? — <<dp-catalog>>
+* Как не дать каталогу устареть? — <<dp-catalog>>
+* Почему у компонентов с TechDocs нет `source-location`? — <<dp-techdocs>>
+* Почему заказ идёт pull request, а не `kubectl apply` из портала? — <<dp-golden>>
+* Какие три файла создаёт шаблон и почему именно три? — <<dp-golden>>
+* Как плагин Kubernetes находит поды компонента и какие у него права? — <<dp-k8s>>
+* Почему под портала жил, но не становился готовым, и как это исправили? — <<dp-platform>>
+* Какие два обхода потребовал HTTP и почему они исчезнут с HTTPS? — <<dp-http>>
+* Как проверить шаблон в CI без токена GitHub? — <<dp-checks>>
+* Чем своё приложение Backstage отличается от Red Hat Developer Hub? — <<dp-cost>>

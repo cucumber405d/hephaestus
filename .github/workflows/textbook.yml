@@ -45,6 +45,7 @@ on:
       - "21-supply-chain-secrets/**"
       - "23-feature-flags/**"
       - "26-knative/**"
+      - "27-backstage/**"
       - "22-quality-gates/**"
       - ".github/workflows/textbook.yml"
   pull_request:
@@ -85,6 +86,7 @@ on:
       - "21-supply-chain-secrets/**"
       - "23-feature-flags/**"
       - "26-knative/**"
+      - "27-backstage/**"
       - "22-quality-gates/**"
       - ".github/workflows/textbook.yml"
   workflow_dispatch:
