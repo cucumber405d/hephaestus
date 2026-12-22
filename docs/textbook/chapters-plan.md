@@ -47,7 +47,7 @@
 
 | Глава | Пробел (по structure-draft.md) | Текст |
 |---|---|---|
-| 1.1–1.4 | постановка задачи, Event Storming, требования и NFR, бэклог — почти всё «нет» | |
+| 1.1–1.4 | Lean Canvas / Impact Mapping, Event Storming, GitHub Issues и Projects, оценка — «пока нет»; остальное по корневой спеке, домену, ADR-0001, Gherkin | ✅ |
 | 2.1 | C4, Structurizr, arc42 | |
 | 2.2 | Log4brains (ADR есть в docs/adr) | |
 | 2.3 | стратегический DDD — частично (domain.md) | |
