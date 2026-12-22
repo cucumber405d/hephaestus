@@ -1,6 +1,6 @@
 # The shop's application gateway and BFF (Spring Cloud Gateway): no database; reaches the services by Service DNS names.
-# The login session (and the tokens in it) lives in Redis (Spring Session, redis.yaml), as in 07. One replica, as in 07's
-# Kubernetes manifests.
+# The login session (and the tokens in it) lives in Redis (Spring Session, redis.yaml), as in 07. One replica in 21;
+# 07's Kubernetes manifests run two on the shared session.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
