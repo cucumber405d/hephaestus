@@ -122,6 +122,8 @@ asciidoc:
     w-typescript: https://ru.wikipedia.org/wiki/TypeScript
     w-uuid: https://ru.wikipedia.org/wiki/UUID
     w-dns-rebinding: https://ru.wikipedia.org/wiki/DNS_rebinding
+    w-netflix: https://ru.wikipedia.org/wiki/Netflix
+    w-iptables: https://ru.wikipedia.org/wiki/Iptables
     w-depshell: https://ru.wikipedia.org/wiki/Ад_зависимостей
     w-versioning: https://ru.wikipedia.org/wiki/Нумерация_версий_программного_обеспечения
     w-java: https://ru.wikipedia.org/wiki/Java
@@ -272,6 +274,18 @@ ext:
           - app/packages/app/src/secureContextPolyfill.ts
           - scripts/e2e.py
         into: modules/ROOT/examples/27
+    - scan:
+        dir: 24-chaos-engineering
+        files:
+          - chaos/e1-supplier-delay.yaml
+          - chaos/e3-supplier-503.yaml
+          - chaos/e4-redis-kill.yaml
+          - chaos/w-scenario.yaml
+          - chaos/capability.txt
+          - scripts/check-experiments.py
+          - scripts/lib.sh
+          - scripts/chaos.sh
+        into: modules/ROOT/examples/24
     - scan:
         dir: 11-observability
         files:
