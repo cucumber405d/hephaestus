@@ -78,6 +78,14 @@ asciidoc:
     w-csrf: https://ru.wikipedia.org/wiki/Межсайтовая_подделка_запроса
     w-rbac: https://ru.wikipedia.org/wiki/Управление_доступом_на_основе_ролей
     w-firewall: https://ru.wikipedia.org/wiki/Межсетевой_экран
+    w-jvm: https://ru.wikipedia.org/wiki/Java_Virtual_Machine
+    w-jit: https://ru.wikipedia.org/wiki/JIT-компиляция
+    w-graalvm: https://ru.wikipedia.org/wiki/GraalVM
+    w-aot: https://ru.wikipedia.org/wiki/AOT-компиляция
+    w-reflection: https://ru.wikipedia.org/wiki/Рефлексия_(программирование)
+    w-percentile: https://ru.wikipedia.org/wiki/Процентиль
+    w-gc: https://ru.wikipedia.org/wiki/Сборка_мусора
+    w-paging: https://ru.wikipedia.org/wiki/Подкачка_страниц
     w-depshell: https://ru.wikipedia.org/wiki/Ад_зависимостей
     w-versioning: https://ru.wikipedia.org/wiki/Нумерация_версий_программного_обеспечения
     w-java: https://ru.wikipedia.org/wiki/Java
@@ -254,6 +262,16 @@ ext:
           - ordering/src/test/java/**/workflow/ReplayTest.java
           - ordering/src/test/java/**/OrderingArchitectureTest.java
         into: modules/ROOT/examples/17
+    - scan:
+        dir: 18-fast-startup
+        files:
+          - scripts/build-images.sh
+          - docker/aot.Dockerfile
+          - docker/native.Dockerfile
+          - catalog/pom.xml
+          - catalog/src/main/java/**/NativeHints.java
+          - catalog/src/test/java/**/NativeHintsTest.java
+        into: modules/ROOT/examples/18
     - scan:
         dir: 04-k8s-basics
         files:

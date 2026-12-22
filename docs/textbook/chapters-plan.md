@@ -28,7 +28,7 @@
 | 4.4 | Надёжность: resilience, саги, outbox, Temporal | 08, 10, 17 | ✅ |
 | 4.5 | CQRS и event sourcing | 16 | ✅ |
 | 4.6 | Безопасность приложения: OAuth2, Keycloak, BFF | 07 | ✅ |
-| 4.7 | Быстрый старт JVM: AOT, CDS, native | 18 | |
+| 4.7 | Быстрый старт JVM: AOT, CDS, native | 18 | ✅ |
 | 4.9 | Качество кода | 22 | |
 | 5.1 | CI на GitHub Actions | 03, все | |
 | 5.2 | Образы | 03 | |
