@@ -153,6 +153,14 @@ asciidoc:
     w-dos: https://ru.wikipedia.org/wiki/DoS-атака
     w-dfd: https://ru.wikipedia.org/wiki/DFD
     w-spoofing: https://ru.wikipedia.org/wiki/Спуфинг
+    w-oss: https://ru.wikipedia.org/wiki/Открытое_программное_обеспечение
+    w-apache-license: https://ru.wikipedia.org/wiki/Лицензия_Apache
+    w-mit-license: https://ru.wikipedia.org/wiki/Лицензия_MIT
+    w-gpl: https://ru.wikipedia.org/wiki/GNU_General_Public_License
+    w-agpl: https://ru.wikipedia.org/wiki/GNU_Affero_General_Public_License
+    w-mpl: https://ru.wikipedia.org/wiki/Mozilla_Public_License
+    w-copyleft: https://ru.wikipedia.org/wiki/Копилефт
+    w-wsl: https://ru.wikipedia.org/wiki/Windows_Subsystem_for_Linux
     w-depshell: https://ru.wikipedia.org/wiki/Ад_зависимостей
     w-versioning: https://ru.wikipedia.org/wiki/Нумерация_версий_программного_обеспечения
     w-java: https://ru.wikipedia.org/wiki/Java
@@ -250,6 +258,8 @@ ext:
     - scan:
         dir: 20-progressive-delivery
         files:
+          - skaffold.yaml
+          - k8s/overlays/dev/kustomization.yaml
           - k8s/app/inventory.yaml
           - k8s/app/ordering.yaml
           - k8s/observability/analysis-canary-sli.yaml
@@ -362,6 +372,7 @@ ext:
           - docs/adr/0000-use-madr.md
           - docs/adr/README.md
           - docs/adr/template.md
+          - LICENSE
           - platform/apps/values.yaml
           - .github/workflows/03-containers-ci.yml
           - .github/workflows/build-subproject.yml
@@ -400,6 +411,7 @@ ext:
     - scan:
         dir: 02-rest-service
         files:
+          - compose.yaml
           - catalog/src/main/java/**/ProblemDetailsAdvice.java
           - catalog/src/test/java/**/domain/CategoryTest.java
           - catalog/src/test/java/**/CategoriesControllerTest.java
