@@ -1,7 +1,315 @@
 = 4.6 Безопасность приложения: OAuth2, Keycloak, BFF
+:description: Как в Hephaestus устроены вход и права: OAuth2 и OpenID Connect с Keycloak, вход Authorization Code с PKCE через шлюз-BFF, CSRF, проверка JWT в сервисах (подпись, iss, aud), роли и владение, токен сервиса, таймауты к Keycloak и сетевые политики подпроекта 07.
+
+До {sp-07} любой мог заказать что угодно от имени кого угодно. Глава разбирает, как сервисы Hephaestus узнают,
+*кто* к ним пришёл и *что* ему можно: пользователь входит через Keycloak, браузер получает только cookie сессии,
+шлюз превращает её в токен, а каждый сервис проверяет токен сам.
 
 [TIP]
-.Есть в {hephaestus}
+.В {hephaestus}
 ====
-Тема освоена ({sp-07}). Текст главы — в работе.
+{sp-07}: шлюз-BFF, заказы и склад под Keycloak —
+link:{gh-blob}/07-security/docs/architecture.md[`architecture.md`],
+link:{gh-blob}/07-security/docs/learning-notes.md[`learning-notes.md`].
 ====
+
+[[sec-what]]
+== 4.6.1 Кто и что можно
+
+Два вопроса безопасности приложения разделены и в терминах:
+
+* link:{w-authn}[*Аутентификация*] (*_authentication_*) — кто ты. Пользователь доказывает, что он alice.
+* link:{w-authz}[*Авторизация*] (*_authorization_*) — что тебе можно. Alice может заказывать и видеть свои заказы,
+  но не чужие.
+
+В микросервисах проверять пароль в каждом сервисе нельзя: пароль разошёлся бы по всем сервисам, и сменить его было
+бы негде. Поэтому вход выносят в отдельный *сервер авторизации* (*_authorization server_*), а сервисы получают от
+него *токен* — подписанное удостоверение, которое можно проверить без обращения к серверу. В {hephaestus} сервер
+авторизации — link:{w-keycloak}[Keycloak]: он хранит пользователей и роли, показывает форму входа и даёт
+link:{w-sso}[единый вход] для всех приложений realm `hephaestus`.
+
+[[sec-oauth]]
+== 4.6.2 OAuth2 и OpenID Connect
+
+link:{w-oauth}[*OAuth 2.0*] (*_OAuth 2.0_*) — протокол *делегирования доступа*: клиент получает *токен доступа*
+(*_access token_*) к ресурсу. Роли протокола в {sp-07}:
+
+[cols="2,3,3"]
+|===
+| Роль | Что делает | Кто в {sp-07}
+
+| Сервер авторизации (*_authorization server_*) | выдаёт токены | Keycloak
+| Клиент (*_client_*) | получает токен и ходит с ним к ресурсу | шлюз `shop-gateway`; заказы — клиент `ordering` к складу
+| Ресурсный сервер (*_resource server_*) | принимает токен и проверяет его | заказы, склад
+| Владелец ресурса (*_resource owner_*) | разрешает доступ | пользователь alice
+|===
+
+OAuth2 сам по себе не говорит, *кто* вошёл: токен доступа предназначен ресурсу, а не клиенту. Это добавляет
+*OpenID Connect* (*_OpenID Connect_*, OIDC) — слой аутентификации поверх OAuth2, наследник
+link:{w-openid}[OpenID]. Он даёт клиенту *ID-токен* (*_ID token_*) — сведения о вошедшем пользователе. Правило:
+токен доступа — для API, ID-токен — только клиенту, никуда дальше его не отправляют.
+
+Оба токена — link:{w-jwt}[*JWT*] (*_JSON Web Token_*): JSON с *утверждениями* (*_claims_*) — `sub` (кто), `iss`
+(кто выдал), `aud` (кому выдан), `exp` (до когда), роли, — подписанный ключом Keycloak. Проверить подпись можно
+открытым ключом из набора *JWKS* (*_JSON Web Key Set_*), не спрашивая Keycloak о каждом токене.
+
+*Потоки* (*_grant types_*) — способы получить токен:
+
+* *Authorization Code* — пользователь в браузере. Основной поток, и в {sp-07} он с PKCE (раздел <<sec-pkce>>).
+* *Client Credentials* — сервис сам за себя, без пользователя (раздел <<sec-service>>).
+* *Password* — клиент сам принимает пароль пользователя. Устарел: OAuth 2.1 его убирает. В {sp-07} он остался
+  только у клиента `shop-cli` для скриптов.
+* *Implicit* — токен прямо в адресной строке браузера. Запрещён: его забыть.
+
+[[sec-bff]]
+== 4.6.3 Шлюз как BFF
+
+Где хранить токены, если клиент — веб-страница? Если в `localStorage` браузера, их унесёт любой
+link:{w-xss}[XSS] — внедрённый на страницу чужой скрипт, а с ними и refresh-токен на дни вперёд. Поэтому {sp-07}
+использует *BFF* (*_Backend for Frontend_*, «бэкенд для фронтенда»): токены живут на сервере, в сессии шлюза, а
+браузер получает только link:{w-cookie}[cookie] сессии с флагом `HttpOnly`, недоступную JavaScript. XSS может
+действовать *в* открытой сессии, но украсть нечего. Этот приём описан в RFC 10017 «OAuth 2.0 for Browser-Based
+Applications» как основной шаблон для браузерных приложений.
+
+[source,java]
+----
+include::example$07/gateway/src/main/java/de/ibikus/appa/hephaestus/security/gateway/SecurityConfiguration.java[lines=46..73]
+----
+
+* *Вход — `oauth2Login`*, поток Authorization Code с PKCE, конфиденциальный клиент `shop-gateway`.
+* *API без сессии отвечает `401`*, а не редиректом на вход: программа, вызывающая API, перейти на форму входа не
+  может. Браузер, открывающий страницу, получает редирект.
+* *Выход локальный*: `POST /logout` закрывает сессию шлюза, а единая сессия Keycloak остаётся.
+
+Маршруты шлюза делают две вещи — подставляют токен и убирают cookie:
+
+[source,yaml]
+----
+include::example$07/gateway/src/main/resources/application.yaml[lines=59..69]
+----
+
+`TokenRelay=` берёт токен доступа из сессии и ставит заголовок `Authorization: Bearer`, а если токен истёк
+(Keycloak выдаёт его на пять минут), обновляет его refresh-токеном. `RemoveRequestHeader=Cookie` — cookie сессии
+дело шлюза, сервисам он не нужен и не должен уходить дальше.
+
+Цена BFF — сессия на сервере. Чтобы сессия не держала шлюз в одной реплике, она лежит в Redis (Spring Session) —
+это разобрано в главе xref:design/cloud-native.adoc#cn-processes[2.9.3.6].
+
+[[sec-pkce]]
+== 4.6.4 Вход: Authorization Code и PKCE
+
+[plantuml,alt="Вход через шлюз-BFF: редирект на Keycloak с code_challenge, обмен кода на токены с code_verifier, cookie сессии браузеру"]
+----
+@startuml
+autonumber
+participant "Браузер" as B
+participant "Шлюз (BFF)" as G
+participant "Keycloak" as K
+B -> G : GET /oauth2/authorization/keycloak
+note over G : state, nonce, code_verifier —\nв сессию; code_challenge =\nBASE64URL(SHA256(verifier))
+G --> B : 302 на Keycloak\n(code_challenge, S256)
+B -> K : форма входа: alice
+K --> B : 302 на шлюз (code, state)
+B -> G : GET /login/oauth2/code/keycloak?code&state
+G -> K : POST /token: code + code_verifier\n+ секрет клиента
+K --> G : токен доступа, refresh, ID-токен
+note over G : ID-токен: подпись, iss, aud, nonce;\nновая сессия
+G --> B : 302 / + Set-Cookie SESSION\n(HttpOnly, SameSite=Lax)
+@enduml
+----
+
+*PKCE* (*_Proof Key for Code Exchange_*, RFC 7636) защищает *код авторизации* — одноразовый код, который Keycloak
+возвращает через браузер, а шлюз меняет на токены. Код проходит через адресную строку, его можно перехватить.
+Поэтому шлюз придумывает случайную строку `code_verifier` и в браузер отправляет только её link:{w-hash}[хеш]
+(link:{w-sha2}[SHA-256]) — `code_challenge`. При обмене кода шлюз предъявляет сам verifier, и Keycloak сверяет:
+хеш совпал — код получил тот, кто начинал вход. Перехваченный код без verifier бесполезен.
+
+PKCE придумывали для *публичных* клиентов без секрета — мобильных и браузерных приложений. Шлюз — клиент
+*конфиденциальный*, у него есть секрет, и PKCE ему всё равно нужен: секрет защищает от чужого клиента, а PKCE — от
+кражи и подмены кода. Так требует RFC 9700 — свод лучших практик безопасности OAuth 2.0, опубликованный IETF в
+январе 2025 года. Spring включает PKCE сам только для публичных клиентов, поэтому шлюз включает его явно
+(`OAuth2AuthorizationRequestCustomizers.withPkce()`), а в realm у клиента стоит требование `S256` — Keycloak
+отклонит вход без challenge:
+
+[source,json]
+----
+include::example$07/keycloak/hephaestus-realm.json[lines=60..90]
+----
+
+Тест шлюза проверяет PKCE по-настоящему: SHA-256 от verifier в запросе токена совпал с challenge из редиректа:
+
+[source,java]
+----
+include::example$07/gateway/src/test/java/de/ibikus/appa/hephaestus/security/gateway/GatewayBffIT.java[lines=100..125]
+----
+
+[[sec-csrf]]
+== 4.6.5 CSRF
+
+Cookie браузер подставляет к запросам сам. Значит, чужой сайт может заставить браузер пользователя отправить
+`POST /api/orders` на наш шлюз — с нашей cookie. Это link:{w-csrf}[*межсайтовая подделка запроса*]
+(*_cross-site request forgery_*, CSRF). Bearer-токен браузер сам не подставляет, поэтому CSRF — плата именно за
+cookie и BFF.
+
+Защита — секрет, который чужой сайт прочитать не может. Схема *двойной отправки* (*_double submit_*): шлюз кладёт
+токен в cookie `XSRF-TOKEN`, читаемую JavaScript-ом своего сайта, а наш фронтенд копирует его в заголовок
+`X-XSRF-TOKEN`. Чужой сайт cookie нашего домена не прочитает и заголовок не поставит. В Spring Security это одна
+строка — `csrf.spa()`. Второй слой — `SameSite=Lax` у cookie сессии: браузер не шлёт её на кросс-сайтовые `POST`.
+Это не замена токену, а запас.
+
+[source,java]
+----
+include::example$07/gateway/src/test/java/de/ibikus/appa/hephaestus/security/gateway/GatewayBffIT.java[lines=169..179]
+----
+
+Ресурсные серверы CSRF отключают: к ним приходит Bearer-токен, а не cookie.
+
+[[sec-jwt]]
+== 4.6.6 Проверка токена в сервисе
+
+Заказы и склад — ресурсные серверы. Каждый проверяет каждый токен сам: шлюз мог бы и ошибиться, а запрос мог прийти
+в обход шлюза.
+
+[source,yaml]
+----
+include::example$07/ordering/src/main/resources/application.yaml[lines=18..36]
+----
+
+Что проверяет ресурсный сервер в JWT:
+
+* *Подпись* — ключом из JWKS по идентификатору ключа `kid`. Ключи кэшируются и обновляются, когда Keycloak их
+  меняет.
+* *Срок* — `exp` и `nbf`, с небольшим допуском на расхождение часов.
+* *Издатель* `iss` — ровно наш realm.
+* *Получатель* `aud` — токен выдан *для нас*. Без этой проверки любой токен realm, выданный другому клиенту, подошёл
+  бы и к заказам. В Spring Boot это свойство `audiences`; в Keycloak нужный `aud` добавляет *audience mapper* у
+  клиента (листинг realm выше). RFC 9700 тоже рекомендует токены, ограниченные получателем.
+
+Подводный камень — *два адреса Keycloak*. Браузер ходит на публичный адрес (`keycloak.localtest.me`), и он же
+стоит в `iss` токенов. Изнутри кластера этот адрес недоступен, сервисы ходят на внутренний
+(`keycloak-service.keycloak:8080`). Если указать только `issuer-uri`, Spring пойдёт за настройками
+(*_discovery_*) на публичный адрес и упадёт. Поэтому указаны оба: `issuer-uri` — только для сравнения строки
+`iss`, а `jwk-set-uri` — внутренний адрес для ключей. В шлюзе то же самое для ID-токена: адреса заданы явно, и
+проверку `iss` пришлось добавить вручную (`JwtIssuerValidator`).
+
+Правила доступа сервиса заказов:
+
+[source,java]
+----
+include::example$07/ordering/src/main/java/de/ibikus/appa/hephaestus/security/ordering/adapter/in/web/SecurityConfiguration.java[lines=25..46]
+----
+
+`anyRequest().denyAll()` в конце — всё, что не разрешено явно, запрещено. Сессий у ресурсного сервера нет
+(`STATELESS`): каждый запрос приходит со своим токеном.
+
+[[sec-roles]]
+== 4.6.7 Роли и владение
+
+Keycloak кладёт роли realm в утверждение `realm_access.roles`, а Spring Security ждёт полномочия с префиксом
+`ROLE_`. Переводит маленький конвертер:
+
+[source,java]
+----
+include::example$07/ordering/src/main/java/de/ibikus/appa/hephaestus/security/ordering/adapter/in/web/RealmRolesConverter.java[lines=17..27]
+----
+
+Роли — это link:{w-rbac}[управление доступом на основе ролей] (*_role-based access control_*), и оно грубое:
+«покупатель может заказывать». Вопрос «*этот* заказ — его?» роль не решает. Это *владение*, и проверяет его
+прикладной слой:
+
+[source,java]
+----
+include::example$07/ordering/src/main/java/de/ibikus/appa/hephaestus/security/ordering/domain/Requester.java[lines=12..14]
+----
+
+[source,java]
+----
+include::example$07/ordering/src/main/java/de/ibikus/appa/hephaestus/security/ordering/application/service/OrderService.java[lines=83..88]
+----
+
+* *Чужой заказ — `404`, а не `403`.* Ответ `403` подтвердил бы, что заказ с таким номером существует, и номера
+  можно было бы перебирать.
+* *Владелец — `sub`, а не имя.* `preferred_username` пользователь может сменить, а `sub` — неизменный идентификатор.
+
+[[sec-service]]
+== 4.6.8 Токен сервиса
+
+Заказы резервируют товар на складе — от чьего имени? Не от имени пользователя: иначе пользователь мог бы
+резервировать товар напрямую, минуя заказ. E2e-прогон это проверяет: токен alice прямо на складе получает `403`.
+Заказы приходят на склад *своим* токеном — поток Client Credentials, клиент `ordering` с ролью
+`inventory-reserver`:
+
+[source,java]
+----
+include::example$07/ordering/src/main/java/de/ibikus/appa/hephaestus/security/ordering/adapter/out/inventory/InventoryClientConfiguration.java[lines=40..86]
+----
+
+* *Токен кэшируется* и обновляется незадолго до истечения: Keycloak не спрашивают на каждый вызов.
+* *Токен — сервиса, а не запроса.* Менеджер работает и вне HTTP-запроса, а принципал один, фиксированный.
+* *Keycloak недоступен — та же `503`,* что и при недоступном складе (глава xref:build/service-communication.adoc[4.3]).
+
+Если складу важно, *какой* пользователь стоит за резервом, есть *обмен токена* (*_token exchange_*, RFC 8693):
+сервис меняет токен пользователя на токен «от имени пользователя для склада». В {sp-07} это не нужно: складу важен
+только заказ.
+
+[[sec-timeouts]]
+== 4.6.9 Таймауты к Keycloak
+
+Глобальное ревью нашло дыру, которой не видно в собственном коде. Spring Security ходит в Keycloak *своими*
+HTTP-клиентами, а у клиента обмена кода, обновления токена и Client Credentials таймаутов нет. Тест со «спящим»
+Keycloak ждал 15 секунд: `POST /api/orders` висел вместо `503`, а возврат со страницы входа висел вместо ошибки.
+Теперь все три клиента собраны из одного места — с таймаутами и с теми же конвертерами и обработкой ошибок, что у
+клиента Spring Security по умолчанию:
+
+[source,java]
+----
+include::example$07/gateway/src/main/java/de/ibikus/appa/hephaestus/security/gateway/KeycloakHttp.java[lines=19..41]
+----
+
+Ключи JWKS загружает декодер JWT со своими таймаутами. Урок: правило «у всех наших клиентов есть таймауты»
+(глава xref:build/reliability.adoc#rel-timeout[4.4.2]) проверяют и для клиентов, которые создаёт фреймворк.
+
+[[sec-network]]
+== 4.6.10 Сеть: запрещено всё, что не разрешено
+
+Токены отвечают на вопрос «что можно этому вызывающему». *Сетевая политика* (*_NetworkPolicy_*) Kubernetes
+отвечает на другой: «кто вообще может подключиться к этому поду». В namespace `hephaestus-07` входящее запрещено
+всё, а разрешения перечислены явно:
+
+[source,yaml]
+----
+include::example$07/k8s/network-policies.yaml[lines=1..37]
+----
+
+Это два независимых слоя — как link:{w-firewall}[межсетевой экран] и пропуск. Сеть сужает поверхность атаки: к
+складу снаружи не подключиться вовсе. Токен проверяет права: под внутри разрешённого направления всё равно
+предъявляет токен. Оба слоя вместе — это *нулевое доверие* (*_zero trust_*) внутри namespace: соседству в сети не
+доверяют. Следующий шаг — взаимный TLS между сервисами (*_mTLS_*) в service mesh ({sp-19}, глава
+xref:operate/platform.adoc[6.1]); секреты клиентов из OpenBao вместо Git — {sp-21}, глава
+xref:operate/secrets-certs.adoc[6.3].
+
+[[sec-sources]]
+== 4.6.11 Источники
+
+* https://www.rfc-editor.org/rfc/rfc9700[RFC 9700: Best Current Practice for OAuth 2.0 Security] — PKCE и для
+  конфиденциальных клиентов, токены с ограничением получателя.
+* https://www.rfc-editor.org/rfc/rfc7636[RFC 7636: Proof Key for Code Exchange by OAuth Public Clients] — PKCE.
+* https://www.rfc-editor.org/rfc/rfc10017.txt[RFC 10017: OAuth 2.0 for Browser-Based Applications] — шаблон BFF.
+* https://docs.spring.io/spring-security/reference/servlet/oauth2/resource-server/jwt.html[Spring Security: OAuth 2.0
+  Resource Server JWT] — `issuer-uri`, `jwk-set-uri`, `audiences`.
+
+[[sec-questions]]
+== 4.6.12 Вопросы для самопроверки
+
+* Чем аутентификация отличается от авторизации? — <<sec-what>>
+* Чем OpenID Connect отличается от OAuth2? Куда отправляют ID-токен? — <<sec-oauth>>
+* Почему токены не хранят в браузере, и что даёт BFF? — <<sec-bff>>
+* Что делают фильтры `TokenRelay=` и `RemoveRequestHeader=Cookie`? — <<sec-bff>>
+* Как работает PKCE, и зачем он клиенту с секретом? — <<sec-pkce>>
+* Почему BFF нужна защита от CSRF, а ресурсному серверу — нет? — <<sec-csrf>>
+* Что проверяет ресурсный сервер в JWT? Зачем проверять `aud`? — <<sec-jwt>>
+* Почему у Keycloak два адреса, и как это учтено в настройках? — <<sec-jwt>>
+* Почему на чужой заказ ответ `404`, а не `403`? Почему владелец — `sub`? — <<sec-roles>>
+* Почему заказы зовут склад своим токеном, а не токеном пользователя? — <<sec-service>>
+* Где Spring Security ходит в сеть без таймаутов? — <<sec-timeouts>>
+* Если есть токены, зачем сетевые политики? — <<sec-network>>

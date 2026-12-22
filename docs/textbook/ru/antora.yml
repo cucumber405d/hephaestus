@@ -64,6 +64,20 @@ asciidoc:
     w-fold: https://ru.wikipedia.org/wiki/Свёртка_списка
     w-immutable: https://ru.wikipedia.org/wiki/Неизменяемый_объект
     w-gdpr: https://ru.wikipedia.org/wiki/Общий_регламент_по_защите_данных
+    w-authn: https://ru.wikipedia.org/wiki/Аутентификация
+    w-authz: https://ru.wikipedia.org/wiki/Авторизация
+    w-keycloak: https://ru.wikipedia.org/wiki/Keycloak
+    w-sso: https://ru.wikipedia.org/wiki/Технология_единого_входа
+    w-oauth: https://ru.wikipedia.org/wiki/OAuth
+    w-openid: https://ru.wikipedia.org/wiki/OpenID
+    w-jwt: https://ru.wikipedia.org/wiki/JSON_Web_Token
+    w-xss: https://ru.wikipedia.org/wiki/Межсайтовый_скриптинг
+    w-cookie: https://ru.wikipedia.org/wiki/Cookie
+    w-hash: https://ru.wikipedia.org/wiki/Хеш-функция
+    w-sha2: https://ru.wikipedia.org/wiki/SHA-2
+    w-csrf: https://ru.wikipedia.org/wiki/Межсайтовая_подделка_запроса
+    w-rbac: https://ru.wikipedia.org/wiki/Управление_доступом_на_основе_ролей
+    w-firewall: https://ru.wikipedia.org/wiki/Межсетевой_экран
     w-depshell: https://ru.wikipedia.org/wiki/Ад_зависимостей
     w-versioning: https://ru.wikipedia.org/wiki/Нумерация_версий_программного_обеспечения
     w-java: https://ru.wikipedia.org/wiki/Java
@@ -198,6 +212,17 @@ ext:
         files:
           - gateway/src/main/resources/application.yaml
           - gateway/src/test/java/**/SharedSessionIT.java
+          - gateway/src/test/java/**/GatewayBffIT.java
+          - gateway/src/main/java/**/gateway/SecurityConfiguration.java
+          - gateway/src/main/java/**/gateway/KeycloakHttp.java
+          - keycloak/hephaestus-realm.json
+          - k8s/network-policies.yaml
+          - ordering/src/main/resources/application.yaml
+          - ordering/src/main/java/**/web/SecurityConfiguration.java
+          - ordering/src/main/java/**/web/RealmRolesConverter.java
+          - ordering/src/main/java/**/domain/Requester.java
+          - ordering/src/main/java/**/service/OrderService.java
+          - ordering/src/main/java/**/inventory/InventoryClientConfiguration.java
         into: modules/ROOT/examples/07
     - scan:
         dir: 22-quality-gates
