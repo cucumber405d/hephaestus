@@ -139,6 +139,10 @@ asciidoc:
     w-git: https://ru.wikipedia.org/wiki/Git
     w-vcs: https://ru.wikipedia.org/wiki/Система_управления_версиями
     w-monorepo: https://ru.wikipedia.org/wiki/Монорепозиторий
+    w-requirements: https://ru.wikipedia.org/wiki/Требования_к_программному_обеспечению
+    w-glossary: https://ru.wikipedia.org/wiki/Глоссарий
+    w-roadmap: https://ru.wikipedia.org/wiki/Технологическая_дорожная_карта
+    w-kanban: https://ru.wikipedia.org/wiki/Канбан_(разработка)
     w-depshell: https://ru.wikipedia.org/wiki/Ад_зависимостей
     w-versioning: https://ru.wikipedia.org/wiki/Нумерация_версий_программного_обеспечения
     w-java: https://ru.wikipedia.org/wiki/Java
@@ -341,6 +345,10 @@ ext:
           - CLAUDE.md
           - .gitattributes
           - impacts/impact_2026_12_22_21.26.34.md
+          - docs/domain.md
+          - docs/follow-ups.md
+          - docs/superpowers/specs/2026-11-05-hephaestus-root-design.md
+          - docs/adr/0001-peak-sale-success-criteria.md
           - platform/apps/values.yaml
           - .github/workflows/03-containers-ci.yml
           - .github/workflows/build-subproject.yml
