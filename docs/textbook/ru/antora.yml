@@ -60,6 +60,10 @@ asciidoc:
     w-workflow: https://ru.wikipedia.org/wiki/Поток_работ
     w-deterministic: https://ru.wikipedia.org/wiki/Детерминированный_алгоритм
     w-bpmn: https://ru.wikipedia.org/wiki/BPMN
+    w-pure: https://ru.wikipedia.org/wiki/Чистота_функции
+    w-fold: https://ru.wikipedia.org/wiki/Свёртка_списка
+    w-immutable: https://ru.wikipedia.org/wiki/Неизменяемый_объект
+    w-gdpr: https://ru.wikipedia.org/wiki/Общий_регламент_по_защите_данных
     w-depshell: https://ru.wikipedia.org/wiki/Ад_зависимостей
     w-versioning: https://ru.wikipedia.org/wiki/Нумерация_версий_программного_обеспечения
     w-java: https://ru.wikipedia.org/wiki/Java
@@ -239,6 +243,18 @@ ext:
         dir: 16-cqrs-event-sourcing
         files:
           - forge-service/src/main/resources/db/migration/V3__event_store.sql
+          - forge-service/src/main/java/**/domain/workorder/WorkOrderEvent.java
+          - forge-service/src/main/java/**/domain/workorder/WorkOrderDecider.java
+          - forge-service/src/test/java/**/domain/workorder/WorkOrderDeciderTest.java
+          - forge-service/src/main/java/**/application/WorkOrders.java
+          - forge-service/src/main/java/**/application/MaterialRepository.java
+          - forge-service/src/main/java/**/application/OutcomePublisher.java
+          - forge-service/src/main/java/**/eventstore/JdbcEventStore.java
+          - forge-service/src/main/java/**/eventstore/EventCodec.java
+          - forge-service/src/main/java/**/eventstore/WorkOrderStartedV1ToV2.java
+          - forge-service/src/main/java/**/projection/ProjectionRunner.java
+          - forge-service/src/main/java/**/projection/ProjectionAdmin.java
+          - forge-service/src/main/java/**/projection/WorkshopBoardProjection.java
         into: modules/ROOT/examples/16
     - scan:
         dir: 13-modular-monolith
