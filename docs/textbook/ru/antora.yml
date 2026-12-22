@@ -97,6 +97,13 @@ asciidoc:
     w-vm: https://ru.wikipedia.org/wiki/Виртуальная_машина
     w-dag: https://ru.wikipedia.org/wiki/Ориентированный_ациклический_граф
     w-least: https://ru.wikipedia.org/wiki/Принцип_минимальных_привилегий
+    w-unixtime: https://ru.wikipedia.org/wiki/Unix-время
+    w-sigterm: https://ru.wikipedia.org/wiki/SIGTERM
+    w-sigkill: https://ru.wikipedia.org/wiki/SIGKILL
+    w-attack: https://ru.wikipedia.org/wiki/Поверхность_атаки
+    w-cgroup: https://ru.wikipedia.org/wiki/Контрольная_группа_(Linux)
+    w-x86-64: https://ru.wikipedia.org/wiki/X86-64
+    w-arm: https://ru.wikipedia.org/wiki/ARM_(архитектура)
     w-depshell: https://ru.wikipedia.org/wiki/Ад_зависимостей
     w-versioning: https://ru.wikipedia.org/wiki/Нумерация_версий_программного_обеспечения
     w-java: https://ru.wikipedia.org/wiki/Java
@@ -168,6 +175,14 @@ ext:
           - supplier-stub/pom.xml
           - pom.xml
         into: modules/ROOT/examples/14
+    - scan:
+        dir: 03-containers-ci
+        files:
+          - catalog/pom.xml
+          - catalog/Dockerfile
+          - catalog/Dockerfile.jlink
+          - catalog/src/test/java/**/image/CatalogImageIT.java
+        into: modules/ROOT/examples/03
     # The repository root itself: a leading "./" is relative to this file's directory (docs/textbook/ru)
     - scan:
         dir: ./../../..
