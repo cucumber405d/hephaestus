@@ -147,3 +147,25 @@ spec:
               cnpg.io/cluster: ordering-db
         - ipBlock:
             cidr: 172.16.0.0/12
+---
+# The session store: only the gateway (its probe is exec, so no kubelet range is needed)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: redis-from-gateway
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: redis
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: gateway
+      ports:
+        - port: 6379
+

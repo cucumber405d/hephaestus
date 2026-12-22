@@ -44,6 +44,7 @@ UI — http://localhost:9000, логин `admin`, пароль — в `22-qualit
 22-quality-gates/scripts/test/pom-check.sh               # профиль quality: append, исключения, NullAway off в тестах
 22-quality-gates/scripts/test/report-fixture.sh          # report.py на образцовых логах
 22-quality-gates/scripts/test/sonar-fixture.sh           # вердикт gate: OK / ERROR / мусор
+22-quality-gates/scripts/test/twelve-factor-check.sh     # 12 факторов: все сервисы и манифесты + фикстуры (~5 с)
 npx --yes --package renovate -- renovate-config-validator --strict   # renovate.json
 ```
 

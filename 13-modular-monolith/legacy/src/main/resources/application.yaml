@@ -1,5 +1,8 @@
 # Configuration from environment variables only: PORT, SPRING_DATASOURCE_URL|USERNAME|PASSWORD, SUPPLIER_URL.
 spring:
+  lifecycle:
+    # must stay below terminationGracePeriodSeconds (30s by default in K8s)
+    timeout-per-shutdown-phase: 20s
   application:
     name: legacy
   main:
@@ -15,3 +18,9 @@ management:
     health:
       probes:
         enabled: true
+
+logging:
+  structured:
+    format:
+      # JSON event stream on stdout (Elastic Common Schema), as in every service of the repository
+      console: ecs

@@ -18,4 +18,4 @@ Java-кода почти нет: те же образы, что в 11, наст�
 - Старт: [docs/start.md](docs/start.md)
 - Архитектура: [docs/architecture.md](docs/architecture.md)
 - Выводы: [docs/learning-notes.md](docs/learning-notes.md)
-- Аудит 12 факторов: [docs/twelve-factor-audit.md](docs/twelve-factor-audit.md)
+- Аудит 12 факторов (живой, для всего репозитория): [docs/twelve-factor-audit.md](../docs/twelve-factor-audit.md)

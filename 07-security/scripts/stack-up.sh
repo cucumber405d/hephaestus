@@ -9,6 +9,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."   # 07-security
 PROJECT=hephaestus-07
 BASE="http://localhost:8080"
+BASE_2="http://localhost:${GATEWAY_2_PORT:-8081}"   # the second gateway replica
 CURL_IMAGE=curlimages/curl:8.11.1
 compose() { docker compose -p "$PROJECT" "$@"; }
 code() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
@@ -25,6 +26,7 @@ compose up -d
 docker pull -q "$CURL_IMAGE" >/dev/null
 ready() {
     [ "$(code "$BASE/actuator/health/readiness")" = "200" ] \
+        && [ "$(code "$BASE_2/actuator/health/readiness")" = "200" ] \
         && [ "$(incluster -o /dev/null -w '%{http_code}' http://ordering:8080/actuator/health/readiness)" = "200" ] \
         && [ "$(incluster -o /dev/null -w '%{http_code}' http://inventory:8080/actuator/health/readiness)" = "200" ]
 }

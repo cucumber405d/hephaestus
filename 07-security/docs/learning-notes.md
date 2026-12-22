@@ -22,8 +22,13 @@
 
 - SPA с токенами в `localStorage` — любой XSS уносит токен (и refresh token). BFF держит токены на сервере,
   браузеру — HttpOnly-cookie сессии: украсть нечего, XSS может только действовать *в* сессии, пока вкладка открыта.
-- Цена: сессия на сервере (здесь — в памяти пода, поэтому **одна реплика** Gateway; общий стор — Spring Session/Redis),
-  CSRF, Gateway становится stateful. Обновление токена — в Gateway (`refreshToken()` в `OAuth2AuthorizedClientManager`).
+- Цена: сессия на сервере и CSRF. Обновление токена — в Gateway (`refreshToken()` в `OAuth2AuthorizedClientManager`).
+- Сессия — не в памяти пода, а в Redis (Spring Session, `spring-boot-starter-session-data-redis`): процесс Gateway
+  остаётся stateless (Twelve-Factor VI), любая реплика обслуживает любого пользователя, липкие сессии не нужны.
+  Доказательства — `SharedSessionIT` (два экземпляра, один Redis) и второй Gateway в `scripts/e2e.sh`. Подводные камни:
+  cookie теперь называется `SESSION`, а не `JSESSIONID`; всё, что лежит в сессии (контекст безопасности, авторизованный
+  клиент с токенами), сериализуется — классы Spring Security для этого готовы; Redis без сохранения на диск —
+  перезапуск Redis разлогинивает пользователей, и только.
 - `TokenRelay=` берёт токен из сессии и ставит `Authorization: Bearer`; `RemoveRequestHeader=Cookie` — cookie
   сессии бэкендам не нужен и не должен утекать.
 

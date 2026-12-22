@@ -2,6 +2,9 @@
 # KAFKA_BOOTSTRAP_SERVERS, NOTIFICATION_MODE (classic: consumer group "notification" with retries and DLT;
 # share: share group "notification-share").
 spring:
+  lifecycle:
+    # must stay below terminationGracePeriodSeconds (30s by default in K8s)
+    timeout-per-shutdown-phase: 20s
   application:
     name: notification
   main:

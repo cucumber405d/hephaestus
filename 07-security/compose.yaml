@@ -82,10 +82,20 @@ services:
       keycloak:
         condition: service_healthy
 
+  # The gateway's session store: a user who logged in through one gateway is known to the other (Twelve-Factor VI)
+  redis:
+    image: redis:8-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+
   gateway:
     image: hephaestus/security-gateway:${IMAGE_TAG:-jib}
     environment:
       PORT: "8080"
+      REDIS_URL: redis://redis:6379
       ORDERING_URL: http://ordering:8080
       INVENTORY_URL: http://inventory:8080
       # The browser is sent to the public address; the gateway itself talks to Keycloak inside Compose
@@ -99,4 +109,29 @@ services:
       - "${GATEWAY_PORT:-8080}:8080"
     depends_on:
       keycloak:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # A second replica of the same gateway with the same configuration: scripts/e2e.sh logs in through the first one and
+  # goes on through this one (the login redirect URI of the realm is port 8080, so logins start there)
+  gateway-2:
+    image: hephaestus/security-gateway:${IMAGE_TAG:-jib}
+    environment:
+      PORT: "8080"
+      REDIS_URL: redis://redis:6379
+      ORDERING_URL: http://ordering:8080
+      INVENTORY_URL: http://inventory:8080
+      OAUTH2_ISSUER: http://localhost:8180/realms/hephaestus
+      OAUTH2_AUTHORIZATION_URI: http://localhost:8180/realms/hephaestus/protocol/openid-connect/auth
+      OAUTH2_TOKEN_URI: http://keycloak:8080/realms/hephaestus/protocol/openid-connect/token
+      OAUTH2_JWK_SET_URI: http://keycloak:8080/realms/hephaestus/protocol/openid-connect/certs
+      SHOP_GATEWAY_CLIENT_SECRET: shop-gateway-secret-local-only
+    mem_limit: 512m
+    ports:
+      - "${GATEWAY_2_PORT:-8081}:8080"
+    depends_on:
+      keycloak:
+        condition: service_healthy
+      redis:
         condition: service_healthy

@@ -159,6 +159,8 @@ NN-<name>/
 
 ## 7. Twelve-Factor → подпроекты
 
+Живой аудит с доказательствами и машинной проверкой — [docs/twelve-factor-audit.md](../../twelve-factor-audit.md) (ADR-0039).
+
 | Фактор | Где отрабатывается |
 |---|---|
 | I Codebase | Монорепо, один сервис = один deployable (все) |
@@ -166,7 +168,7 @@ NN-<name>/
 | III Config | Env vars, ConfigMap/Secret (04), External Secrets (21) |
 | IV Backing services | Testcontainers/Compose (02+), платформа (05) |
 | V Build, release, run | CI → GHCR → Kustomize/Helm → Argo CD (03, 05), Rollouts (20) |
-| VI Processes | Stateless сервисы (все), Redis (08) |
+| VI Processes | Stateless сервисы (все), Redis (08), сессия шлюза в Redis (07) |
 | VII Port binding | Встроенный сервер, K8s Service (02, 04) |
 | VIII Concurrency | Virtual threads (01), HPA/KEDA (12) |
 | IX Disposability | Graceful shutdown, probes (04), быстрый старт (18) |

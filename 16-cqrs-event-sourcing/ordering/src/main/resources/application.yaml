@@ -1,6 +1,9 @@
 # Configuration from environment variables only: PORT, SPRING_DATASOURCE_URL|USERNAME|PASSWORD,
 # KAFKA_BOOTSTRAP_SERVERS, APICURIO_URL, FORGE_GRPC_TARGET, QUOTE_DEADLINE.
 spring:
+  lifecycle:
+    # must stay below terminationGracePeriodSeconds (30s by default in K8s)
+    timeout-per-shutdown-phase: 20s
   application:
     name: ordering
   main:
@@ -72,3 +75,9 @@ management:
     health:
       probes:
         enabled: true
+
+logging:
+  structured:
+    format:
+      # JSON event stream on stdout (Elastic Common Schema), as in every service of the repository
+      console: ecs
