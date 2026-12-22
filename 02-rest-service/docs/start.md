@@ -12,6 +12,10 @@
 # Swagger UI (рукописный контракт): http://localhost:8080/swagger-ui/index.html
 # Готовые запросы: 02-rest-service/requests.http (IntelliJ HTTP Client)
 
+# Ломающие изменения контракта против origin/main (Git Bash; oasdiff скачивается в target/tools)
+bash 02-rest-service/scripts/check-openapi.sh
+bash 02-rest-service/scripts/test/check-openapi-selftest.sh
+
 # Проверить новые версии библиотек
 .\mvnw.cmd -f 02-rest-service/pom.xml -N versions:display-property-updates
 ```

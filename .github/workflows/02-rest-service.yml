@@ -40,3 +40,19 @@ jobs:
     uses: ./.github/workflows/build-subproject.yml
     with:
       subproject: 02-rest-service
+
+  # The REST contract may only grow: oasdiff fails on every ERR-level break against the contract before this change
+  # (a PR: the base of its merge commit; main: the previous commit). The selftest proves each kind of break is caught.
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 2
+
+      - name: OpenAPI breaking changes (oasdiff)
+        run: bash 02-rest-service/scripts/check-openapi.sh HEAD^1
+
+      - name: Every kind of break is caught
+        run: bash 02-rest-service/scripts/test/check-openapi-selftest.sh

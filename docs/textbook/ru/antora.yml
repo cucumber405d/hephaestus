@@ -342,6 +342,8 @@ ext:
     - scan:
         dir: 02-rest-service
         files:
+          - scripts/check-openapi.sh
+          - scripts/test/check-openapi-selftest.sh
           - catalog/src/main/resources/db/migration/V2__item.sql
           - catalog/src/main/resources/application.yaml
           - catalog/src/test/java/**/PostgresTestcontainers.java

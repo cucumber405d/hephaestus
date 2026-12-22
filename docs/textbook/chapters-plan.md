@@ -51,7 +51,7 @@
 | 2.1 | C4, Structurizr, arc42 | |
 | 2.2 | Log4brains (ADR есть в docs/adr) | |
 | 2.3 | стратегический DDD — частично (domain.md) | |
-| 2.5 | Pact Broker и can-i-deploy (14), openapi-diff в CI (02) — раздел 2.5.6 | текст есть, кроме 2.5.6 |
+| 2.5 | Pact Broker и can-i-deploy (14) — раздел 2.5.7 «чего пока нет» | 2.5.6 oasdiff ✅ |
 | 2.7 | модель угроз STRIDE, OWASP ASVS | |
 | 3.3 | лицензии и SBOM — частично (21) | |
 | 3.4 | окружения разработчика — частично | |
