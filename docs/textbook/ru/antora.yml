@@ -112,6 +112,9 @@ asciidoc:
     w-osi: https://ru.wikipedia.org/wiki/Сетевая_модель_OSI
     w-lb: https://ru.wikipedia.org/wiki/Балансировка_нагрузки
     w-revproxy: https://ru.wikipedia.org/wiki/Обратный_прокси
+    w-shamir: https://ru.wikipedia.org/wiki/Схема_разделения_секрета_Шамира
+    w-cert: https://ru.wikipedia.org/wiki/Сертификат_открытого_ключа
+    w-ca: https://ru.wikipedia.org/wiki/Центр_сертификации
     w-depshell: https://ru.wikipedia.org/wiki/Ад_зависимостей
     w-versioning: https://ru.wikipedia.org/wiki/Нумерация_версий_программного_обеспечения
     w-java: https://ru.wikipedia.org/wiki/Java
@@ -199,6 +202,12 @@ ext:
           - k8s/policy/signed-images-key.yaml
           - k8s/policy/signed-images-keyless.yaml
           - k8s/policy/allowed-registries.yaml
+          - k8s/secrets/openbao.yaml
+          - k8s/secrets/seed.yaml
+          - k8s/keycloak/realm-import.yaml
+          - k8s/tls/issuers.yaml
+          - k8s/tls/gateway.yaml
+          - scripts/test/no-secrets-in-output.sh
         into: modules/ROOT/examples/21
     - scan:
         dir: 20-progressive-delivery
@@ -262,6 +271,8 @@ ext:
           - platform/apps/templates/progressive-delivery.yaml
           - platform/kind/cluster.yaml
           - platform/components/gateway/gateway.yaml
+          - platform/apps/templates/openbao.yaml
+          - platform/components/openbao-seal/seal.yaml
           - 22-quality-gates/scripts/test/cache_plugins_check.py
         into: modules/ROOT/examples/repo
     - scan:
