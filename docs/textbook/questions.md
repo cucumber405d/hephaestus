@@ -336,6 +336,7 @@ Forge: в режиме `debezium` через таблицу `ordering.outbox` и
 - Linkerd, Cilium service mesh, Kiali — чем отличаются и когда что?
 
 ### Прогрессивная доставка и SLO
+- Где в Hephaestus метрики, Actuator, Prometheus и Grafana? (Actuator и Micrometer — в каждом сервисе; 11 — OpenTelemetry в стек LGTM: Prometheus, Grafana, Loki, Tempo; 20 — kube-prometheus-stack: Prometheus Operator, PodMonitor, правила SLO, Alertmanager; в книге — главы 7.1 и 7.2.)
 - Что такое canary, blue-green, rolling update, и когда что? Чем вес трафика отличается от числа подов canary?
 - Как Argo Rollouts двигает трафик (плагин Gateway API, `trafficRouting`), и что делает `AnalysisTemplate`?
 - Почему анализ canary должен проваливаться на «нет данных», и как это выразить в PromQL (`or vector(0)`, NaN)?
@@ -512,6 +513,7 @@ Forge: в режиме `debezium` через таблицу `ordering.outbox` и
 - Как рисуются диаграммы в книге? (Текстом в исходнике главы — Mermaid, PlantUML, D2 и др. — и рендерятся Kroki при сборке; диаграмма меняется вместе с текстом в одном коммите.)
 - Какие паттерны использованы в Hephaestus и где? (Глава 2.8: перечень по группам, затем определения и места в подпроектах.)
 - Как нумеруются вложенные статьи? (Продолжают разделы главы: под 4.2 с разделами 4.2.1–4.2.10 первая статья — 4.2.11.)
+- Где посмотреть готовую главу? (Артефакт `textbook` последнего прогона CI книги на `main` — сайт и PDF; локально `scripts/build.sh --all` и сайт на http://localhost:8090; исходник — `docs/textbook/ru/modules/ROOT/pages/`.)
 
 ### Cloud Native и двенадцать факторов
 - Есть ли у нас правила двенадцатифакторного облачного приложения, и выполняются ли они? (Живой аудит `docs/twelve-factor-audit.md`, ADR-0039, проверка `22-quality-gates/scripts/test/twelve-factor-check.sh` в CI, глава 2.9.)

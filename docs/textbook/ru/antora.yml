@@ -53,6 +53,13 @@ asciidoc:
     w-containers: https://ru.wikipedia.org/wiki/Контейнеризация
     w-cd: https://ru.wikipedia.org/wiki/Непрерывная_доставка
     w-serverless: https://ru.wikipedia.org/wiki/Бессерверные_вычисления
+    w-faulttolerance: https://ru.wikipedia.org/wiki/Отказоустойчивость
+    w-backoff: https://ru.wikipedia.org/wiki/Экспоненциальная_выдержка
+    w-fsm: https://ru.wikipedia.org/wiki/Конечный_автомат
+    w-cache: https://ru.wikipedia.org/wiki/Кэш
+    w-workflow: https://ru.wikipedia.org/wiki/Поток_работ
+    w-deterministic: https://ru.wikipedia.org/wiki/Детерминированный_алгоритм
+    w-bpmn: https://ru.wikipedia.org/wiki/BPMN
     w-depshell: https://ru.wikipedia.org/wiki/Ад_зависимостей
     w-versioning: https://ru.wikipedia.org/wiki/Нумерация_версий_программного_обеспечения
     w-java: https://ru.wikipedia.org/wiki/Java
@@ -193,6 +200,31 @@ ext:
         files:
           - scripts/test/twelve_factor_check.py
         into: modules/ROOT/examples/22
+    - scan:
+        dir: 08-resilience
+        files:
+          - inventory/src/main/resources/application.yaml
+          - inventory/src/main/java/**/supplier/CircuitBreakerSettings.java
+          - inventory/src/main/java/**/r4j/Resilience4jSupplierOffers.java
+          - inventory/src/main/java/**/spring/RetryingSupplierCall.java
+          - inventory/src/main/java/**/service/SupplyService.java
+        into: modules/ROOT/examples/08
+    - scan:
+        dir: 10-outbox-saga
+        files:
+          - ordering/src/main/java/**/messaging/OutboxConfiguration.java
+          - ordering/src/main/java/**/messaging/KafkaErrorHandling.java
+          - ordering/src/main/java/**/saga/Orchestrator.java
+          - payment/src/main/java/**/messaging/ProcessedMessages.java
+          - payment/src/main/java/**/payments/Payments.java
+        into: modules/ROOT/examples/10
+    - scan:
+        dir: 17-workflow-orchestration
+        files:
+          - ordering/src/main/java/**/workflow/OrderWorkflowImpl.java
+          - ordering/src/test/java/**/workflow/ReplayTest.java
+          - ordering/src/test/java/**/OrderingArchitectureTest.java
+        into: modules/ROOT/examples/17
     - scan:
         dir: 04-k8s-basics
         files:
