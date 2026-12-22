@@ -117,6 +117,11 @@ asciidoc:
     w-ca: https://ru.wikipedia.org/wiki/Центр_сертификации
     w-observability: https://ru.wikipedia.org/wiki/Наблюдаемость_(теория_управления)
     w-sla: https://ru.wikipedia.org/wiki/Соглашение_об_уровне_услуг
+    w-spotify: https://ru.wikipedia.org/wiki/Spotify
+    w-nodejs: https://ru.wikipedia.org/wiki/Node.js
+    w-typescript: https://ru.wikipedia.org/wiki/TypeScript
+    w-uuid: https://ru.wikipedia.org/wiki/UUID
+    w-dns-rebinding: https://ru.wikipedia.org/wiki/DNS_rebinding
     w-depshell: https://ru.wikipedia.org/wiki/Ад_зависимостей
     w-versioning: https://ru.wikipedia.org/wiki/Нумерация_версий_программного_обеспечения
     w-java: https://ru.wikipedia.org/wiki/Java
@@ -254,6 +259,20 @@ ext:
           - revisions/v2.yaml
         into: modules/ROOT/examples/26
     - scan:
+        dir: 27-backstage
+        files:
+          - catalog/all.yaml
+          - catalog/components.yaml
+          - catalog/apis.yaml
+          - catalog-team/smithy.yaml
+          - team/smithy.yaml
+          - templates/new-app/template.yaml
+          - app/app-config.production.yaml
+          - app/packages/backend/src/index.ts
+          - app/packages/app/src/secureContextPolyfill.ts
+          - scripts/e2e.py
+        into: modules/ROOT/examples/27
+    - scan:
         dir: 11-observability
         files:
           - compose.yaml
@@ -295,6 +314,8 @@ ext:
           - platform/apps/templates/openbao.yaml
           - platform/components/openbao-seal/seal.yaml
           - platform/apps/templates/monitoring.yaml
+          - platform/apps/templates/backstage.yaml
+          - platform/components/backstage/rbac.yaml
           - 22-quality-gates/scripts/test/cache_plugins_check.py
         into: modules/ROOT/examples/repo
     - scan:
