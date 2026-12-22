@@ -149,6 +149,10 @@ asciidoc:
     w-sw-docs: https://ru.wikipedia.org/wiki/Документация_на_программное_обеспечение
     w-subject-area: https://ru.wikipedia.org/wiki/Предметная_область
     w-conway: https://ru.wikipedia.org/wiki/Закон_Конвея
+    w-owasp: https://ru.wikipedia.org/wiki/OWASP
+    w-dos: https://ru.wikipedia.org/wiki/DoS-атака
+    w-dfd: https://ru.wikipedia.org/wiki/DFD
+    w-spoofing: https://ru.wikipedia.org/wiki/Спуфинг
     w-depshell: https://ru.wikipedia.org/wiki/Ад_зависимостей
     w-versioning: https://ru.wikipedia.org/wiki/Нумерация_версий_программного_обеспечения
     w-java: https://ru.wikipedia.org/wiki/Java
@@ -396,6 +400,7 @@ ext:
     - scan:
         dir: 02-rest-service
         files:
+          - catalog/src/main/java/**/ProblemDetailsAdvice.java
           - catalog/src/test/java/**/domain/CategoryTest.java
           - catalog/src/test/java/**/CategoriesControllerTest.java
           - catalog/src/test/java/**/JpaCategoryRepositoryIT.java
