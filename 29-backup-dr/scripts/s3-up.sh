@@ -63,7 +63,7 @@ docker compose up -d --wait --wait-timeout 180 \
     || { docker compose logs --tail=40 >&2; fail "SeaweedFS did not become healthy"; }
 
 echo "==> bucket $BUCKET"
-has_bucket() { grep -Eq "^[[:space:]]*$BUCKET[[:space:]]" <<<"$1"; }
+has_bucket() { grep -Eq "^[[:space:]]*${BUCKET}[[:space:]]" <<<"$1"; }
 buckets=$(weed_shell s3.bucket.list) || fail "cannot list the buckets: $buckets"
 if ! has_bucket "$buckets"; then
     created=$(weed_shell "s3.bucket.create -name $BUCKET") || fail "cannot create the bucket: $created"
