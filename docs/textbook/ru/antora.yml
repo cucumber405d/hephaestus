@@ -170,6 +170,7 @@ asciidoc:
     w-five-whys: https://ru.wikipedia.org/wiki/Пять_почему
     w-knowledge-base: https://ru.wikipedia.org/wiki/База_знаний
     w-self-service: https://ru.wikipedia.org/wiki/Самообслуживание
+    w-tech-debt: https://ru.wikipedia.org/wiki/Технический_долг
     w-depshell: https://ru.wikipedia.org/wiki/Ад_зависимостей
     w-versioning: https://ru.wikipedia.org/wiki/Нумерация_версий_программного_обеспечения
     w-java: https://ru.wikipedia.org/wiki/Java
@@ -410,6 +411,9 @@ ext:
           - platform/components/backstage/rbac.yaml
           - platform/components/crossplane/rbac.yaml
           - platform/components/kafka/kafka.yaml
+          - docs/review/checklists.md
+          - docs/review/2026-12-08-global-review.md
+          - docs/review/scripts/scan.py
           - 22-quality-gates/scripts/test/cache_plugins_check.py
         into: modules/ROOT/examples/repo
     - scan:
