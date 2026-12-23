@@ -121,6 +121,8 @@ components:
   # 29: Barman Cloud Plugin of CloudNativePG (needs cnpg, certManager); on in profile backup only: without the S3
   # storage outside the cluster (29-backup-dr/scripts/s3-up.sh) it has nothing to do
   barmanCloud: false
+  # 29: the catalog with an archived database (needs gateway, cnpg, barmanCloud and the S3 storage); profile backup only
+  backupDr: false
 
 # 23: which kustomization Argo CD deploys; profile "flags" uses the local overlay (images loaded into kind)
 featureFlagsPath: 23-feature-flags/k8s

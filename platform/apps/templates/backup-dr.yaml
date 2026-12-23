@@ -1,0 +1,23 @@
+{{- if .Values.components.backupDr }}
+# 29-backup-dr: the catalog with a database archived into the S3 storage outside the cluster
+# (http://backup.localtest.me). Needs gateway, cnpg, barmanCloud and 29-backup-dr/scripts/s3-up.sh.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: backup-dr
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: {{ .Values.repoURL }}
+    targetRevision: {{ .Values.targetRevision | quote }}
+    path: 29-backup-dr/k8s/app
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: hephaestus-29
+  {{- include "platform.syncPolicy" . | nindent 2 }}
+{{- end }}

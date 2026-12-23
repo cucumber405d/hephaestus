@@ -33,11 +33,16 @@ check(plugin["spec"]["destination"]["namespace"] == a["cnpg"]["spec"]["destinati
 source = plugin["spec"]["source"]
 check(source["chart"] == "plugin-barman-cloud", f"chart {source['chart']}")
 check(re.fullmatch(r"\d+\.\d+\.\d+", source["targetRevision"]), f"chart version is not pinned: {source['targetRevision']}")
+check("backup-dr" in a, "backup: no Application backup-dr")
+app = a["backup-dr"]
+check(wave(app) > wave(plugin), "backup-dr is not in a later wave than the plugin")
+check(app["spec"]["source"]["path"] == "29-backup-dr/k8s/app", f"backup-dr: path {app['spec']['source']['path']}")
+check(app["spec"]["destination"]["namespace"] == "hephaestus-29", "backup-dr: wrong namespace")
 heavy = {"observability", "strimzi", "kafka", "keycloak-operator", "keycloak", "redis", "monitoring"} & set(a)
 heavy |= {n for n in a if n.startswith("istio")}
 check(not heavy, f"backup: heavy components {sorted(heavy)}")
 for profile in ("minimal", "supply-chain"):
-    check("barman-cloud" not in apps(profile), f"{profile}: has the plugin")
+    check(not {"barman-cloud", "backup-dr"} & set(apps(profile)), f"{profile}: has components of 29")
 lines = [l for l in open("platform/bootstrap.sh", encoding="utf-8") if "minimal" in l and "backstage" in l]
 check(len(lines) == 2 and all("backup" in l for l in lines), "bootstrap.sh does not name the profile backup")
 print("ok platform profile backup: " + ", ".join(sorted(a)))

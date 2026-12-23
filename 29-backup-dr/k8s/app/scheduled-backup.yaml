@@ -1,0 +1,16 @@
+# A base backup every hour (six fields: seconds first) and one right away: without a base backup the WAL archive alone
+# restores nothing. More frequent base backups mean less WAL to replay, so a shorter recovery (RTO).
+apiVersion: postgresql.cnpg.io/v1
+kind: ScheduledBackup
+metadata:
+  name: catalog-db
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  schedule: "0 0 * * * *"
+  immediate: true
+  cluster:
+    name: catalog-db
+  method: plugin
+  pluginConfiguration:
+    name: barman-cloud.cloudnative-pg.io
