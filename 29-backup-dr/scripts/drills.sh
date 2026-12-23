@@ -3,19 +3,20 @@
 # cluster, switches the catalog to the restored database and compares what the API returns with the state before.
 #   1  rows deleted: DELETE without WHERE, point-in-time recovery to the moment before it
 #   2  database lost: cluster and volume gone, recovery to the end of the archive
-#   3  Kubernetes cluster lost (task 5)
+#   3  Kubernetes cluster lost: "kind delete cluster", new platform from Git, recovery from the same bucket
 # Prints per drill:  row N <scenario> <before> <after> rpo=<s> rto=<s> ok|FAIL     (before/after: items:checksum)
-#   rpo  what a failure at that moment loses: 1 - from the recovery target to the DELETE, 2 - since the last archived WAL
-#   rto  from the start of the recovery until the catalog answers from the restored database
+#   rpo  what a failure at that moment loses: 1 - from the recovery target to the DELETE, 2 and 3 - since the last
+#        archived WAL
+#   rto  from the start of the recovery until the catalog answers from the restored database; 3 - with the platform
 # Automated sync of Argo CD is off meanwhile (Applications backup-dr and platform), or it would undo the switch and
 # recreate a lost database.
 # At the end, also after a failure or Ctrl+C, everything goes back to the state in Git; a run that was killed is cleaned
 # up by the next one.
-#   29-backup-dr/scripts/drills.sh [1|2|all]     run drills
+#   29-backup-dr/scripts/drills.sh [1|2|3|all]   run drills; 3 DELETES the kind cluster "hephaestus" with everything in it
 #   29-backup-dr/scripts/drills.sh reset         only go back to the state in Git
 #   29-backup-dr/scripts/drills.sh new-archive   the database is new, but the bucket holds the archive of an older one
 #                                                (archiving fails with "Expected empty archive"): move that aside
-# Needs platform/bootstrap.sh backup, scripts/s3-up.sh, docker, kubectl, curl, python3.
+# Needs platform/bootstrap.sh backup, scripts/s3-up.sh, docker, kubectl, curl, python3; 3 also kind and helm.
 set -euo pipefail
 cd "$(dirname "$0")/.."   # 29-backup-dr
 source scripts/lib.sh
@@ -23,6 +24,8 @@ source scripts/lib.sh
 WEAPONS=01900000-0000-7000-8000-000000000003
 ITEMS=20
 DIRTY=0
+NEW_DATABASE=0   # 1: the database in the cluster is not the one that wrote the archive in the bucket
+KIND_CLUSTER=hephaestus
 
 api() { curl -s --resolve "$HOST:$PORT:127.0.0.1" -H 'Content-Type: application/json' "$@"; }
 api_code() { api -m 10 -o /dev/null -w '%{http_code}' "http://$HOST:$PORT/api/items" || true; }
@@ -94,7 +97,8 @@ reset() {
     k delete clusters.postgresql.cnpg.io -l hephaestus.io/drill=restore --ignore-not-found --timeout=120s >/dev/null
     # their volumes too: the next drill uses the same names
     k wait --for=delete pvc -l "cnpg.io/cluster,cnpg.io/cluster!=$DB" --timeout=120s >/dev/null 2>&1 || true
-    if ! cluster_exists "$DB"; then retire_archive; fi
+    if [ "$NEW_DATABASE" = 1 ] || ! cluster_exists "$DB"; then retire_archive; fi
+    NEW_DATABASE=0
     resume_argocd
     k wait clusters.postgresql.cnpg.io "$DB" --for=condition=Ready --timeout=300s >/dev/null || fail "$DB is not ready"
     replace_unready_catalog
@@ -140,7 +144,7 @@ prepare() {
     k wait clusters.postgresql.cnpg.io "$DB" --for=condition=Ready --timeout=300s >/dev/null || fail "$DB is not ready"
     wait_api 120 || fail "http://$HOST/api/items does not answer"
     sql -c "SELECT pg_switch_wal()" >/dev/null
-    deadline=$(($(now) + 120))
+    deadline=$(($(now) + 180))
     until [ "$(archiving_state)" = True ]; do
         if [ "$(now)" -ge "$deadline" ]; then
             archiving_diagnosis
@@ -227,17 +231,66 @@ drill_2() {
     row 2 database-lost "$before" "$after" "$rpo" "$rto"
 }
 
+# wait_application <name> <seconds>: Synced and Healthy; does not mind that it is not there yet
+wait_application() {
+    local deadline=$(($(now) + $2)) state
+    while true; do
+        state=$(app get application "$1" -o jsonpath='{.status.sync.status} {.status.health.status}' 2>/dev/null || true)
+        [ "$state" != "Synced Healthy" ] || return 0
+        [ "$(now)" -lt "$deadline" ] || { app get applications >&2 || true; fail "Application $1 is '$state' after $2 s"; }
+        sleep 5
+    done
+}
+drill_3() {
+    local before fresh after segment rpo revision started rto log=target/drill-3-platform.log
+    echo "==> 3 Kubernetes cluster lost"
+    command -v kind >/dev/null && command -v helm >/dev/null || fail "drill 3 needs kind and helm"
+    prepare
+    add_items
+    before=$(checksum)
+    segment=$(current_segment)
+    wait_archived "$segment" 120 || { archiving_diagnosis; fail "WAL segment $segment is not archived after 120 s"; }
+    revision=$(app get application "$ROOT_APP" -o jsonpath='{.spec.source.targetRevision}')
+    [ -n "$revision" ] || fail "no Git revision in the Application $ROOT_APP"
+    rpo=$(sql -c "SELECT ceil(extract(epoch FROM clock_timestamp() - last_archived_time))::int FROM pg_stat_archiver")
+    NEW_DATABASE=1
+    kind delete cluster --name "$KIND_CLUSTER" >/dev/null 2>&1 || fail "kind delete cluster failed"
+    if kind get clusters 2>/dev/null | tr -d '\r' | grep -x "$KIND_CLUSTER" >/dev/null; then
+        fail "drill 3: the failure did not happen, the cluster is still there"
+    fi
+    ok "failure: no Kubernetes cluster $KIND_CLUSTER"
+    storage_answers || fail "the storage went down with the cluster"
+    [ -n "$(first_base_backup "$DB")" ] || fail "the backups are gone with the cluster"
+    ok "the storage and the archive of $DB are still there"
+
+    started=$(now)
+    mkdir -p target
+    ../platform/bootstrap.sh backup "$revision" >"$log" 2>&1 || { tail -20 "$log" >&2; fail "platform/bootstrap.sh"; }
+    wait_application barman-cloud 900
+    scripts/s3-up.sh >>"$log" 2>&1 || { tail -20 "$log" >&2; fail "scripts/s3-up.sh"; }
+    wait_application "$APP" 900
+    wait_api 120 || fail "http://$HOST/api/items does not answer"
+    fresh=$(checksum)
+    [ "$fresh" != "$before" ] || fail "drill 3: the new cluster already has the data, nothing to restore"
+    ok "platform from Git after $(($(now) - started))s; the catalog returns $fresh instead of $before"
+    pause_argocd
+    restore_to catalog-db-restore-3
+    ok "restored to the end of the archive after $(($(now) - started))s, $(rows_in catalog-db-restore-3) items in the database"
+    cutover catalog-db-restore-3
+    rto=$(($(now) - started))
+    after=$(checksum)
+    row 3 cluster-lost "$before" "$after" "$rpo" "$rto"
+}
+between_drills() { echo "==> back to the state in Git"; reset; DIRTY=0; }
+
 trap on_exit EXIT
 trap 'exit 130' INT TERM
 case "${1:-all}" in
     1) preflight; drill_1 ;;
     2) preflight; drill_2 ;;
-    all)
-        preflight; drill_1
-        echo "==> back to the state in Git"; reset; DIRTY=0
-        drill_2
-        ;;
+    3) preflight; drill_3 ;;
+    all) preflight; drill_1; between_drills; drill_2; between_drills; drill_3 ;;
     reset) preflight; DIRTY=1 ;;   # the trap does it
     new-archive) preflight; retire_archive ;;
-    *) echo "Usage: drills.sh [1|2|all|reset|new-archive]" >&2; exit 2 ;;
+    *) echo "Usage: drills.sh [1|2|3|all|reset|new-archive]" >&2; exit 2 ;;
 esac

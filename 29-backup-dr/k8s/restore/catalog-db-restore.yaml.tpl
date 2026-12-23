@@ -11,6 +11,8 @@ metadata:
     hephaestus.io/drill: restore
 spec:
   instances: 1
+  # Removed at the end of the drill while the catalog is still connected: do not wait 3 minutes for its connections
+  smartShutdownTimeout: 1
   storage:
     size: 1Gi
   bootstrap:
