@@ -1,0 +1,10 @@
+# The catalog with a database that is backed up outside the cluster. The S3 side (k8s/s3, Secret s3-credentials) is not
+# here: it belongs to scripts/s3-up.sh, because the storage and its keys live outside the cluster.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: hephaestus-29
+resources:
+  - object-store.yaml
+  - catalog-db.yaml
+  - scheduled-backup.yaml
+  - catalog.yaml

@@ -1,0 +1,35 @@
+# The catalog's database, archived continuously: every finished WAL segment goes to the object store. One instance on
+# purpose - replicas protect from a lost node, not from a wrong DELETE.
+# The archive is named after the cluster (catalog-db/ in the bucket) and belongs to this one database: a new cluster of
+# the same name does not archive into it ("Expected empty archive"), so it cannot damage the old backups.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: catalog-db
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  instances: 1
+  storage:
+    size: 1Gi
+  bootstrap:
+    initdb:
+      database: catalog
+      owner: catalog
+  # tag::archiving[]
+  postgresql:
+    parameters:
+      # A segment is closed after 60 s at the latest, even with little traffic: the bound of the RPO
+      archive_timeout: 60s
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      isWALArchiver: true
+      parameters:
+        barmanObjectName: catalog-store
+  # end::archiving[]
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 256Mi

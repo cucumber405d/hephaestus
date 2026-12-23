@@ -420,3 +420,17 @@ spec:
   lifecycle: experimental
   owner: hephaestus
   system: operations
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: 29-backup-dr
+  title: 29-backup-dr
+  annotations:
+    backstage.io/source-location: url:https://github.com/cucumber405d/hephaestus/tree/main/29-backup-dr/
+  description: Бэкап и восстановление PostgreSQL — Barman Cloud Plugin, SeaweedFS вне кластера, учения с замером RPO и RTO
+spec:
+  type: library
+  lifecycle: experimental
+  owner: hephaestus
+  system: operations

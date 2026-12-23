@@ -1,0 +1,133 @@
+# 29-backup-dr: checks (scripts, manifests, the platform profile "backup") -> drills on kind: SeaweedFS beside the
+# cluster, WAL archiving, recoveries that cannot work, drill 1 (rows deleted) and drill 2 (database lost). Drill 3
+# (kind delete cluster, new platform) is run on a laptop: docs/learning-notes.md. No image of its own: the catalog is
+# the published image of 03.
+name: 29-backup-dr
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "29-backup-dr/**"
+      - "platform/**"
+      - ".gitattributes"
+      - ".github/actions/kind-cluster/**"
+      - ".github/actions/docker-hub-mirror/**"
+      - ".github/workflows/29-backup-dr.yml"
+  pull_request:
+    paths:
+      - "29-backup-dr/**"
+      - "platform/**"
+      - ".gitattributes"
+      - ".github/actions/kind-cluster/**"
+      - ".github/actions/docker-hub-mirror/**"
+      - ".github/workflows/29-backup-dr.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Scripts are executable in git
+        run: |
+          for f in $(git ls-files '29-backup-dr/scripts/*.sh' '29-backup-dr/scripts/test/*.sh'); do
+            [ "$f" = 29-backup-dr/scripts/lib.sh ] && continue
+            mode=$(git ls-files -s "$f" | cut -d' ' -f1)
+            echo "$mode $f"
+            [ "$mode" = 100755 ]
+          done
+
+      - name: ShellCheck
+        run: |
+          shellcheck -x -e SC1091,SC2015 29-backup-dr/scripts/drills.sh 29-backup-dr/scripts/s3-up.sh 29-backup-dr/scripts/test/*.sh
+          shellcheck -s bash -e SC2034 29-backup-dr/scripts/lib.sh
+
+      - name: Manifests render
+        run: |
+          kubectl kustomize 29-backup-dr/k8s/app > /tmp/29.yaml
+          kinds=$(grep '^kind:' /tmp/29.yaml | sort | uniq -c | tr -s ' ')
+          echo "$kinds"
+          for kind in ObjectStore Cluster ScheduledBackup Job Deployment Service HTTPRoute; do
+            echo "$kinds" | grep -q "^ 1 kind: $kind\$"
+          done
+
+      - name: The platform renders the profile backup
+        run: 29-backup-dr/scripts/test/platform-render-check.sh
+
+  drills:
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      # Three kind nodes exceed the runner's default inotify limits ("too many open files")
+      - name: Raise inotify limits
+        run: sudo sysctl fs.inotify.max_user_instances=1024 fs.inotify.max_user_watches=524288
+
+      - uses: ./.github/actions/kind-cluster
+        with:
+          config: platform/kind/cluster.yaml
+          cluster_name: hephaestus
+
+      # Before the platform: the database finds its bucket and keys at the first start
+      - name: S3 storage outside the cluster
+        run: |
+          29-backup-dr/scripts/s3-up.sh
+          29-backup-dr/scripts/test/s3-reachable.sh
+
+      - name: Bootstrap platform (profile backup)
+        env:
+          REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: platform/bootstrap.sh backup "$REVISION"
+
+      - name: Wait for the Applications
+        run: |
+          deadline=$(( $(date +%s) + 1200 ))
+          while true; do
+            states=$(kubectl -n argocd get applications -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.status.sync.status}{" "}{.status.health.status}{"\n"}{end}' || true)
+            echo "$states"
+            # The root Application creates the others over time: argocd alone Healthy is not "the platform is up"
+            kubectl -n argocd get application backup-dr >/dev/null 2>&1 \
+              && [ -n "$states" ] && ! echo "$states" | grep -v ' Synced Healthy$' >/dev/null && break
+            [ "$(date +%s)" -ge "$deadline" ] && exit 1
+            sleep 20
+          done
+
+      - name: WAL and base backups arrive in the storage
+        run: 29-backup-dr/scripts/test/archiving.sh
+
+      - name: Recoveries that cannot work say why
+        run: 29-backup-dr/scripts/test/restore-failures.sh
+
+      - name: Changes stay while Argo CD is paused
+        run: 29-backup-dr/scripts/test/argocd-pause.sh
+
+      - name: Drill 1, rows deleted
+        run: 29-backup-dr/scripts/drills.sh 1
+
+      - name: Drill 2, database lost
+        run: 29-backup-dr/scripts/drills.sh 2
+
+      - name: Diagnostics
+        if: failure()
+        run: |
+          kubectl -n argocd get applications -o wide || true
+          kubectl -n argocd get application backup-dr -o jsonpath='{.status.conditions}{"\n"}{.status.operationState.message}{"\n"}' || true
+          kubectl get pods -A -o wide || true
+          kubectl -n hephaestus-29 get clusters.postgresql.cnpg.io,backups.postgresql.cnpg.io,pvc || true
+          kubectl -n hephaestus-29 get events --sort-by=.metadata.creationTimestamp | tail -60 || true
+          kubectl -n hephaestus-29 logs deploy/catalog --tail=40 || true
+          kubectl -n hephaestus-29 logs catalog-db-1 --all-containers --tail=60 || true
+          kubectl -n cnpg-system logs deploy/plugin-barman-cloud --tail=60 || true
+          docker logs hephaestus-29-s3 --tail=60 || true

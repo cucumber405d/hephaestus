@@ -1,0 +1,20 @@
+# 29 on a laptop and in CI, as light as it gets: entry (Gateway), PostgreSQL operator, cert-manager, the Barman Cloud
+# Plugin and 29 itself. The S3 storage is not part of the platform: it runs outside the cluster
+# (29-backup-dr/scripts/s3-up.sh).
+components:
+  argocd: true
+  gateway: true
+  cnpg: true
+  observability: false
+  catalog: false
+  strimzi: false
+  kafka: false
+  keycloak: false
+  redis: false
+  serviceCommunication: false
+  security: false
+  # 29: the plugin and the certificates between it and the operator
+  certManager: true
+  barmanCloud: true
+  # 29: the catalog with its archived database
+  backupDr: true

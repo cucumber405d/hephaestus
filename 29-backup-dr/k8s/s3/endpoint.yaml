@@ -1,0 +1,16 @@
+# The S3 storage outside the cluster under a cluster name: http://s3.hephaestus-29.svc:8333.
+# CoreDNS answers with a CNAME to the container name and asks the node's resolver for it; on a kind node that is
+# Docker's DNS, which knows every container of the network "kind". No IP address is written down anywhere, so a
+# restarted container with another address needs no change here. In a real environment externalName is the host name of
+# the object storage.
+apiVersion: v1
+kind: Service
+metadata:
+  name: s3
+  namespace: hephaestus-29
+  labels:
+    app.kubernetes.io/name: s3
+    app.kubernetes.io/part-of: hephaestus
+spec:
+  type: ExternalName
+  externalName: hephaestus-29-s3

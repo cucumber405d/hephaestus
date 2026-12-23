@@ -1,0 +1,46 @@
+# S3 storage for the backups, outside the kind cluster on purpose: a backup inside the cluster would be lost together
+# with it (drill D3). SeaweedFS in one process: master, volume server, filer and S3 gateway.
+# Started by scripts/s3-up.sh, which creates the volumes and the S3 keys first; "docker compose up" alone fails.
+#   - network "kind" (created by kind, survives "kind delete cluster"): pods reach the container by its name through
+#     the Service in k8s/s3/endpoint.yaml
+#   - both volumes are external: neither "kind delete cluster" nor "docker compose down -v" deletes them
+name: hephaestus-29
+services:
+  s3:
+    image: chrislusf/seaweedfs:4.59
+    container_name: hephaestus-29-s3
+    # The container name is also the address under which the parts of SeaweedFS find each other: it stays the same when
+    # the container gets another IP after a restart
+    command:
+      - server
+      - -ip=hephaestus-29-s3
+      - -ip.bind=0.0.0.0
+      - -master.volumeSizeLimitMB=256
+      - -s3
+      - -s3.config=/config/s3.json
+      # a mistyped bucket name must be an error, not a new bucket
+      - -s3.autoCreateBucket=false
+      - -s3.port.iceberg=0
+      - -s3.port.lance=0
+    volumes:
+      - data:/data
+      - config:/config:ro
+    networks:
+      - kind
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "-o", "/dev/null", "http://127.0.0.1:8333/healthz"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+    mem_limit: 1g
+    restart: unless-stopped
+volumes:
+  data:
+    name: hephaestus-29-s3
+    external: true
+  config:
+    name: hephaestus-29-s3-config
+    external: true
+networks:
+  kind:
+    external: true

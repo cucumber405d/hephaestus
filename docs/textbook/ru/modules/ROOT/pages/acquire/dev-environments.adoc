@@ -66,7 +66,7 @@ include::example$02/catalog/src/main/resources/application-local.yaml[]
 mesh. На ноутбуке всё сразу не нужно, поэтому `bootstrap.sh` принимает *профиль* — какие компоненты включить:
 
 ----
-platform/bootstrap.sh [minimal|full|scaling|mesh|delivery|supply-chain|flags|chaos|crossplane|knative|backstage]
+platform/bootstrap.sh [minimal|full|scaling|mesh|delivery|supply-chain|flags|chaos|crossplane|knative|backstage|backup]
 ----
 
 `minimal` — вход и базы; каждый следующий подпроект добавлял профиль ровно под себя. Профиль — ответ на риск из
