@@ -1,0 +1,41 @@
+# Configuration from environment variables only: PORT, VALKEY_URL, BASKET_TTL.
+spring:
+  application:
+    name: basket
+  main:
+    banner-mode: off
+  lifecycle:
+    # must stay below the stop grace period of the container
+    timeout-per-shutdown-phase: 20s
+  threads:
+    virtual:
+      enabled: true
+  data:
+    redis:
+      url: ${VALKEY_URL:redis://localhost:6379}
+      # the default waits a minute; a basket that does not answer in two seconds is down for the customer
+      connect-timeout: 2s
+      timeout: 2s
+  jackson:
+    deserialization:
+      # "delta": 1.5 is a mistake, not 1
+      accept-float-as-int: false
+
+basket:
+  # every access starts the time again
+  ttl: ${BASKET_TTL:30m}
+
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+logging:
+  structured:
+    format:
+      console: ecs
