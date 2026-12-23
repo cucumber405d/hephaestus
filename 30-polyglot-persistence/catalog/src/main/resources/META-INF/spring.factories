@@ -1,0 +1,1 @@
+org.springframework.boot.EnvironmentPostProcessor=de.ibikus.appa.hephaestus.polyglot.catalog.StoreMode

@@ -1,0 +1,40 @@
+{
+  "bsonType": "object",
+  "required": ["_id", "name", "category", "price", "attributes", "version"],
+  "properties": {
+    "_id": { "bsonType": "binData" },
+    "name": { "bsonType": "string", "minLength": 1, "maxLength": 200 },
+    "description": { "bsonType": "string", "maxLength": 2000 },
+    "category": { "bsonType": "string" },
+    "price": {
+      "bsonType": "object",
+      "required": ["amount", "currency"],
+      "properties": {
+        "amount": { "bsonType": "decimal", "minimum": 0 },
+        "currency": { "bsonType": "string", "minLength": 3, "maxLength": 3 }
+      }
+    },
+    "attributes": { "bsonType": "object" },
+    "version": { "bsonType": "long", "minimum": 1 }
+  },
+  "oneOf": [
+    {
+      "properties": {
+        "category": { "enum": ["WEAPONS"] },
+        "attributes": { "required": ["bladeLengthCm"], "properties": { "bladeLengthCm": { "bsonType": "decimal" } } }
+      }
+    },
+    {
+      "properties": {
+        "category": { "enum": ["ARMOR"] },
+        "attributes": { "required": ["plates"], "properties": { "plates": { "bsonType": "decimal" } } }
+      }
+    },
+    {
+      "properties": {
+        "category": { "enum": ["TOOLS"] },
+        "attributes": { "required": ["handleWood"], "properties": { "handleWood": { "bsonType": "string" } } }
+      }
+    }
+  ]
+}

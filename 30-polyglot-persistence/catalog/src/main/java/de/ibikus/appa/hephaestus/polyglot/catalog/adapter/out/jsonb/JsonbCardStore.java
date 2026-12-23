@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.jdbc.core.RowCallbackHandler;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -30,6 +31,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 /** Cards in PostgreSQL: columns for what every item has, jsonb for the attributes. */
 @Repository
+@ConditionalOnProperty(name = "catalog.store", havingValue = "postgres")
 class JsonbCardStore implements CardStore {
 
     private static final String COLUMNS =

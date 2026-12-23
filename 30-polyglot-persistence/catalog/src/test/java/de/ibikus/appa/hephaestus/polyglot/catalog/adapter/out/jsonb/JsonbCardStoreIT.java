@@ -1,11 +1,14 @@
 package de.ibikus.appa.hephaestus.polyglot.catalog.adapter.out.jsonb;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.mongodb.client.MongoClient;
 import de.ibikus.appa.hephaestus.polyglot.catalog.PostgresTestcontainers;
 import de.ibikus.appa.hephaestus.polyglot.catalog.application.port.out.CardStore;
 import de.ibikus.appa.hephaestus.polyglot.catalog.application.port.out.CardStoreContract;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
@@ -23,6 +26,9 @@ class JsonbCardStoreIT extends CardStoreContract {
     @Autowired
     JdbcClient jdbc;
 
+    @Autowired
+    ObjectProvider<MongoClient> mongo;
+
     @Override
     protected CardStore store() {
         return store;
@@ -39,6 +45,11 @@ class JsonbCardStoreIT extends CardStoreContract {
                 .update();
         return () ->
                 jdbc.sql("alter table price_history drop constraint broken").update();
+    }
+
+    @Test
+    void doesNotNeedMongo() {
+        assertThat(mongo.getIfAvailable()).isNull();
     }
 
     @Test
