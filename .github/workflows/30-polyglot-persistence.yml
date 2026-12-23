@@ -1,0 +1,45 @@
+# 30-polyglot-persistence: verify (unit tests and the stores' contract on real PostgreSQL, MongoDB and Valkey). No images
+# are published: nothing on the platform runs these services.
+name: 30-polyglot-persistence
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "30-polyglot-persistence/**"
+      - "pom.xml"
+      - ".mvn/**"
+      - ".github/actions/docker-hub-mirror/**"
+      - ".github/actions/maven-cache/**"
+      - "mvnw"
+      - "mvnw.cmd"
+      - ".gitattributes"
+      - ".github/workflows/build-subproject.yml"
+      - ".github/workflows/30-polyglot-persistence.yml"
+  pull_request:
+    paths:
+      - "30-polyglot-persistence/**"
+      - "pom.xml"
+      - ".mvn/**"
+      - ".github/actions/docker-hub-mirror/**"
+      - ".github/actions/maven-cache/**"
+      - "mvnw"
+      - "mvnw.cmd"
+      - ".gitattributes"
+      - ".github/workflows/build-subproject.yml"
+      - ".github/workflows/30-polyglot-persistence.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # cancel stale runs only for PRs; every commit on main gets built
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    uses: ./.github/workflows/build-subproject.yml
+    with:
+      subproject: 30-polyglot-persistence
