@@ -87,7 +87,8 @@
 | MongoDB | ○ | Документная модель для одного сервиса |
 | OpenSearch / Elasticsearch | ○ | Полнотекстовый поиск |
 | Debezium | ◆ | CDC → Kafka |
-| MinIO (S3-совместимое) | ○ | Object storage |
+| **SeaweedFS** (S3-совместимое, 29) / Garage, MinIO (в архиве с 02.2026) | ◆ | Object storage: бэкапы PostgreSQL вне кластера |
+| **Barman Cloud Plugin** для CloudNativePG (29) / pg_dump, Velero | ◆ | Архив WAL, базовые копии, восстановление на момент времени |
 | CloudNativePG (оператор) | ◆ | PostgreSQL в K8s по-взрослому |
 | HikariCP тюнинг | ★ | Пулы под virtual threads |
 

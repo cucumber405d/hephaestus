@@ -47,3 +47,4 @@
 | [0038](0038-bdd-e2e-cucumber.md) | e2e на Gherkin — Cucumber-JVM, общий модуль шагов в 28, сценарии в подпроектах, bash-путь остаётся | accepted | 28; 06, 10, 19, 26 |
 | [0039](0039-twelve-factor-living-audit.md) | Twelve-Factor — живой аудит в корне, механические правила в CI, осознанные упрощения | accepted | весь репозиторий |
 | [0040](0040-openapi-breaking-check.md) | Ломающие изменения REST-контракта — oasdiff в CI против предыдущей версии контракта | accepted | 02 |
+| [0041](0041-backup-seaweedfs-barman-plugin.md) | Бэкап PostgreSQL — Barman Cloud Plugin, S3-хранилище SeaweedFS вне кластера, восстановление в новую базу | accepted | 29, платформа |

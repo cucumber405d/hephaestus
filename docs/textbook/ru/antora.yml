@@ -222,6 +222,7 @@ asciidoc:
     sp-26: link:https://github.com/cucumber405d/hephaestus/tree/main/26-knative[26]
     sp-27: link:https://github.com/cucumber405d/hephaestus/tree/main/27-backstage[27]
     sp-28: link:https://github.com/cucumber405d/hephaestus/tree/main/28-bdd-e2e[28]
+    sp-29: link:https://github.com/cucumber405d/hephaestus/tree/main/29-backup-dr[29]
     experimental: ''
     source-highlighter: highlight.js
 # tag::collector[]
@@ -354,6 +355,14 @@ ext:
         files:
           - src/main/java/**/wait/Waits.java
         into: modules/ROOT/examples/28
+    - scan:
+        dir: 29-backup-dr
+        files:
+          - k8s/app/catalog-db.yaml
+          - k8s/app/scheduled-backup.yaml
+          - k8s/restore/catalog-db-restore.yaml.tpl
+          - scripts/drills.sh
+        into: modules/ROOT/examples/29
     - scan:
         dir: 11-observability
         files:

@@ -15,6 +15,7 @@ spec:
   smartShutdownTimeout: 1
   storage:
     size: 1Gi
+  # tag::recovery[]
   bootstrap:
     recovery:
       source: origin
@@ -30,6 +31,7 @@ spec:
         parameters:
           barmanObjectName: @STORE@
           serverName: @SOURCE@
+  # end::recovery[]
   resources:
     requests:
       cpu: 100m

@@ -185,6 +185,7 @@ drill_1() {
     echo "==> 1 rows deleted"
     prepare
     add_items
+    # tag::drill-1[]
     before=$(checksum)
     target=$(sql -c "SELECT to_char(clock_timestamp() AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"')")
     sleep 2
@@ -203,6 +204,7 @@ drill_1() {
     rto=$(($(now) - started))
     after=$(checksum)
     row 1 rows-deleted "$before" "$after" "$rpo" "$rto"
+    # end::drill-1[]
 }
 drill_2() {
     local before after segment rpo started rto

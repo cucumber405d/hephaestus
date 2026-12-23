@@ -16,6 +16,7 @@ spec:
     initdb:
       database: catalog
       owner: catalog
+  # tag::archiving[]
   postgresql:
     parameters:
       # A segment is closed after 60 s at the latest, even with little traffic: the bound of the RPO
@@ -25,6 +26,7 @@ spec:
       isWALArchiver: true
       parameters:
         barmanObjectName: catalog-store
+  # end::archiving[]
   resources:
     requests:
       cpu: 100m
