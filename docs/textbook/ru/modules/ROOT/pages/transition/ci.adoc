@@ -7,7 +7,7 @@ link:{w-ci}[*Непрерывная интеграция*] (*_continuous integra
 link:{w-cd}[непрерывная доставка], о которой главы xref:transition/gitops.adoc[5.6] и
 xref:transition/rollout-strategies.adoc[5.7].
 
-В {hephaestus} CI — это GitHub Actions: 28 подпроектов, по workflow на каждый, плюс общие переиспользуемые workflow
+В {hephaestus} CI — это GitHub Actions: по workflow на каждый подпроект, плюс общие переиспользуемые workflow
 и собственные composite actions. Глава разбирает их устройство и ошибки, на которых оно выросло.
 
 [TIP]
@@ -37,7 +37,7 @@ link:{w-dag}[ориентированный ациклический граф] �
 [[ci-per-subproject]]
 == 5.1.2 Workflow на подпроект
 
-Монорепо с одним workflow на всё собирало бы 28 подпроектов на каждую правку текста. Поэтому у каждого
+Монорепо с одним workflow на всё собирало бы все подпроекты на каждую правку текста. Поэтому у каждого
 подпроекта свой workflow, а запускает его фильтр путей:
 
 [source,yaml]

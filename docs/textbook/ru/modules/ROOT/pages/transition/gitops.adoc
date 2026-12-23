@@ -101,7 +101,7 @@ include::example$repo/platform/apps/values-minimal.yaml[]
 
 [source,yaml]
 ----
-include::example$repo/platform/apps/values.yaml[lines=1..17]
+include::example$repo/platform/apps/values.yaml[lines=1..13]
 ----
 
 Альтернатива App-of-Apps — *ApplicationSet*: генератор, который создаёт `Application` по шаблону — для каждого
