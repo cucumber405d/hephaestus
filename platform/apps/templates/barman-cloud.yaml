@@ -1,0 +1,31 @@
+{{- if .Values.components.barmanCloud }}
+# Barman Cloud Plugin for CloudNativePG (29): WAL archiving, base backups and recovery with an S3 bucket (CRD
+# ObjectStore). It replaces the operator's built-in barmanObjectStore. The plugin must run in the operator's namespace;
+# operator and plugin talk over mTLS with certificates from cert-manager (both in wave -2).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: barman-cloud
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://cloudnative-pg.github.io/charts
+    chart: plugin-barman-cloud
+    targetRevision: {{ .Values.versions.barmanCloudPlugin | quote }}
+    helm:
+      releaseName: plugin-barman-cloud
+      valuesObject:
+        resources:
+          requests:
+            cpu: 20m
+            memory: 64Mi
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: cnpg-system
+  {{- include "platform.syncPolicy" . | nindent 2 }}
+{{- end }}

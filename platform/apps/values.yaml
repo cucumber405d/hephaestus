@@ -11,6 +11,9 @@ versions:
   envoyGateway: v1.8.3
   # renovate: datasource=helm registryUrl=https://cloudnative-pg.github.io/charts depName=cloudnative-pg
   cloudnativePg: 0.29.0
+  # 29: plugin chart 0.9.0 = plugin v0.16.0, needs CloudNativePG 1.30 or newer (operator chart 0.29.0 = 1.30.0)
+  # renovate: datasource=helm registryUrl=https://cloudnative-pg.github.io/charts depName=plugin-barman-cloud
+  barmanCloudPlugin: 0.9.0
   # renovate: datasource=docker depName=quay.io/strimzi-helm/strimzi-kafka-operator
   strimzi: 1.2.0
   # renovate: datasource=github-tags depName=keycloak/keycloak-k8s-resources
@@ -115,6 +118,9 @@ components:
   # on in profiles full and backstage
   backstage: false
   backstageTeam: false
+  # 29: Barman Cloud Plugin of CloudNativePG (needs cnpg, certManager); on in profile backup only: without the S3
+  # storage outside the cluster (29-backup-dr/scripts/s3-up.sh) it has nothing to do
+  barmanCloud: false
 
 # 23: which kustomization Argo CD deploys; profile "flags" uses the local overlay (images loaded into kind)
 featureFlagsPath: 23-feature-flags/k8s
