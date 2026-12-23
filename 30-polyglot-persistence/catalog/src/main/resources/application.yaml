@@ -1,0 +1,32 @@
+# Configuration from environment variables only: PORT, SPRING_DATASOURCE_URL|USERNAME|PASSWORD.
+spring:
+  application:
+    name: catalog
+  main:
+    banner-mode: off
+  lifecycle:
+    # must stay below the stop grace period of the container
+    timeout-per-shutdown-phase: 20s
+  threads:
+    virtual:
+      enabled: true
+  jackson:
+    default-property-inclusion: non_null
+    deserialization:
+      # attribute values are decimals: 92.5 must not take a detour through double
+      use-big-decimal-for-floats: true
+
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+logging:
+  structured:
+    format:
+      console: ecs
