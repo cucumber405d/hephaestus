@@ -171,6 +171,31 @@ class AssistantIT {
         assertThat(JsonPath.<Boolean>read(body, "$.refused")).isFalse();
     }
 
+    /** A model of the first evaluation returned the instruction in place of the question, and the search looked for that. */
+    @Test
+    void withoutAConversationTheQuestionIsSearchedAsItWasAsked() throws Exception {
+        model.says("{\"route\": \"HANDBOOK\", \"query\": \"Ein Satz, den man versteht.\"}");
+        model.says(answer("30 Tage.", "\"rueckgabe#frist\"", "", "", 0));
+        post(conversation, "Rückgabe: Frist");
+        assertThat(model.user(1)).contains("rueckgabe#frist");
+        model.says("{\"route\": \"HANDBOOK\", \"query\": \"Stahlsorten Damast\"}");
+        model.says(answer("Zwei Stähle.", "\"stahl#damast\"", "", "", 0));
+        post(conversation, "Und woraus ist er?");
+        assertThat(model.user(3)).contains("stahl#damast");
+    }
+
+    /** "How is an anvil delivered?" is about an item, and the answer is in the handbook. */
+    @Test
+    void aQuestionAboutAnItemSeesTheHandbookToo() throws Exception {
+        model.says(ROUTE_ITEMS).wants("findItems", "{\"text\":\"Amboss\"}");
+        model.says("FERTIG", answer("Per Spedition für 89 Euro.", "\"versand#spedition\"", "\"AM-321\"", "", 0));
+        var body = post(conversation, "Schwere Artikel: liefert eine Spedition den Amboss?")
+                .getContentAsString();
+        assertThat(model.user(3)).contains("<artikel id=\"AM-321\" preis=\"690,00 Euro\"", "versand#spedition");
+        assertThat(JsonPath.<List<String>>read(body, "$.sources[*].id")).containsExactly("versand#spedition");
+        assertThat(JsonPath.<List<String>>read(body, "$.items[*].id")).containsExactly("AM-321");
+    }
+
     @Test
     void oneRepairThenRefusal() throws Exception {
         var invented = answer("Nur heute 5 Euro.", "\"rueckgabe#frist\"", "", "", 0);
@@ -301,6 +326,10 @@ class AssistantIT {
     private MockHttpServletResponse ask(String... script) throws Exception {
         model.says(script);
         return post("{\"conversationId\":\"%s\",\"message\":\"Eine Frage?\"}".formatted(conversation));
+    }
+
+    private MockHttpServletResponse post(UUID customer, String message) throws Exception {
+        return post("{\"conversationId\":\"%s\",\"message\":\"%s\"}".formatted(customer, message));
     }
 
     private MockHttpServletResponse post(String body) throws Exception {

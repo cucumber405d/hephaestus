@@ -31,7 +31,7 @@ public final class AnswerCheck {
     private AnswerCheck() {}
 
     /** @return why the draft must not reach the customer; empty when it may */
-    public static List<String> problems(Draft draft, Route route, String question, Evidence evidence) {
+    public static List<String> problems(Draft draft, String question, Evidence evidence) {
         var problems = new ArrayList<String>();
         if (draft.text().isBlank()) {
             return List.of("Die Antwort war leer oder kein gültiges JSON.");
@@ -39,16 +39,14 @@ public final class AnswerCheck {
         if (draft.text().length() > MAX_LENGTH) {
             problems.add("Die Antwort ist länger als " + MAX_LENGTH + " Zeichen.");
         }
-        var sections = evidence.sections().stream().map(Section::id).collect(Collectors.toSet());
-        var items = evidence.items().stream().map(ItemFact::id).collect(Collectors.toSet());
-        unknown(draft.sources(), sections).forEach(id -> problems.add("Die Quelle " + id + " gibt es nicht."));
-        unknown(draft.items(), items)
+        // Models put an article number among the sources as well. It is in the wrong list, but nobody made it up
+        var known = evidence.sections().stream().map(Section::id).collect(Collectors.toSet());
+        evidence.items().forEach(item -> known.add(item.id()));
+        unknown(draft.sources(), known).forEach(id -> problems.add("Die Quelle " + id + " gibt es nicht."));
+        unknown(draft.items(), known)
                 .forEach(id -> problems.add("Den Artikel " + id + " hat kein Werkzeug geliefert."));
-        if (route == Route.HANDBOOK && draft.sources().isEmpty()) {
-            problems.add("Es fehlt die Quelle.");
-        }
-        if (route == Route.ITEMS && draft.items().isEmpty()) {
-            problems.add("Es fehlt die Artikelnummer.");
+        if (draft.sources().isEmpty() && draft.items().isEmpty()) {
+            problems.add("Es fehlt die Quelle oder die Artikelnummer.");
         }
         var euros = amounts(EUROS, question);
         var percentages = new HashSet<BigDecimal>();

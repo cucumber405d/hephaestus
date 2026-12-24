@@ -5,6 +5,7 @@ import de.ibikus.appa.hephaestus.advisor.assistant.domain.Evidence;
 import de.ibikus.appa.hephaestus.advisor.assistant.domain.History;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -42,7 +43,10 @@ final class Prompts {
                         text.append("<artikel id=\"%s\" preis=\"%s Euro\" bestand=\"%d\">\n%s: %s\n</artikel>\n"
                                 .formatted(
                                         escape(item.id()),
-                                        item.price().toPlainString().replace('.', ','),
+                                        item.price()
+                                                .setScale(2, RoundingMode.HALF_UP)
+                                                .toPlainString()
+                                                .replace('.', ','),
                                         item.stock(),
                                         escape(item.name()),
                                         escape(item.description()))));
@@ -65,7 +69,7 @@ final class Prompts {
     }
 
     static String conversation(History history) {
-        if (history.summary().isBlank() && history.messages().isEmpty()) {
+        if (history.isEmpty()) {
             return "";
         }
         var text = new StringBuilder("<gespraech>\n");

@@ -13,4 +13,8 @@ public record History(String summary, List<Message> messages) {
     public record Message(Role role, String text) {}
 
     public static final History EMPTY = new History("", List.of());
+
+    public boolean isEmpty() {
+        return summary.isBlank() && messages.isEmpty();
+    }
 }

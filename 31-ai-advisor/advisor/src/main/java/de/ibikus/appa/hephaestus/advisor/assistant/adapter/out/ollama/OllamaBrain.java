@@ -261,7 +261,7 @@ class OllamaBrain implements Brain {
                 read.text() == null ? "" : read.text().strip(),
                 read.sources() == null ? List.of() : read.sources(),
                 read.items() == null ? List.of() : read.items(),
-                item == null || item.isBlank() ? null : new Wish(item, quantity == null ? 0 : quantity));
+                item == null || item.isBlank() || quantity == null || quantity < 1 ? null : new Wish(item, quantity));
     }
 
     private OllamaChatOptions.Builder options() {

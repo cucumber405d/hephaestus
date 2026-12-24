@@ -29,6 +29,7 @@ class McpItemTools implements ItemTools {
 
     private final WorkshopProperties properties;
     private final JsonMapper json = JsonMapper.builder()
+            .enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS)
             .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
             .build();
 

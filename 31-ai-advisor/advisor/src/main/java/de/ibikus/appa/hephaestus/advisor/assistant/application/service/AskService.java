@@ -12,6 +12,8 @@ import de.ibikus.appa.hephaestus.advisor.assistant.domain.ItemFact;
 import de.ibikus.appa.hephaestus.advisor.assistant.domain.Proposal;
 import de.ibikus.appa.hephaestus.advisor.assistant.domain.Reply;
 import de.ibikus.appa.hephaestus.advisor.assistant.domain.Route;
+import de.ibikus.appa.hephaestus.advisor.assistant.domain.Routed;
+import de.ibikus.appa.hephaestus.advisor.assistant.domain.Section;
 import de.ibikus.appa.hephaestus.advisor.assistant.domain.WorkshopUnavailableException;
 import java.util.List;
 import java.util.UUID;
@@ -78,11 +80,9 @@ public class AskService {
         }
         Evidence evidence;
         try {
-            evidence = routed.route() == Route.HANDBOOK
-                    ? Evidence.of(handbook.search(routed.query(), SECTIONS).stream()
-                            .map(Found::section)
-                            .toList())
-                    : Evidence.ofItems(lookUp(question, history, meter));
+            // What an item is and what it costs the workshop knows; how it is delivered or paid stands in the handbook
+            var items = routed.route() == Route.ITEMS ? lookUp(question, history, meter) : List.<ItemFact>of();
+            evidence = new Evidence(sections(searchText(question, routed, history)), items);
         } catch (WorkshopUnavailableException e) {
             LOG.warn("No answer about items: {}", e.toString());
             return refusal(NO_CATALOG, meter);
@@ -91,17 +91,29 @@ public class AskService {
             return refusal(UNKNOWN, meter);
         }
         var draft = meter.count(brain.answer(routed.route(), question, evidence, history));
-        var problems = problems(draft, routed.route(), question, evidence);
+        var problems = problems(draft, question, evidence);
         if (!problems.isEmpty()) {
             LOG.info("The draft is repaired: {}", problems);
             draft = meter.count(brain.repair(routed.route(), question, evidence, draft, problems));
-            problems = problems(draft, routed.route(), question, evidence);
+            problems = problems(draft, question, evidence);
         }
         if (!draft.answerable() || !problems.isEmpty()) {
             LOG.info("No answer: answerable {}, {}", draft.answerable(), problems);
             return refusal(UNKNOWN, meter);
         }
         return accepted(conversationId, draft, evidence, meter);
+    }
+
+    private List<Section> sections(String text) {
+        return handbook.search(text, SECTIONS).stream().map(Found::section).toList();
+    }
+
+    /**
+     * The rewritten question is needed when it leans on the conversation ("And what does it cost?"), and even then the
+     * customer's own words are searched as well: a model may return anything in place of a question.
+     */
+    private static String searchText(String question, Routed routed, History history) {
+        return history.isEmpty() ? question : routed.query() + "\n" + question;
     }
 
     private List<ItemFact> lookUp(String question, History history, Meter meter) {
@@ -111,8 +123,8 @@ public class AskService {
     }
 
     /** A draft that says "I cannot answer" has nothing to check. */
-    private static List<String> problems(Draft draft, Route route, String question, Evidence evidence) {
-        return draft.answerable() ? AnswerCheck.problems(draft, route, question, evidence) : List.of();
+    private static List<String> problems(Draft draft, String question, Evidence evidence) {
+        return draft.answerable() ? AnswerCheck.problems(draft, question, evidence) : List.of();
     }
 
     private Answer accepted(UUID conversationId, Draft draft, Evidence evidence, Meter meter) {
@@ -129,11 +141,9 @@ public class AskService {
                 UUID.randomUUID(),
                 draft.text(),
                 evidence.sections().stream()
-                        .filter(section -> draft.sources().contains(section.id()))
+                        .filter(section -> draft.names(section.id()))
                         .toList(),
-                evidence.items().stream()
-                        .filter(item -> draft.items().contains(item.id()))
-                        .toList(),
+                evidence.items().stream().filter(item -> draft.names(item.id())).toList(),
                 proposal,
                 false,
                 meter.tokens);

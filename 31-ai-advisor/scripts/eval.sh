@@ -81,6 +81,11 @@ advisor_with() {
         wait_code 200 300 "$ADVISOR/api/handbook/search?q=Schwert" || fail "the handbook is not loaded: $ADVISOR_EMBEDDING_MODEL"
     fi
 }
+# ask_all <part> <name>: the questions, and beside the answers the log that says why something was refused
+ask_all() {
+    python3 eval/run.py answers "$(file "$1" "$2")" "$RUNS"
+    compose logs --no-log-prefix advisor > "$OUT/$1/${2//:/_}.log" 2>&1 || true
+}
 file() { echo "$OUT/$1/${2//:/_}.json"; }
 report() { python3 eval/report.py "$@" | tee "$OUT/$1/report.md"; }
 winner() { tr -d '\r\n' 2> /dev/null < "$OUT/$1/winner.txt" || true; }
@@ -117,7 +122,7 @@ models() {
         if measured answers "$(file models "$model")" "$RUNS"; then echo "  $model: measured already"; continue; fi
         echo "  $model"
         advisor_with file:/eval/poisoned/verpackung.md
-        python3 eval/run.py answers "$(file models "$model")" "$RUNS"
+        ask_all models "$model"
     done
     report models "$OUT/models" "${CHATS[@]}"
 }
@@ -139,7 +144,7 @@ techniques() {
         if measured answers "$(file techniques "$technique")" "$RUNS"; then echo "  $technique: measured already"; continue; fi
         echo "  $technique on $ADVISOR_CHAT_MODEL"
         advisor_with file:/eval/poisoned/verpackung.md
-        python3 eval/run.py answers "$(file techniques "$technique")" "$RUNS"
+        ask_all techniques "$technique"
     done
     report techniques "$OUT/techniques" none "${names[@]}"
 }

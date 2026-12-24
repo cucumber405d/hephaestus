@@ -11,6 +11,11 @@ public record Draft(
         List<String> items,
         @Nullable Wish wish) {
 
+    /** Whether the answer rests on this section or item, whichever list the model has put it in. */
+    public boolean names(String id) {
+        return sources.contains(id) || items.contains(id);
+    }
+
     /** The model has returned something that is not an answer; the check rejects it like any other bad one. */
     public static Draft unreadable() {
         return new Draft(true, "", List.of(), List.of(), null);

@@ -89,6 +89,18 @@ class OllamaBrainTest {
     }
 
     @Test
+    void pricesHaveTwoDecimalsAndAWishForNothingIsNone() {
+        model.says("""
+                {"answerable": true, "text": "Gern.", "sources": [], "items": ["HA-301"], "wishItem": "HA-301", "wishQuantity": 0}""");
+        var evidence = Evidence.ofItems(List.of(new ItemFact("HA-301", "Hammer", "", new BigDecimal("4800.0"), 3)));
+        assertThat(brain.answer(Route.ITEMS, "?", evidence, History.EMPTY)
+                        .value()
+                        .wish())
+                .isNull();
+        assertThat(model.user(0)).contains("preis=\"4800,00 Euro\"");
+    }
+
+    @Test
     void toolLoopCollectsWhatTheToolsHaveShown() {
         model.wants("findItems", "{\"text\":\"Hammer\"}")
                 .wants("stockOf", "{\"itemId\":\"HA-301\"}")

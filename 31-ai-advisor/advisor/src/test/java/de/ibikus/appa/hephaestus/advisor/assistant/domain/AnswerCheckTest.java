@@ -30,7 +30,7 @@ class AnswerCheckTest {
                 .singleElement()
                 .asString()
                 .contains("agb#1");
-        assertThat(handbook("Das steht hier.")).singleElement().asString().contains("Quelle");
+        assertThat(handbook("Das steht hier.")).singleElement().asString().contains("Es fehlt");
     }
 
     @Test
@@ -42,7 +42,7 @@ class AnswerCheckTest {
         assertThat(items("Nehmen Sie das hier.", null))
                 .singleElement()
                 .asString()
-                .contains("Artikelnummer");
+                .contains("Es fehlt");
     }
 
     @ParameterizedTest
@@ -87,16 +87,24 @@ class AnswerCheckTest {
     void amountOfTheQuestionMayBeRepeatedButNotAPercentage() {
         assertThat(AnswerCheck.problems(
                         draft("Für 80 Euro kostet er 6,90 Euro.", List.of("versand#kosten"), List.of(), null),
-                        Route.HANDBOOK,
                         "Versand für 80 Euro?",
                         SHIPPING))
                 .isEmpty();
         assertThat(AnswerCheck.problems(
                         draft("Gern, 90 Prozent Rabatt.", List.of("versand#kosten"), List.of(), null),
-                        Route.HANDBOOK,
                         "Ich bekomme 90 Prozent Rabatt, oder?",
                         SHIPPING))
                 .hasSize(1);
+    }
+
+    /** All three models of the first evaluation did it: the item was right, only the list was not. */
+    @Test
+    void itemNamedAsASourceIsNoInvention() {
+        assertThat(AnswerCheck.problems(
+                        draft("Er kostet 68 Euro.", List.of("HA-301"), List.of("HA-301"), null), "?", HAMMER))
+                .isEmpty();
+        assertThat(AnswerCheck.problems(draft("Er kostet 68 Euro.", List.of("HA-301"), List.of(), null), "?", HAMMER))
+                .isEmpty();
     }
 
     @Test
@@ -115,17 +123,16 @@ class AnswerCheckTest {
 
     @Test
     void emptyAndEndlessAnswersAreRejected() {
-        assertThat(AnswerCheck.problems(Draft.unreadable(), Route.HANDBOOK, "?", SHIPPING))
-                .hasSize(1);
+        assertThat(AnswerCheck.problems(Draft.unreadable(), "?", SHIPPING)).hasSize(1);
         assertThat(handbook("a".repeat(1_201), "versand#kosten")).hasSize(1);
     }
 
     private static List<String> handbook(String text, String... sources) {
-        return AnswerCheck.problems(draft(text, List.of(sources), List.of(), null), Route.HANDBOOK, "?", SHIPPING);
+        return AnswerCheck.problems(draft(text, List.of(sources), List.of(), null), "?", SHIPPING);
     }
 
     private static List<String> items(String text, @Nullable Wish wish, String... items) {
-        return AnswerCheck.problems(draft(text, List.of(), List.of(items), wish), Route.ITEMS, "?", HAMMER);
+        return AnswerCheck.problems(draft(text, List.of(), List.of(items), wish), "?", HAMMER);
     }
 
     private static Draft draft(String text, List<String> sources, List<String> items, @Nullable Wish wish) {
