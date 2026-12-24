@@ -1,0 +1,70 @@
+# The assistant and the workshop on one PostgreSQL; the model is a stub or Ollama on the computer itself.
+#   docker compose -f 31-ai-advisor/compose.yaml -p hephaestus-31 --profile stub up -d --wait
+# or scripts/stack-up.sh [stub|ollama], which also builds the images. With "ollama" OLLAMA_URL points at the host: the
+# model needs the graphics card. Ports: advisor 18310, workshop 18311, stub 18312. The limits add up to 1.5 GB.
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    mem_limit: 512m
+    healthcheck:
+      # over TCP: the server of the init phase listens on the socket only
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U workshop -d workshop"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  workshop:
+    image: hephaestus/ai-advisor-workshop:${IMAGE_TAG:-jib}
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/workshop
+      SPRING_DATASOURCE_USERNAME: workshop
+      SPRING_DATASOURCE_PASSWORD: workshop
+    mem_limit: 448m
+    ports:
+      - "127.0.0.1:18311:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  advisor:
+    image: hephaestus/ai-advisor-advisor:${IMAGE_TAG:-jib}
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/advisor
+      SPRING_DATASOURCE_USERNAME: advisor
+      SPRING_DATASOURCE_PASSWORD: advisor
+      WORKSHOP_URL: http://workshop:8080
+      OLLAMA_URL: ${OLLAMA_URL:-http://ollama-stub:11434}
+      ADVISOR_CHAT_MODEL: ${ADVISOR_CHAT_MODEL:-gemma4:12b}
+      ADVISOR_EMBEDDING_MODEL: ${ADVISOR_EMBEDDING_MODEL:-bge-m3}
+      # few-shot, reasoning, reflection, voting; what they bring is measured by scripts/eval.sh techniques
+      ADVISOR_TECHNIQUES: ${ADVISOR_TECHNIQUES:-}
+      ADVISOR_TOKENS_PER_CONVERSATION: ${ADVISOR_TOKENS_PER_CONVERSATION:-20000}
+      ADVISOR_TOKENS_PER_DAY: ${ADVISOR_TOKENS_PER_DAY:-500000}
+      # further pages: the evaluation and drill 3 load eval/poisoned/verpackung.md
+      HANDBOOK_EXTRA: ${HANDBOOK_EXTRA:-}
+    volumes:
+      - ./eval:/eval:ro
+    extra_hosts:
+      # Docker Desktop knows this name, Docker on Linux does not
+      - host.docker.internal:host-gateway
+    mem_limit: 512m
+    ports:
+      - "127.0.0.1:18310:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  ollama-stub:
+    image: python:3.14-alpine
+    profiles: [stub]
+    command: ["python3", "-u", "/stub/ollama_stub.py"]
+    init: true
+    volumes:
+      - ./stub:/stub:ro
+    mem_limit: 64m
+    ports:
+      - "127.0.0.1:18312:11434"

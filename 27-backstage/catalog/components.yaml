@@ -448,3 +448,17 @@ spec:
   lifecycle: experimental
   owner: hephaestus
   system: operations
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: 31-ai-advisor
+  title: 31-ai-advisor
+  annotations:
+    backstage.io/source-location: url:https://github.com/cucumber405d/hephaestus/tree/main/31-ai-advisor/
+  description: ИИ-помощник на Spring AI — ответы с источником, инструменты MCP, подтверждение человеком, оценка качества
+spec:
+  type: library
+  lifecycle: experimental
+  owner: hephaestus
+  system: operations

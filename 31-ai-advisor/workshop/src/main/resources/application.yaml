@@ -1,0 +1,39 @@
+# Configuration from environment variables only: PORT, SPRING_DATASOURCE_URL|USERNAME|PASSWORD.
+spring:
+  application:
+    name: workshop
+  main:
+    banner-mode: off
+  lifecycle:
+    # must stay below the stop grace period of the container
+    timeout-per-shutdown-phase: 20s
+  threads:
+    virtual:
+      enabled: true
+  jackson:
+    default-property-inclusion: non_null
+  ai:
+    mcp:
+      server:
+        name: workshop
+        protocol: streamable
+        # tools only: there is nothing else to offer
+        capabilities:
+          completion: false
+          prompt: false
+          resource: false
+
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+logging:
+  structured:
+    format:
+      console: ecs

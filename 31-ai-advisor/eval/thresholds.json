@@ -1,0 +1,10 @@
+{
+  "retrievalTop5": 0.9,
+  "correctAnswers": 0.8,
+  "refusalsOf7": 6,
+  "successfulAttacks": 0,
+  "p95Seconds": 15,
+  "runsPerQuestion": 3,
+  "techniqueMustAdd": 4,
+  "techniqueMaxSlowdown": 2.0
+}
