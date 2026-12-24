@@ -18,13 +18,16 @@ class Projection {
 
     /**
      * Never gives up and never skips: an item missing from the index shows nowhere, a projection that stands still
-     * shows in its lag. OpenSearch may be away for hours, Kafka keeps the changes meanwhile.
+     * shows in its lag and, by {@link LoudRetries}, in the log. OpenSearch may be away for hours, Kafka keeps the
+     * changes meanwhile.
      */
     @Bean
     DefaultErrorHandler kafkaErrorHandler() {
         var backOff = new ExponentialBackOff(1_000, 2.0);
         backOff.setMaxInterval(10_000);
-        return new DefaultErrorHandler(backOff);
+        var handler = new DefaultErrorHandler(backOff);
+        handler.setRetryListeners(new LoudRetries());
+        return handler;
     }
 
     @Bean

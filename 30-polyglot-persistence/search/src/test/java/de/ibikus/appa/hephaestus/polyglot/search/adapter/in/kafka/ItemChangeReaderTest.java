@@ -47,6 +47,15 @@ class ItemChangeReaderTest {
                 .hasMessageContaining(ID.toString());
     }
 
+    /** On the console it looks like a tombstone, but Kafka's compaction would keep it forever. */
+    @Test
+    void theTextNullIsNotADeletion() {
+        assertThatThrownBy(() -> read("null"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining(ID.toString())
+                .hasMessageContaining("null");
+    }
+
     private ItemChange read(String value) {
         return reader.read(new ConsumerRecord<>("catalog.public.item", 0, 0, ID.toString(), value));
     }

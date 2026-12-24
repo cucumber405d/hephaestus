@@ -1,0 +1,195 @@
+# Four stores, each behind its own service; Debezium carries the catalog's changes to the search.
+#   docker compose -f 30-polyglot-persistence/compose.yaml -p hephaestus-30 --profile all up -d --wait
+# or scripts/stack-up.sh, which also builds the images and registers the connector. Profiles: cards (PostgreSQL against
+# MongoDB), basket (Valkey), search (PostgreSQL -> Debezium -> Kafka -> OpenSearch), all.
+# Ports: catalog 18300, basket 18301, search 18302, Kafka Connect 18303, catalog on MongoDB 18304, OpenSearch 18305.
+# The limits add up to 6.5 GB; PostgreSQL and MongoDB get the same.
+services:
+  # Logical decoding for Debezium; the connector's user from the init script
+  postgres:
+    image: postgres:17
+    profiles: [cards, search, all]
+    command: ["postgres", "-c", "wal_level=logical"]
+    environment:
+      POSTGRES_USER: catalog
+      POSTGRES_PASSWORD: catalog
+      POSTGRES_DB: catalog
+    volumes:
+      - ./connect/cdc-role.sql:/docker-entrypoint-initdb.d/cdc-role.sql:ro
+    mem_limit: 768m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U catalog -d catalog"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # One node, but a replica set: a standalone server has no transactions. The health check initiates it once.
+  mongo:
+    image: mongo:9.0
+    profiles: [cards, all]
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    mem_limit: 768m
+    healthcheck:
+      test:
+        - CMD
+        - mongosh
+        - --quiet
+        - --eval
+        - >-
+          try { rs.status() } catch (e) { rs.initiate({_id: "rs0", members: [{_id: 0, host: "mongo:27017"}]}) }
+          if (!db.hello().isWritablePrimary) quit(1)
+      interval: 5s
+      timeout: 10s
+      retries: 30
+
+  # Without persistence a restart empties every basket; drill 4 compares both (VALKEY_APPENDONLY=yes)
+  valkey:
+    image: valkey/valkey:9.2.2
+    profiles: [basket, all]
+    command:
+      - valkey-server
+      - --save
+      - ""
+      - --appendonly
+      - ${VALKEY_APPENDONLY:-no}
+      - --appendfsync
+      - everysec
+      - --maxmemory
+      - 40mb
+    mem_limit: 64m
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  kafka:
+    image: apache/kafka:4.2.2
+    profiles: [search, all]
+    environment:
+      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_LISTENERS: INTERNAL://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_SHARE_COORDINATOR_STATE_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_SHARE_COORDINATOR_STATE_TOPIC_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      # The search looks for its topic before the connector creates it; the broker would create one that is not compacted
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx384m
+    mem_limit: 768m
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null 2>&1"]
+      interval: 5s
+      timeout: 10s
+      retries: 30
+
+  # Kafka Connect with the Debezium PostgreSQL connector: table item -> topic catalog.public.item
+  connect:
+    image: quay.io/debezium/connect:3.7.0.Final
+    profiles: [search, all]
+    # On 2026-12-24 the JVM of this image crashed (SIGSEGV in the JIT compiler of OpenJDK 25.0.4). The connector and its
+    # position live in Kafka topics: a new process goes on where the old one stopped.
+    restart: on-failure
+    environment:
+      BOOTSTRAP_SERVERS: kafka:9092
+      GROUP_ID: polyglot-connect
+      CONFIG_STORAGE_TOPIC: polyglot-connect-configs
+      OFFSET_STORAGE_TOPIC: polyglot-connect-offsets
+      STATUS_STORAGE_TOPIC: polyglot-connect-status
+      CONFIG_STORAGE_REPLICATION_FACTOR: 1
+      OFFSET_STORAGE_REPLICATION_FACTOR: 1
+      STATUS_STORAGE_REPLICATION_FACTOR: 1
+      OFFSET_FLUSH_INTERVAL_MS: 10000
+      # The image defaults to -Xmx2G: above the container limit the kernel kills Connect while it scans plugins
+      HEAP_OPTS: -Xms256M -Xmx512M
+    mem_limit: 1g
+    ports:
+      - "127.0.0.1:18303:8083"
+    depends_on:
+      kafka:
+        condition: service_healthy
+
+  opensearch:
+    image: opensearchproject/opensearch:3.10.1
+    profiles: [search, all]
+    environment:
+      discovery.type: single-node
+      # A learning stack on localhost: no TLS and no users
+      DISABLE_SECURITY_PLUGIN: "true"
+      DISABLE_INSTALL_DEMO_CONFIG: "true"
+      # A write to a missing index is an error, not an index with a guessed mapping
+      action.auto_create_index: "false"
+      OPENSEARCH_JAVA_OPTS: -Xms768m -Xmx768m
+    mem_limit: 1280m
+    ports:
+      - "127.0.0.1:18305:9200"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf 'http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=2s' > /dev/null"]
+      interval: 5s
+      timeout: 10s
+      retries: 40
+
+  catalog:
+    image: hephaestus/polyglot-persistence-catalog:${IMAGE_TAG:-jib}
+    profiles: [cards, search, all]
+    environment:
+      CATALOG_STORE: postgres
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/catalog
+      SPRING_DATASOURCE_USERNAME: catalog
+      SPRING_DATASOURCE_PASSWORD: catalog
+    mem_limit: 512m
+    ports:
+      - "127.0.0.1:18300:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # The same image with the other store: both sides of the duel are up at the same time
+  catalog-mongo:
+    image: hephaestus/polyglot-persistence-catalog:${IMAGE_TAG:-jib}
+    profiles: [cards, all]
+    environment:
+      CATALOG_STORE: mongo
+      SPRING_MONGODB_URI: mongodb://mongo:27017/?replicaSet=rs0
+    mem_limit: 512m
+    ports:
+      - "127.0.0.1:18304:8080"
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  basket:
+    image: hephaestus/polyglot-persistence-basket:${IMAGE_TAG:-jib}
+    profiles: [basket, all]
+    environment:
+      VALKEY_URL: redis://valkey:6379
+    mem_limit: 384m
+    ports:
+      - "127.0.0.1:18301:8080"
+    depends_on:
+      valkey:
+        condition: service_healthy
+
+  search:
+    image: hephaestus/polyglot-persistence-search:${IMAGE_TAG:-jib}
+    profiles: [search, all]
+    environment:
+      OPENSEARCH_URL: http://opensearch:9200
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    mem_limit: 512m
+    ports:
+      - "127.0.0.1:18302:8080"
+    depends_on:
+      opensearch:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy

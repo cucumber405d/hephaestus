@@ -38,6 +38,10 @@ class ItemChangeReader {
             return new ItemChange.Delete(id);
         }
         var row = json.readValue(record.value(), Row.class);
+        if (row == null) {
+            throw new IllegalArgumentException("Item " + id + " has the text null as its value, not a tombstone:"
+                    + " the connector needs delete.tombstone.handling.mode=delete-to-tombstone");
+        }
         if (row.name() == null
                 || row.category() == null
                 || row.priceAmount() == null

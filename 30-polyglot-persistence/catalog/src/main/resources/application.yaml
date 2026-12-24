@@ -1,5 +1,6 @@
 # Configuration from environment variables only: PORT, CATALOG_STORE=postgres|mongo (StoreMode), then
-# SPRING_DATASOURCE_URL|USERNAME|PASSWORD or SPRING_MONGODB_URI (a replica set: transactions need one).
+# SPRING_DATASOURCE_URL|USERNAME|PASSWORD or SPRING_MONGODB_URI (a replica set: transactions need one);
+# CDC_USER is the database user of Debezium.
 spring:
   application:
     name: catalog
@@ -11,6 +12,9 @@ spring:
   threads:
     virtual:
       enabled: true
+  flyway:
+    placeholders:
+      cdcUser: ${CDC_USER:cdc}
   mongodb:
     representation:
       # without it the driver refuses to write a UUID
