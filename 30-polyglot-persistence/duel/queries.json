@@ -1,0 +1,23 @@
+{
+  "comment": "Written before either search was tuned and not changed since. An answer is right when each of its first five places (fewer, if fewer items match at all) holds an item that matches name and description.",
+  "queries": [
+    { "kind": "exact", "q": "Amboss", "name": "^Amboss " },
+    { "kind": "exact", "q": "Hellebarde", "name": "^Hellebarde " },
+    { "kind": "exact", "q": "Kettenhemd", "name": "^Kettenhemd " },
+    { "kind": "typo", "q": "Hellebrade", "name": "^Hellebarde " },
+    { "kind": "typo", "q": "Blasebalk", "name": "^Blasebalg " },
+    { "kind": "typo", "q": "Kettenhmed", "name": "^Kettenhemd " },
+    { "kind": "word form", "q": "Ambosse", "name": "^Amboss " },
+    { "kind": "word form", "q": "Dolche", "name": "^Dolch " },
+    { "kind": "word form", "q": "Langschwerter", "name": "^Langschwert " },
+    { "kind": "compound", "q": "Hammer", "name": "^\\S*hammer " },
+    { "kind": "compound", "q": "Zange", "name": "^\\S*zange " },
+    { "kind": "compound", "q": "Rüstung", "name": "^Plattenrüstung " },
+    { "kind": "two words", "q": "Kettenhemd Sturmwind", "name": "^Kettenhemd Sturmwind$" },
+    { "kind": "two words", "q": "Amboss Nordwind", "name": "^Amboss Nordwind$" },
+    { "kind": "two words", "q": "Säbel Damaszenerstahl", "name": "^Säbel ", "description": "Damaszenerstahl" },
+    { "kind": "category", "q": "Hammer", "category": "WEAPONS", "name": "^Kriegshammer " },
+    { "kind": "category", "q": "Nordwind", "category": "ARMOR", "name": " Nordwind$" },
+    { "kind": "category", "q": "Lederriemen", "category": "TOOLS", "description": "Lederriemen" }
+  ]
+}

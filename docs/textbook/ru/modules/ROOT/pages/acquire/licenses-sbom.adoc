@@ -64,6 +64,8 @@ include::example$repo/pom.xml[lines=24..29]
 | OpenBao | MPL 2.0 | изменения самого OpenBao открывать; мы его не меняем
 | Grafana, Loki, Tempo (стек LGTM) | AGPLv3 | сервер без изменений, отдельно от кода — условий нет
 | Redis 8 | на выбор: RSALv2, SSPLv1 или AGPLv3 | выбираем AGPLv3, сервер без изменений
+| Valkey, OpenSearch | BSD; Apache 2.0 | никаких условий, кроме уведомлений
+| MongoDB | SSPLv1 | только сравнение в {sp-30}, на localhost; сервисом для других не предлагаем
 |===
 
 [[lic-changes]]
@@ -74,7 +76,10 @@ include::example$repo/pom.xml[lines=24..29]
 
 * *Grafana, Loki и Tempo* в 2021 году перешли с Apache 2.0 на AGPLv3.
 * *Redis* в 2024 году ушёл с BSD на source-available лицензии RSALv2 и SSPLv1, а с Redis 8 (май 2025) добавил
-  AGPLv3 и снова стал открытым. Сообщество успело выпустить форк *Valkey* под BSD.
+  AGPLv3 и снова стал открытым. Сообщество успело выпустить форк *Valkey* под BSD; корзина в {sp-30} хранится в нём.
+* *MongoDB* в 2018 году перешла с AGPL на SSPLv1, которую сама и написала. OSI не признаёт эту лицензию открытой.
+* *Elasticsearch* в 2021 году ушёл с Apache 2.0, а в 2024 добавил AGPLv3. *OpenSearch* — его форк, оставшийся под
+  Apache 2.0; в {sp-30} выбран он.
 * *Vault* и *Terraform* в 2023 году перешли на BSL; форки *OpenBao* и *OpenTofu* остались под MPL 2.0 в Linux
   Foundation. В {sp-21} выбран OpenBao — форк, а не оригинал (глава xref:operate/secrets-certs.adoc[6.3]).
 * *Confluent Schema Registry* — под Confluent Community License, source-available. В {sp-14} выбран Apicurio под

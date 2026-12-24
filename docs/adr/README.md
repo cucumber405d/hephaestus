@@ -48,3 +48,5 @@
 | [0039](0039-twelve-factor-living-audit.md) | Twelve-Factor — живой аудит в корне, механические правила в CI, осознанные упрощения | accepted | весь репозиторий |
 | [0040](0040-openapi-breaking-check.md) | Ломающие изменения REST-контракта — oasdiff в CI против предыдущей версии контракта | accepted | 02 |
 | [0041](0041-backup-seaweedfs-barman-plugin.md) | Бэкап PostgreSQL — Barman Cloud Plugin, S3-хранилище SeaweedFS вне кластера, восстановление в новую базу | accepted | 29, платформа |
+| [0042](0042-storage-per-task.md) | Хранилище под задачу — PostgreSQL с JSONB по умолчанию, Valkey для корзины, OpenSearch для поиска, по замерам | accepted | 30 |
+| [0043](0043-search-as-cdc-projection.md) | Поисковый индекс — проекция таблицы каталога через Debezium и compacted topic, перестроение с псевдонимом | accepted | 30 |

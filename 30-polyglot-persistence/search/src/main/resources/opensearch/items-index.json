@@ -1,0 +1,43 @@
+{
+  "settings": {
+    "number_of_shards": 1,
+    "number_of_replicas": 0,
+    "analysis": {
+      "filter": {
+        "compounds": {
+          "type": "dictionary_decompounder",
+          "word_list": ["axt", "balg", "beitel", "feile", "haube", "hammer", "handschuh", "helm", "hemd", "keil", "messer", "panzer", "rüstung", "säge", "schiene", "schild", "schwert", "spitze", "stahl", "zange"],
+          "min_word_size": 6,
+          "min_subword_size": 3,
+          "max_subword_size": 12
+        },
+        "german_stop": { "type": "stop", "stopwords": "_german_" },
+        "german_stemmer": { "type": "stemmer", "language": "german" }
+      },
+      "analyzer": {
+        "german_compounds": {
+          "type": "custom",
+          "tokenizer": "standard",
+          "filter": ["lowercase", "german_stop", "compounds", "german_normalization", "german_stemmer", "remove_duplicates"]
+        },
+        "german_words": {
+          "type": "custom",
+          "tokenizer": "standard",
+          "filter": ["lowercase", "german_stop", "german_normalization", "german_stemmer"]
+        }
+      }
+    }
+  },
+  "mappings": {
+    "dynamic": "strict",
+    "properties": {
+      "id": { "type": "keyword" },
+      "name": { "type": "text", "analyzer": "german_compounds", "search_analyzer": "german_words" },
+      "description": { "type": "text", "analyzer": "german_compounds", "search_analyzer": "german_words" },
+      "category": { "type": "keyword" },
+      "price_amount": { "type": "scaled_float", "scaling_factor": 100 },
+      "price_currency": { "type": "keyword" },
+      "version": { "type": "long" }
+    }
+  }
+}

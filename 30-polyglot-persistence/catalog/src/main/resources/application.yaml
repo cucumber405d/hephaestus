@@ -1,0 +1,45 @@
+# Configuration from environment variables only: PORT, CATALOG_STORE=postgres|mongo (StoreMode), then
+# SPRING_DATASOURCE_URL|USERNAME|PASSWORD or SPRING_MONGODB_URI (a replica set: transactions need one);
+# CDC_USER is the database user of Debezium.
+spring:
+  application:
+    name: catalog
+  main:
+    banner-mode: off
+  lifecycle:
+    # must stay below the stop grace period of the container
+    timeout-per-shutdown-phase: 20s
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    hikari:
+      # From which likeness on <% matches; at the default of 0.6 "Hellebrade" does not find "Hellebarde" (0.55)
+      connection-init-sql: set pg_trgm.word_similarity_threshold = 0.5
+  flyway:
+    placeholders:
+      cdcUser: ${CDC_USER:cdc}
+  mongodb:
+    representation:
+      # without it the driver refuses to write a UUID
+      uuid: standard
+  jackson:
+    default-property-inclusion: non_null
+    deserialization:
+      # attribute values are decimals: 92.5 must not take a detour through double
+      use-big-decimal-for-floats: true
+
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+logging:
+  structured:
+    format:
+      console: ecs
