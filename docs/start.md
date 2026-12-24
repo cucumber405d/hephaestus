@@ -25,6 +25,10 @@
 # Локальные backing services подпроекта
 docker compose -f <subproject>/compose.yaml up -d
 
+# Реестр ADR и архитектурная модель (Git Bash; для модели нужен Docker)
+docs/adr/scripts/check.sh
+docs/architecture/scripts/check.sh
+
 # Проверить новые версии Boot и плагинов
 .\mvnw.cmd -N versions:display-parent-updates versions:display-property-updates
 ```

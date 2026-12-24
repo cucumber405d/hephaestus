@@ -3,7 +3,7 @@
 # (cache-saving jobs must resolve the build plugins, or Jib comes from Maven Central on every run - HTTP 429;
 # jobs that only restore while the saver runs in parallel - 22 sonar, 01 format, 19 without a saver - still fetch),
 # a new subproject (its README) that the portal catalog of 27 does not list yet, and the mechanical Twelve-Factor rules
-# of every service and manifest (docs/twelve-factor-audit.md).
+# of every service and manifest (docs/twelve-factor-audit.md), the ADR registry and the architecture model (ADR-0045).
 name: ci-guard
 
 on:
@@ -20,6 +20,9 @@ on:
       - "**/src/main/resources/application.yaml"
       - "**/k8s/**"
       - "platform/**"
+      - "docs/adr/**"
+      - "docs/architecture/**"
+      - "**/compose.yaml"
   pull_request:
     paths:
       - "**/pom.xml"
@@ -32,6 +35,9 @@ on:
       - "**/src/main/resources/application.yaml"
       - "**/k8s/**"
       - "platform/**"
+      - "docs/adr/**"
+      - "docs/architecture/**"
+      - "**/compose.yaml"
   workflow_dispatch:
 
 concurrency:
@@ -44,7 +50,7 @@ permissions:
 jobs:
   guard:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
 
@@ -59,3 +65,11 @@ jobs:
 
       - name: Twelve-Factor rules of every service and manifest
         run: 22-quality-gates/scripts/test/twelve-factor-check.sh
+
+      - name: ADR files and their registry agree
+        run: docs/adr/scripts/check.sh
+
+      # A Docker Hub image: through the mirror, as in textbook.yml
+      - uses: ./.github/actions/docker-hub-mirror
+      - name: The architecture model is valid and names only what the code has
+        run: docs/architecture/scripts/check.sh
