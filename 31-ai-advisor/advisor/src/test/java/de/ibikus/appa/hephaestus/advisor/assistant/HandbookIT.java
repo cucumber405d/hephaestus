@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import de.ibikus.appa.hephaestus.advisor.assistant.application.port.out.Handbook;
 import de.ibikus.appa.hephaestus.advisor.assistant.application.service.HandbookService;
 import de.ibikus.appa.hephaestus.advisor.assistant.domain.HandbookNotReadyException;
+import de.ibikus.appa.hephaestus.advisor.assistant.domain.ModelUnavailableException;
 import de.ibikus.appa.hephaestus.advisor.assistant.domain.Page;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -51,6 +52,7 @@ class HandbookIT {
         jdbc.sql("truncate section").update();
         embeddings.embedded.clear();
         embeddings.available = true;
+        embeddings.fails = Integer.MAX_VALUE;
         embeddings.model = "fake";
     }
 
@@ -60,6 +62,20 @@ class HandbookIT {
         assertThat(embeddings.embedded).hasSize(2);
         service.load(List.of(BELLOWS, page("nieten", "Nieten aus Kupfer verbinden zwei Bleche.")));
         assertThat(embeddings.embedded).hasSize(3);
+    }
+
+    /** Half a handbook answers half of the questions, and says "I do not know" to the others as if that were true. */
+    @Test
+    void aHandbookHalfLoadedIsNotReady() {
+        embeddings.model = "new";
+        embeddings.fails = 1;
+        assertThatThrownBy(() -> service.load(List.of(BELLOWS, RIVETS))).isInstanceOf(ModelUnavailableException.class);
+        assertThat(jdbc.sql("select count(*) from section").query(Integer.class).single())
+                .isEqualTo(1);
+        assertThatThrownBy(() -> service.search("Blasebalg", 5)).isInstanceOf(HandbookNotReadyException.class);
+        embeddings.fails = Integer.MAX_VALUE;
+        service.load(List.of(BELLOWS, RIVETS));
+        assertThat(first("Blasebalg")).isEqualTo("blasebalg#a");
     }
 
     @Test

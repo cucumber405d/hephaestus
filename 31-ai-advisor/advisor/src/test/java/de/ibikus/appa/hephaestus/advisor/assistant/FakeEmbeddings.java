@@ -10,6 +10,9 @@ import java.util.Locale;
 public class FakeEmbeddings implements Embeddings {
 
     public volatile boolean available = true;
+    /** So many calls succeed, the ones after them do not. */
+    public volatile int fails = Integer.MAX_VALUE;
+
     public volatile String model = "fake";
     public final List<String> embedded = new ArrayList<>();
 
@@ -20,7 +23,7 @@ public class FakeEmbeddings implements Embeddings {
 
     @Override
     public synchronized List<float[]> embed(List<String> texts) {
-        if (!available) {
+        if (!available || fails-- <= 0) {
             throw new ModelUnavailableException("away", null);
         }
         embedded.addAll(texts);

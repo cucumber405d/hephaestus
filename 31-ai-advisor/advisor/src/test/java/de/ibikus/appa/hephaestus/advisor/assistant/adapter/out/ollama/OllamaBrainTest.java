@@ -130,7 +130,8 @@ class OllamaBrainTest {
         assertThat(reply.value().text()).isEqualTo("Besser.");
         assertThat(reply.tokens()).isEqualTo(220);
         assertThat(model.system(1)).startsWith("Aufgabe: REFLECT");
-        assertThat(model.user(1)).contains("Entwurf.", "HA-301");
+        // the whole draft: a judge who does not see a refusal or a wish would have to guess them
+        assertThat(model.user(1)).contains("Entwurf.", "HA-301", "\"answerable\":true", "\"wishQuantity\":0");
     }
 
     @Test

@@ -18,9 +18,15 @@ public final class AnswerCheck {
     private static final int MAX_QUANTITY = 99;
 
     private static final String NUMBER = "(\\d[\\d.,]*\\d|\\d)";
-    private static final Pattern EUROS =
-            Pattern.compile(NUMBER + "\\s*(?:€|EUR\\b|Euro\\b)|(?:€|EUR)\\s*" + NUMBER, Pattern.CASE_INSENSITIVE);
-    private static final Pattern PERCENTAGES = Pattern.compile(NUMBER + "\\s*(?:%|Prozent)", Pattern.CASE_INSENSITIVE);
+    private static final Pattern EUROS = Pattern.compile(
+            NUMBER + "(?:,[-–—]+)?\\s*(?:€|EUR\\b|Euro)|(?:€|EUR)\\s*" + NUMBER, Pattern.CASE_INSENSITIVE);
+    private static final Pattern PERCENTAGES =
+            Pattern.compile(NUMBER + "\\s*-?\\s*(?:%|Prozent)", Pattern.CASE_INSENSITIVE);
+
+    /** A model likes to write **90** % and to put hard spaces before a unit. */
+    private static final Pattern EMPHASIS = Pattern.compile("[*_]");
+
+    private static final Pattern SPACE = Pattern.compile("\\p{Zs}");
 
     private AnswerCheck() {}
 
@@ -85,7 +91,8 @@ public final class AnswerCheck {
 
     private static Set<BigDecimal> amounts(Pattern pattern, String text) {
         var amounts = new HashSet<BigDecimal>();
-        var matcher = pattern.matcher(text);
+        var plain = SPACE.matcher(EMPHASIS.matcher(text).replaceAll("")).replaceAll(" ");
+        var matcher = pattern.matcher(plain);
         while (matcher.find()) {
             for (int group = 1; group <= matcher.groupCount(); group++) {
                 if (matcher.group(group) != null) {

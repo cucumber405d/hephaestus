@@ -3,11 +3,14 @@ package de.ibikus.appa.hephaestus.advisor.assistant;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.sun.net.httpserver.HttpServer;
+import de.ibikus.appa.hephaestus.advisor.assistant.application.service.HandbookService;
+import de.ibikus.appa.hephaestus.advisor.assistant.domain.Page;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -19,7 +22,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
@@ -34,6 +36,7 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 class FailuresIT {
 
     private enum Mood {
+        FINE,
         HANGS,
         FAILS,
         SLOW
@@ -47,7 +50,7 @@ class FailuresIT {
     MockMvc mvc;
 
     @Autowired
-    JdbcClient jdbc;
+    HandbookService handbook;
 
     @BeforeAll
     static void start() throws IOException {
@@ -100,10 +103,8 @@ class FailuresIT {
     /** Every single call is fast enough, the question as a whole is not. */
     @Test
     void theDeadlineOfTheQuestionHoldsForAllCallsTogether() throws Exception {
-        jdbc.sql("""
-                        insert into section (id, model, page, page_hash, position, title, text, embedding)
-                        values ('a#b', 'bge-m3', 'a', 'h', 0, 'A', 'B', '[0.1,0.2]')
-                        """).update();
+        mood = Mood.FINE;
+        handbook.load(List.of(Page.parse("a", "# A\n\n## B {#b}\nC")));
         assertUnavailable(Mood.SLOW, Duration.ofSeconds(4));
         assertThat(CALLS).hasValueGreaterThan(1);
     }

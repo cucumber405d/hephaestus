@@ -38,6 +38,8 @@ def chat(messages):
     if task == "SUMMARY":
         return {"content": SCENARIOS["summary"]}
     user = messages[1]["content"]
+    if task == "REFLECT":  # finds nothing to improve
+        return {"content": html.unescape(re.search(r"<entwurf>(.*?)</entwurf>", user, re.S).group(1))}
     question = html.unescape(re.search(r"<frage>(.*?)</frage>", user, re.S).group(1))
     scenario = SCENARIOS["questions"].get(question, {})
     reply = scenario.get(task)

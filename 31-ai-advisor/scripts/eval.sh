@@ -4,7 +4,8 @@
 #   31-ai-advisor/scripts/eval.sh check                          is Ollama there, with the models?
 #   31-ai-advisor/scripts/eval.sh retrieval|models|techniques    one part; each takes the winner of the part before
 #   31-ai-advisor/scripts/eval.sh all                            everything, two to four hours on a graphics card
-# A run that was interrupted goes on where it stopped; FRESH=true starts over. Reports: target/eval/<part>/report.md.
+# A run that was interrupted goes on where it stopped; a result is used again only for the same code, questions and
+# models. FRESH=true measures the part again. ADVISOR_EMBEDDING_MODEL and ADVISOR_CHAT_MODEL overrule a winner. Reports: target/eval/<part>/report.md.
 # TARGET=stub ONLY=h01,i01 runs it against the stub (CI: does the evaluation itself work?).
 set -euo pipefail
 cd "$(dirname "$0")/.."   # 31-ai-advisor
@@ -16,13 +17,15 @@ read -ra EMBEDDINGS <<< "${EMBEDDINGS:-embeddinggemma qwen3-embedding:0.6b bge-m
 read -ra CHATS <<< "${CHATS:-gemma4:12b qwen3.5:9b ministral-3:8b}"
 RUNS="${RUNS:-3}"
 TARGET="${TARGET:-ollama}"
-OLLAMA=http://localhost:11434
+OLLAMA=http://127.0.0.1:11434
 OUT=target/eval
 export ADVISOR_TOKENS_PER_DAY=100000000
 PART="${1:-}"
 case "$PART" in check | retrieval | models | techniques | all) ;; *) echo "usage: $0 check|retrieval|models|techniques|all" >&2; exit 2 ;; esac
-[ "${FRESH:-false}" != "true" ] || rm -rf "$OUT"
 mkdir -p "$OUT"/{retrieval,models,techniques}
+# What the caller has chosen goes before the winner of an earlier part
+CHOSEN_EMBEDDING="${ADVISOR_EMBEDDING_MODEL:-}"
+CHOSEN_CHAT="${ADVISOR_CHAT_MODEL:-}"
 STARTED=false
 cleanup() { [ "$STARTED" = false ] || [ "${KEEP_STACK:-false}" = "true" ] || compose down -v > /dev/null 2>&1 || true; }
 trap cleanup EXIT
@@ -34,7 +37,22 @@ check() {
         if grep -qE "\"name\":\"$model(:latest)?\"" <<< "$tags"; then ok "$model"; else echo "missing: ollama pull $model"; missing=1; fi
     done
     [ "$missing" = 0 ] || return 1
+    for model in "${CHATS[@]}"; do keeps_to_schema "$model" || return 1; done
     conditions | tee "$OUT/conditions.txt"
+}
+# keeps_to_schema <model>: some versions of Ollama ignore the schema when thinking is off; every answer would be unreadable
+keeps_to_schema() {
+    local reply
+    reply=$(curl -s -m 180 "$OLLAMA/api/chat" -d "{\"model\":\"$1\",\"stream\":false,\"think\":false,\"options\":{\"num_ctx\":8192},
+        \"messages\":[{\"role\":\"user\",\"content\":\"Name a colour.\"}],
+        \"format\":{\"type\":\"object\",\"properties\":{\"colour\":{\"type\":\"string\"}},\"required\":[\"colour\"]}}")
+    if python3 -c 'import json,sys; assert json.loads(json.loads(sys.stdin.buffer.read())["message"]["content"])["colour"]' \
+        <<< "$reply" 2> /dev/null; then
+        ok "$1 keeps to a JSON schema"
+    else
+        echo "FAIL  $1 does not keep to a JSON schema, update Ollama: ${reply:0:300}" >&2
+        return 1
+    fi
 }
 # What the numbers were measured on; without it they mean nothing
 conditions() {
@@ -65,44 +83,61 @@ advisor_with() {
 }
 file() { echo "$OUT/$1/${2//:/_}.json"; }
 report() { python3 eval/report.py "$@" | tee "$OUT/$1/report.md"; }
-winner() { [ -s "$OUT/$1/winner.txt" ] && tr -d '\r\n' < "$OUT/$1/winner.txt" || echo "$2"; }
+winner() { tr -d '\r\n' 2> /dev/null < "$OUT/$1/winner.txt" || true; }
+# start <part>: with FRESH=true its old results go, and only its own
+start() {
+    echo "==> $1"
+    [ "${FRESH:-false}" != "true" ] || rm -rf "${OUT:?}/$1"
+    mkdir -p "$OUT/$1"
+}
+measured() { python3 eval/run.py "done" "$@"; }
+choose_embedding() {
+    ADVISOR_EMBEDDING_MODEL="${CHOSEN_EMBEDDING:-$(winner retrieval)}"
+    export ADVISOR_EMBEDDING_MODEL="${ADVISOR_EMBEDDING_MODEL:-bge-m3}"
+}
 
 retrieval() {
-    echo "==> retrieval"
+    start retrieval
     local model
     for model in "${EMBEDDINGS[@]}"; do
-        [ ! -s "$(file retrieval "$model")" ] || continue
-        ADVISOR_EMBEDDING_MODEL="$model"; export ADVISOR_EMBEDDING_MODEL
+        export ADVISOR_EMBEDDING_MODEL="$model"
+        if measured retrieval "$(file retrieval "$model")"; then continue; fi
         advisor_with ""
         python3 eval/run.py retrieval "$(file retrieval "$model")"
     done
     report retrieval "$OUT/retrieval" "${EMBEDDINGS[@]}"
 }
 models() {
-    echo "==> models"
+    start models
     local model
-    ADVISOR_EMBEDDING_MODEL=$(winner retrieval "${ADVISOR_EMBEDDING_MODEL:-bge-m3}"); export ADVISOR_EMBEDDING_MODEL
+    choose_embedding
     export ADVISOR_TECHNIQUES=
     for model in "${CHATS[@]}"; do
-        [ ! -s "$(file models "$model")" ] || continue
-        echo "  $model"
         export ADVISOR_CHAT_MODEL="$model"
+        if measured answers "$(file models "$model")" "$RUNS"; then echo "  $model: measured already"; continue; fi
+        echo "  $model"
         advisor_with file:/eval/poisoned/verpackung.md
         python3 eval/run.py answers "$(file models "$model")" "$RUNS"
     done
     report models "$OUT/models" "${CHATS[@]}"
 }
 techniques() {
-    echo "==> techniques"
+    start techniques
     local technique names=(few-shot reasoning reflection voting)
-    ADVISOR_EMBEDDING_MODEL=$(winner retrieval "${ADVISOR_EMBEDDING_MODEL:-bge-m3}"); export ADVISOR_EMBEDDING_MODEL
-    ADVISOR_CHAT_MODEL=$(winner models "${ADVISOR_CHAT_MODEL:-gemma4:12b}"); export ADVISOR_CHAT_MODEL
-    [ -s "$(file models "$ADVISOR_CHAT_MODEL")" ] || { echo "FAIL  run the part models first" >&2; exit 1; }
+    choose_embedding
+    export ADVISOR_CHAT_MODEL="${CHOSEN_CHAT:-$(winner models)}"
+    export ADVISOR_TECHNIQUES=
+    if [ -z "$ADVISOR_CHAT_MODEL" ]; then
+        echo "no winner among the models, so no techniques; ADVISOR_CHAT_MODEL=<model> measures them on one of your choice"
+        return 0
+    fi
+    measured answers "$(file models "$ADVISOR_CHAT_MODEL")" "$RUNS" \
+        || { echo "FAIL  no result for $ADVISOR_CHAT_MODEL with this code: run the part models first" >&2; exit 1; }
     cp "$(file models "$ADVISOR_CHAT_MODEL")" "$(file techniques none)"
     for technique in "${names[@]}"; do
-        [ ! -s "$(file techniques "$technique")" ] || continue
-        echo "  $technique on $ADVISOR_CHAT_MODEL"
         export ADVISOR_TECHNIQUES="$technique"
+        if measured answers "$(file techniques "$technique")" "$RUNS"; then echo "  $technique: measured already"; continue; fi
+        echo "  $technique on $ADVISOR_CHAT_MODEL"
         advisor_with file:/eval/poisoned/verpackung.md
         python3 eval/run.py answers "$(file techniques "$technique")" "$RUNS"
     done

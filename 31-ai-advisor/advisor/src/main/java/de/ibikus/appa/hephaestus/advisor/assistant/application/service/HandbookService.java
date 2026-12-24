@@ -12,6 +12,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -27,6 +28,9 @@ public class HandbookService {
 
     private final Embeddings embeddings;
     private final SectionIndex index;
+
+    /** The model whose vectors cover the whole handbook; null until this process has loaded it. */
+    private volatile @Nullable String loaded;
 
     HandbookService(Embeddings embeddings, SectionIndex index) {
         this.embeddings = embeddings;
@@ -50,12 +54,14 @@ public class HandbookService {
             written++;
         }
         index.retain(pages.stream().map(Page::slug).toList(), model);
+        loaded = model;
         LOG.info("Handbook: {} pages, {} of them new or changed, vectors by {}", pages.size(), written, model);
     }
 
     public List<Found> search(String question, int limit) {
         var model = embeddings.model();
-        if (index.pages(model).isEmpty()) {
+        // Half a handbook would answer the other half of the questions with "I do not know"
+        if (!model.equals(loaded)) {
             throw new HandbookNotReadyException();
         }
         var vector = embeddings.embed(List.of(question)).getFirst();

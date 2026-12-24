@@ -59,10 +59,9 @@ final class Prompts {
                 + "\n</fehler>";
     }
 
-    static String reflect(String question, Evidence evidence, Draft draft) {
-        return evidence(question, evidence, History.EMPTY) + "\n<entwurf sources=\""
-                + escape(draft.sources().toString()) + "\" items=\""
-                + escape(draft.items().toString()) + "\">" + escape(draft.text()) + "</entwurf>";
+    /** @param draft the draft as the JSON the model has written, with its refusal or its wish */
+    static String reflect(String question, Evidence evidence, String draft) {
+        return evidence(question, evidence, History.EMPTY) + "\n<entwurf>" + escape(draft) + "</entwurf>";
     }
 
     static String conversation(History history) {

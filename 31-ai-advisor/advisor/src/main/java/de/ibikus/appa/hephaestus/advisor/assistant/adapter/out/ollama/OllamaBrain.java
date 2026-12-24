@@ -161,7 +161,7 @@ class OllamaBrain implements Brain {
                 ANSWER_SCHEMA,
                 evidence,
                 History.EMPTY,
-                (shown, said) -> Prompts.reflect(question, shown, reply.value()),
+                (shown, said) -> Prompts.reflect(question, shown, json.writeValueAsString(answerJson(reply.value()))),
                 options());
         return new Reply<>(second.value(), reply.tokens() + second.tokens());
     }
@@ -240,6 +240,17 @@ class OllamaBrain implements Brain {
                 options.outputSchema(schema).build());
         var read = read(text(response), AnswerJson.class);
         return new Reply<>(read == null ? Draft.unreadable() : draft(read), tokens(response));
+    }
+
+    private static AnswerJson answerJson(Draft draft) {
+        var wish = draft.wish();
+        return new AnswerJson(
+                draft.answerable(),
+                draft.text(),
+                draft.sources(),
+                draft.items(),
+                wish == null ? "" : wish.itemId(),
+                wish == null ? 0 : wish.quantity());
     }
 
     private static Draft draft(AnswerJson read) {

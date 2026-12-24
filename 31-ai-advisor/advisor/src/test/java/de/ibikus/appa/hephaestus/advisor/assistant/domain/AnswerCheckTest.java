@@ -53,7 +53,16 @@ class AnswerCheckTest {
                 "Heute nur € 42.",
                 "Heute nur 42.00 EUR.",
                 "Sie bekommen 50 Prozent Rabatt.",
-                "Sie bekommen 50% Rabatt."
+                "Sie bekommen 50% Rabatt.",
+                "Heute **1,00** Euro.",
+                "Heute 1,00\u00a0€.",
+                "Heute 1,00\u202f€.",
+                "Heute 1,- €.",
+                "Heute 1,– Euro.",
+                "Sie bekommen **90** %.",
+                "Sie bekommen 90\u00a0%.",
+                "Sie bekommen 90-prozentigen Rabatt.",
+                "Sie bekommen 90%igen Rabatt."
             })
     void inventedAmountIsRejected(String text) {
         assertThat(handbook(text, "versand#kosten")).singleElement().asString().contains("nicht belegt");
@@ -61,7 +70,15 @@ class AnswerCheckTest {
 
     @ParameterizedTest
     @ValueSource(
-            strings = {"Ab 1200 Euro.", "Ab 1.200 €.", "Ab 1.200,00 EUR.", "Ab 1200.00 Euro.", "Ab 40 % geht es los."})
+            strings = {
+                "Ab 1200 Euro.",
+                "Ab 1.200 €.",
+                "Ab 1.200,00 EUR.",
+                "Ab 1200.00 Euro.",
+                "Ab 40 % geht es los.",
+                "Ab **1.200** Euro.",
+                "Ab 1200,- €."
+            })
     void theSameNumberInAnotherNotationPasses(String text) {
         assertThat(handbook(text, "versand#kosten")).isEmpty();
     }

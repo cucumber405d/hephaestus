@@ -1,9 +1,10 @@
 # Shared helpers of the 31 scripts (sourced from 31-ai-advisor): the stack, its URLs, HTTP and JSON.
 # shellcheck shell=bash
 PROJECT=hephaestus-31
-ADVISOR=http://localhost:18310
-WORKSHOP=http://localhost:18311
-STUB=http://localhost:18312
+# 127.0.0.1 and not localhost: Windows tries ::1 first, waits, and every measured answer gets two seconds longer
+ADVISOR=http://127.0.0.1:18310
+WORKSHOP=http://127.0.0.1:18311
+STUB=http://127.0.0.1:18312
 export ADVISOR WORKSHOP STUB
 
 compose() { MSYS_NO_PATHCONV=1 docker compose -f compose.yaml -p "$PROJECT" --profile stub "$@"; }
