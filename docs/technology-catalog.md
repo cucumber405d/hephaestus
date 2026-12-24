@@ -222,7 +222,7 @@
 
 | Технология | Прио | Зачем |
 |---|---|---|
-| Spring AI (ChatClient, RAG, pgvector, MCP server/client) | ○ | Один AI-микросервис в общей системе |
+| **Spring AI** 2.1: `ChatModel`, RAG на pgvector, MCP server/client; модель — Ollama | ◆ | Помощник мастерской: ответы с источником, инструменты только для чтения, оценка модели (31) |
 | LangChain4j | ○ | Альтернатива |
 
 ---

@@ -1,0 +1,59 @@
+# Configuration from environment variables only: PORT, SPRING_DATASOURCE_URL|USERNAME|PASSWORD, OLLAMA_URL,
+# WORKSHOP_URL, ADVISOR_CHAT_MODEL, ADVISOR_EMBEDDING_MODEL, HANDBOOK_EXTRA,
+# ADVISOR_TECHNIQUES (few-shot, reasoning, reflection, voting), ADVISOR_TOKENS_PER_CONVERSATION,
+# ADVISOR_TOKENS_PER_DAY.
+spring:
+  application:
+    name: advisor
+  main:
+    banner-mode: off
+  lifecycle:
+    # must stay below the stop grace period of the container
+    timeout-per-shutdown-phase: 20s
+  threads:
+    virtual:
+      enabled: true
+  jackson:
+    default-property-inclusion: non_null
+  http:
+    clients:
+      connect-timeout: 2s
+      # one call of the model
+      read-timeout: 60s
+  ai:
+    retry:
+      # By default ten tries with growing pauses, minutes in all: a customer gets a 503 at once instead. 0 and not 1:
+      # Spring AI 2.1 hands this number on as the retries after the first call (FailuresIT counts the calls)
+      max-attempts: 0
+    ollama:
+      base-url: ${OLLAMA_URL:http://localhost:11434}
+      chat:
+        model: ${ADVISOR_CHAT_MODEL:gemma4:12b}
+      embedding:
+        model: ${ADVISOR_EMBEDDING_MODEL:embeddinggemma}
+
+advisor:
+  model:
+    techniques: ${ADVISOR_TECHNIQUES:}
+  handbook:
+    extra: ${HANDBOOK_EXTRA:}
+  limits:
+    tokens-per-conversation: ${ADVISOR_TOKENS_PER_CONVERSATION:20000}
+    tokens-per-day: ${ADVISOR_TOKENS_PER_DAY:500000}
+  workshop:
+    url: ${WORKSHOP_URL:http://localhost:18311}
+
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+logging:
+  structured:
+    format:
+      console: ecs

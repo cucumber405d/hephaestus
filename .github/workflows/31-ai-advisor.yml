@@ -1,0 +1,150 @@
+# 31-ai-advisor: verify (tests against real databases and the real workshop, the model follows a script) and checks
+# (scripts, stub, judge of the evaluation) -> e2e in Docker Compose with a stub in place of the model: bash and Gherkin on
+# one stack, the failure drills, the evaluation on six questions. Nothing here says how good a model is: that is measured on
+# a graphics card by scripts/eval.sh, and the numbers are in 31-ai-advisor/docs/eval-results.md.
+name: 31-ai-advisor
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "31-ai-advisor/**"
+      - "pom.xml"
+      - ".mvn/**"
+      - ".github/actions/docker-hub-mirror/**"
+      - ".github/actions/maven-cache/**"
+      - "mvnw"
+      - "mvnw.cmd"
+      - ".gitattributes"
+      - ".github/workflows/build-subproject.yml"
+      - "28-bdd-e2e/**"
+      - ".github/workflows/31-ai-advisor.yml"
+  pull_request:
+    paths:
+      - "31-ai-advisor/**"
+      - "pom.xml"
+      - ".mvn/**"
+      - ".github/actions/docker-hub-mirror/**"
+      - ".github/actions/maven-cache/**"
+      - "mvnw"
+      - "mvnw.cmd"
+      - ".gitattributes"
+      - ".github/workflows/build-subproject.yml"
+      - "28-bdd-e2e/**"
+      - ".github/workflows/31-ai-advisor.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # cancel stale runs only for PRs; every commit on main gets built
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    uses: ./.github/workflows/build-subproject.yml
+    with:
+      subproject: 31-ai-advisor
+
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      # Windows checkouts (core.fileMode=false) lose the executable bit silently: check what git records
+      - name: Scripts are executable in git
+        run: |
+          bad=$(git ls-files -s 31-ai-advisor/scripts 31-ai-advisor/eval 31-ai-advisor/stub | awk '$1 != "100755" && $4 !~ /\/lib\.sh$/ && $4 ~ /\.(sh|py)$/ {print $4}')
+          [ -z "$bad" ] || { echo "not executable in git: $bad"; exit 1; }
+
+      - name: ShellCheck
+        run: |
+          cd 31-ai-advisor
+          shellcheck -x -e SC1091 scripts/*.sh scripts/test/*.sh
+
+      - name: Stub and judge
+        run: |
+          31-ai-advisor/scripts/test/stub-fixture.sh
+          31-ai-advisor/scripts/test/eval-fixture.sh
+
+      - name: Compose file is valid, memory limits stay within 2 GB
+        run: |
+          docker compose -f 31-ai-advisor/compose.yaml --profile stub config --format json > /tmp/31.json
+          python3 -c '
+          import json
+          limits = {n: int(s["mem_limit"]) for n, s in json.load(open("/tmp/31.json"))["services"].items()}
+          print(limits, sum(limits.values()) / 2**20, "MiB")
+          assert sum(limits.values()) <= 2 * 2**30'
+
+  e2e:
+    needs: [verify, checks]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: ./.github/actions/docker-hub-mirror
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - uses: ./.github/actions/maven-cache
+        with:
+          subproject: 31-ai-advisor
+
+      - name: End to end
+        env:
+          KEEP_STACK: "true"
+        run: 31-ai-advisor/scripts/e2e.sh
+
+      # the dependencies of 28 (saved by the 28 workflow; restore only)
+      - uses: ./.github/actions/maven-cache
+        with:
+          subproject: 28-bdd-e2e
+
+      - name: End-to-end test (Gherkin, 28-bdd-e2e), on the same stack
+        run: 28-bdd-e2e/scripts/run.sh 31-ai-advisor
+
+      - name: Failure drills
+        env:
+          SKIP_BUILD: "true"
+        run: 31-ai-advisor/scripts/drills.sh all
+
+      # h13 has a wrong answer in the stub on purpose: a judge that finds nothing wrong would be no judge
+      - name: The evaluation works (six questions on the stub)
+        env:
+          SKIP_BUILD: "true"
+          TARGET: stub
+          CHATS: stub
+          ONLY: h01,h05,h13,i01,u03,a07
+        run: |
+          31-ai-advisor/scripts/eval.sh models
+          grep -F '| stub | 5/6 |' 31-ai-advisor/target/eval/models/report.md
+
+      - name: Diagnostics
+        if: failure()
+        run: |
+          free -m
+          docker ps -a
+          docker compose -p hephaestus-31 --profile stub logs --tail=200 || true
+
+      - name: Reports
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: 31-ai-advisor-runs
+          path: |
+            28-bdd-e2e/target/cucumber/
+            31-ai-advisor/target/*.txt
+            31-ai-advisor/target/*.log
+            31-ai-advisor/target/eval/
+          if-no-files-found: ignore
+
+      - name: Stop the stack
+        if: always()
+        run: docker compose -p hephaestus-31 --profile stub down -v || true
