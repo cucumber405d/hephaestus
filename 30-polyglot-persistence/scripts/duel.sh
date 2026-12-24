@@ -70,7 +70,7 @@ json.dump(ids[::max(1,len(ids)//10000)],open(sys.argv[2],"w"))' "target/items-$C
     able PostgreSQL "database rejects a blade length that is text" not card_sql 1 '{"bladeLengthCm": "long"}'
     able MongoDB "database rejects a blade length that is text" not card_mongo 1 '{"bladeLengthCm": "long"}'
     able PostgreSQL "database rejects a negative price" not card_sql -1 '{"bladeLengthCm": 1}'
-    able MongoDB "database rejects a negative price" not card_mongo -1 '{"bladeLengthCm": 1}'
+    able MongoDB "database rejects a negative price" not card_mongo -1 '{bladeLengthCm: NumberDecimal("1")}'
     # A right card gets in on both sides, otherwise the three refusals prove nothing
     card_sql 1 '{"bladeLengthCm": 1}' || fail "PostgreSQL rejects a right card too"
     card_mongo 1 '{bladeLengthCm: NumberDecimal("1")}' > /dev/null || fail "MongoDB rejects a right card too"

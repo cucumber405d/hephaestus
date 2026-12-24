@@ -2,7 +2,7 @@
 # Puts the same generated items into the databases themselves (100 000 POSTs would measure HTTP): PostgreSQL by COPY,
 # MongoDB by mongoimport, both with the price history the services write. What was there before is gone. When the search
 # runs, waits until Debezium and Kafka have carried everything into the index.
-#   30-polyglot-persistence/scripts/load.sh <count> [cards|search]     (default: every store that runs)
+#   30-polyglot-persistence/scripts/load.sh <count>     (every store that runs)
 set -euo pipefail
 cd "$(dirname "$0")/.."   # 30-polyglot-persistence
 # shellcheck source=lib.sh

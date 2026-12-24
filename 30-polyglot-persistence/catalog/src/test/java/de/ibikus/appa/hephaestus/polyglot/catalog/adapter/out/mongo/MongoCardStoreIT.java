@@ -56,7 +56,11 @@ class MongoCardStoreIT extends CardStoreContract {
         var withoutPlates = armor(new Document("steel", "C60"));
         var platesAsText = armor(new Document("plates", "twelve"));
 
-        for (var wrong : List.of(withoutPlates, platesAsText)) {
+        // Right in everything but the price, otherwise the refusal would prove nothing about it
+        var negativePrice = armor(new Document("plates", new Decimal128(new BigDecimal(12))));
+        negativePrice.get("price", Document.class).put("amount", new Decimal128(new BigDecimal("-1")));
+
+        for (var wrong : List.of(withoutPlates, platesAsText, negativePrice)) {
             assertThatThrownBy(() -> database.getCollection("item").insertOne(wrong))
                     .isInstanceOf(MongoWriteException.class)
                     .hasMessageContaining("failed validation");

@@ -5,6 +5,7 @@ import de.ibikus.appa.hephaestus.polyglot.search.application.port.out.ChangeFeed
 import de.ibikus.appa.hephaestus.polyglot.search.application.port.out.ItemIndex;
 import de.ibikus.appa.hephaestus.polyglot.search.domain.FeedProgress;
 import de.ibikus.appa.hephaestus.polyglot.search.domain.Generation;
+import de.ibikus.appa.hephaestus.polyglot.search.domain.IndexUnavailableException;
 import java.time.Clock;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
@@ -43,7 +44,7 @@ public class IndexGenerations {
     }
 
     /** Goes on with the live index, or builds the first one. */
-    public synchronized void start() {
+    private void start() {
         var found = index.live();
         if (found.isPresent()) {
             // Also what an interrupted rebuild has left behind
@@ -68,10 +69,16 @@ public class IndexGenerations {
         return new Generation(running.index(), Generation.State.BUILDING, lag(running));
     }
 
-    /** Called again and again: moves the alias once the new generation has caught up. */
+    /**
+     * Called again and again: starts the projection, also when OpenSearch or Kafka come later than this service, and
+     * moves the alias once a new generation has caught up.
+     */
     public synchronized void advance() {
         var running = building;
         if (running == null) {
+            if (live == null) {
+                start();
+            }
             return;
         }
         var progress = running.feed().progress();
@@ -107,7 +114,7 @@ public class IndexGenerations {
         }
         running = live;
         if (running == null) {
-            throw new IllegalStateException("The projection has not been started");
+            throw new IndexUnavailableException("The projection has not started yet");
         }
         return new Generation(running.index(), Generation.State.LIVE, lag(running));
     }

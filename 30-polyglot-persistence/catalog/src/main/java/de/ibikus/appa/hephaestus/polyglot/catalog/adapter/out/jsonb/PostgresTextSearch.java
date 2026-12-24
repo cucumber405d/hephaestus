@@ -27,7 +27,7 @@ class PostgresTextSearch implements TextSearch {
      */
     private static final String SEARCH = """
             with query as materialized (
-                select websearch_to_tsquery('german', :text) as words
+                select plainto_tsquery('german', :text) as words
             ), found as materialized (
                 select id, name, category, ts_rank(search, words) + word_similarity(:text, name) as score
                 from item, query

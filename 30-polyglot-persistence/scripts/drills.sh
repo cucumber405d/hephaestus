@@ -43,6 +43,8 @@ drill_1() {
     wait_equal 30 > /dev/null || fail "drill 1: the index does not follow before the failure"
     compose stop opensearch > /dev/null 2>&1
     [ "$(code "$SEARCH/api/search?q=Hufnagel")" = 503 ] || fail "drill 1 NOT STAGED: the search still answers"
+    # The search has to survive its own restart during the outage, too
+    compose restart search > /dev/null 2>&1
     for id in $ids; do
         [ "$(put "$CATALOG/api/items/$id/price" 1 "$NEW_PRICE")" = 200 ] && accepted=$((accepted + 1))
     done
@@ -74,21 +76,24 @@ drill_2() {
     row 2 index-deleted "$here" "$there" "503 without the index, rebuilt from the topic in ${seconds}s" "$result"
 }
 
-# versions: the sum of all item versions in the live index; it can only fall if an item falls back to an old state
-versions() {
-    curl -sf -X POST "$OPENSEARCH/items/_search" -H 'Content-Type: application/json' \
-        -d '{"size":0,"aggs":{"versions":{"sum":{"field":"version"}}}}' | json aggregations.versions.value
-}
+# written: the number of the last write the live index has accepted; a refused version does not raise it
+written() { curl -sf "$OPENSEARCH/items/_stats?level=shards" | python3 -c 'import json,sys
+print(next(iter(json.load(sys.stdin)["indices"].values()))["shards"]["0"][0]["seq_no"]["max_seq_no"])'; }
 # committed <group>: the offset the group will go on from
 committed() {
     compose exec -T kafka /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe \
         --offsets --group "$1" 2> /dev/null | tr -d '\r' | awk '$2 == "catalog.public.item" {print $4}'
 }
 drill_3() {
-    local before sum group last seen fallen=0 looks=0 here there result start
+    local before group last accepted changed here there result start id
     [ "$(checksum_catalog | cut -d: -f1)" -ge 100 ] || add_items 100 > /dev/null
-    before=$(wait_equal 30) || fail "drill 3: the index does not follow before the failure"
-    sum=$(versions)
+    wait_equal 30 > /dev/null || fail "drill 3: the index does not follow before the failure"
+    # The counter has to move with a real change, otherwise its standstill below would prove nothing
+    accepted=$(written)
+    id=$(add_items 1)
+    before=$(wait_equal 30) || fail "drill 3: the index does not follow"
+    changed=$(written)
+    [ "$changed" -gt "$accepted" ] || fail "drill 3: item $id did not raise the counter of accepted writes"
     group=$(status index)
     last=$(committed "$group")
     compose stop search > /dev/null 2>&1
@@ -97,17 +102,15 @@ drill_3() {
         || fail "drill 3 NOT STAGED: $(tail -3 target/drill-3.log)"
     [ "$(committed "$group")" = 0 ] && [ "$last" -gt 100 ] || fail "drill 3 NOT STAGED: the group does not begin at 0"
     compose start search > /dev/null 2>&1
-    # The old changes come by again, one after the other: look at the index itself until the service has read them all
     start=$SECONDS
-    until [ "$(status lag)" = 0 ]; do
-        seen=$(versions)
-        looks=$((looks + 1))
-        [ "$seen" = "$sum" ] || fallen=$((fallen + 1))
+    until [ "$(committed "$group")" = "$last" ]; do
         [ $((SECONDS - start)) -lt 90 ] || break
+        sleep 1
     done
+    accepted=$(written)
     here=$(checksum_catalog); there=$(checksum_search); result=$(verdict "$here" "$there")
-    { [ "$there" = "$before" ] && [ "$fallen" = 0 ] && [ "$(committed "$group")" = "$last" ]; } || result=FAIL
-    row 3 topic-read-twice "$here" "$there" "$last records read again, $fallen of $looks looks saw older versions" "$result"
+    { [ "$there" = "$before" ] && [ "$accepted" = "$changed" ] && [ "$(committed "$group")" = "$last" ]; } || result=FAIL
+    row 3 topic-read-twice "$here" "$there" "$last records read again, $((accepted - changed)) of them written" "$result"
 }
 
 # baskets <expected quantity>: how many of the 20 baskets still hold it

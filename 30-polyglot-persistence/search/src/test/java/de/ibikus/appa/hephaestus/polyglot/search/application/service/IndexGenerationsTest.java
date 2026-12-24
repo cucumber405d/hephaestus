@@ -53,7 +53,7 @@ class IndexGenerationsTest {
     void withoutALiveIndexItBuildsOne() {
         when(index.live()).thenReturn(Optional.empty());
 
-        generations.start();
+        generations.advance();
 
         verify(index).create(NEW);
         verify(index, never()).makeLive(anyString());
@@ -98,7 +98,7 @@ class IndexGenerationsTest {
     @Test
     void doesNotGoLiveBeforeTheCatalogHasSentAnything() {
         when(index.live()).thenReturn(Optional.empty());
-        generations.start();
+        generations.advance();
 
         generations.advance();
         generations.advance();
@@ -147,9 +147,23 @@ class IndexGenerationsTest {
         assertThat(generations.current().state()).isEqualTo(Generation.State.LIVE);
     }
 
+    @Test
+    void startsLaterWhenOpenSearchWasAwayAtTheStart() {
+        when(index.live())
+                .thenThrow(new IndexUnavailableException("OpenSearch is away"))
+                .thenReturn(Optional.of(OLD));
+
+        assertThatThrownBy(generations::advance).isInstanceOf(IndexUnavailableException.class);
+        assertThatThrownBy(generations::current).isInstanceOf(IndexUnavailableException.class);
+        generations.advance();
+
+        assertThat(feeds.open).containsOnlyKeys(OLD);
+        assertThat(generations.current().state()).isEqualTo(Generation.State.LIVE);
+    }
+
     private void startWith(String live) {
         when(index.live()).thenReturn(Optional.of(live));
-        generations.start();
+        generations.advance();
     }
 
     /** Feeds whose progress the test decides. */

@@ -85,10 +85,16 @@ class PostgresTextSearchIT {
     /** What people type into a search field must never reach the query language of the database. */
     @Test
     void operatorsAndQuotesAreJustText() {
-        create("Schmiedehammer Nordwind", Category.TOOLS, "handleWood", "Esche");
+        create("Hammer Nordwind", Category.TOOLS, "handleWood", "Esche");
+        create("Hammer Morgenrot", Category.TOOLS, "handleWood", "Esche");
+        create("Amboss Nordwind", Category.TOOLS, "handleWood", "Esche");
+
+        assertThat(find("-Hammer", null)).isEqualTo(find("Hammer", null));
+        assertThat(find("Hammer -Nordwind", null)).isEqualTo(find("Hammer Nordwind", null));
+        assertThat(find("Hammer or Amboss", null).total()).isLessThan(3);
 
         for (var text : List.of("' or 1=1 --", "hammer & | !", "\"hammer", "(:*", "%")) {
-            assertThat(find(text, null).total()).as(text).isLessThanOrEqualTo(1);
+            assertThat(find(text, null).total()).as(text).isLessThan(3);
         }
     }
 
