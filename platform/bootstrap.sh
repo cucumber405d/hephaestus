@@ -33,7 +33,12 @@ if kubectl -n argocd get application argocd >/dev/null 2>&1; then
     echo "==> Argo CD already manages itself, skipping Helm"
 else
     echo "==> Argo CD $ARGOCD_CHART_VERSION"
-    helm repo add argo https://argoproj.github.io/argo-helm --force-update >/dev/null
+    # One lost connection must not end the whole installation (it did in the CI of 23): five tries
+    for attempt in 1 2 3 4 5; do
+        helm repo add argo https://argoproj.github.io/argo-helm --force-update >/dev/null && break
+        [ "$attempt" -lt 5 ] || { echo "FAIL  the Helm repository of Argo CD does not answer" >&2; exit 1; }
+        sleep $((attempt * 5))
+    done
     helm upgrade --install argocd argo/argo-cd --version "$ARGOCD_CHART_VERSION" \
         --namespace argocd --create-namespace -f argocd/values.yaml --wait --timeout 10m
 fi
@@ -74,10 +79,15 @@ spec:
         maxDuration: 3m
 YAML
 
+# smoke.sh checks the catalog and Grafana, which the light profiles do not have
+case "$PROFILE" in
+    minimal | full) NEXT="05-platform-gitops/scripts/smoke.sh $PROFILE" ;;
+    *) NEXT="wait until every Application is Synced and Healthy, then docs/start.md of the profile's subproject" ;;
+esac
 cat <<INFO
 
 Argo CD is syncing the platform. Watch:  kubectl -n argocd get applications -w
 UI (once the gateway is up): http://argocd.localtest.me   user admin, password: see below (not printed: logs leak)
   kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d; echo
-Then:                         05-platform-gitops/scripts/smoke.sh $PROFILE
+Then:                         $NEXT
 INFO

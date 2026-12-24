@@ -45,6 +45,7 @@ Shared domain: "Hephaestus' Workshop" (orders, inventory, forge, payment, delive
 - Домен: [docs/domain.md](docs/domain.md)
 - Каталог технологий: [docs/technology-catalog.md](docs/technology-catalog.md)
 - Решения: [docs/adr/](docs/adr/)
+- Архитектура (arc42): [docs/arc42/README.md](docs/arc42/README.md), модель C4: [docs/architecture/workspace.dsl](docs/architecture/workspace.dsl)
 - Старт: [docs/start.md](docs/start.md)
 - Дальше: [docs/follow-ups.md](docs/follow-ups.md)
 

@@ -123,7 +123,7 @@ BDD печатает историю саги только при падении 
 | catalog-jvm / catalog-native from zero: cold s, then warm: warm s (warm < cold) | 01 Outline × 2: ноль подов ≤ 300 с, первый ответ 200, второй 200 и быстрее; времена печатаются |
 | 50 concurrent connections: up to N pods (N > 1) | 02: fortio изнутри кластера, пик подов за 40 с > 1 |
 | back to zero N s after the burst | 02: ноль подов ≤ 300 с |
-| v2 got N of 100 requests (10–30) | 03: от 10 до 30 из 100 ответов с `"revision":"v2"`; сервис удаляется и при падении |
+| v2 got N of 300 requests (30–90) | 03: от 30 до 90 из 300 ответов с `"revision":"v2"`; сервис удаляется и при падении |
 | candidate-catalog-rev… answers with v2 only | 03: тег-маршрут отвечает v2 |
 | event e2e-…: forge-inspector woke from zero and logged it (Broker 202, pod created after the send) | 04: 202 от Broker, лог `inspected id=…` ≤ 180 с, под создан после отправки; при падении сообщение несёт хвост `mt-broker-filter` |
 
