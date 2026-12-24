@@ -25,6 +25,7 @@
     <modules>
         <module>catalog</module>
         <module>basket</module>
+        <module>search</module>
     </modules>
 
     <build>
