@@ -55,11 +55,14 @@ until [ "$(k get "$KSVC" catalog-rev -o jsonpath='{.status.traffic[?(@.tag=="can
     sleep 5
 done
 v2=0
-for _ in $(seq 1 100); do
-    curl -s -m 60 -H "Host: catalog-rev.$DOMAIN" "$INGRESS/actuator/info" | grep -q '"revision":"v2"' && v2=$((v2 + 1))
+# 300 and not 100: with 100 a right 80/20 split leaves 10-30 once in 120 runs, with 300 it leaves 30-90 almost never
+for _ in $(seq 1 300); do
+    # no "| grep -q": it closes the pipe early, and under pipefail a hit could count as a miss
+    info=$(curl -s -m 60 -H "Host: catalog-rev.$DOMAIN" "$INGRESS/actuator/info") || true
+    [[ "$info" != *'"revision":"v2"'* ]] || v2=$((v2 + 1))
 done
-[ "$v2" -ge 10 ] && [ "$v2" -le 30 ] || fail "v2 got $v2 of 100 requests, expected 10-30"
-ok "v2 got $v2 of 100 requests (20 % configured)"
+[ "$v2" -ge 30 ] && [ "$v2" -le 90 ] || fail "v2 got $v2 of 300 requests, expected 30-90"
+ok "v2 got $v2 of 300 requests (20 % configured)"
 curl -s -m 60 -H "Host: candidate-catalog-rev.$DOMAIN" "$INGRESS/actuator/info" | grep -q '"revision":"v2"' \
     || fail "the tag route candidate-catalog-rev does not answer with v2"
 ok "candidate-catalog-rev.$DOMAIN answers with v2 only"
