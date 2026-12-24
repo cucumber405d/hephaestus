@@ -13,6 +13,7 @@ import de.ibikus.appa.hephaestus.es.forge.Journal;
 import de.ibikus.appa.hephaestus.es.forge.application.eventstore.EventCodec;
 import de.ibikus.appa.hephaestus.es.forge.application.eventstore.EventStore;
 import de.ibikus.appa.hephaestus.es.forge.application.projection.CheckpointStore;
+import de.ibikus.appa.hephaestus.es.forge.domain.workorder.WorkOrderEvent.WorkOrderCompleted;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -126,6 +127,13 @@ class ForgeEventsPublisherIT {
         var orderId = completedOrder();
         var sink = new SwitchableSink();
         var publisher = new OutcomePublisher(store, codec, checkpoints, repository, sink, tx, name, 500);
+
+        // The journal shows an event only when no older transaction is open any more (ADR-0018), and the projections of
+        // this context write all the time: without the wait the publisher may find nothing to send yet
+        await().atMost(WAIT)
+                .until(() -> store.readAll(start, 500).stream()
+                        .anyMatch(row -> row.streamId().equals("FW-" + orderId)
+                                && codec.decode(row) instanceof WorkOrderCompleted));
 
         sink.down = true;
         assertThatThrownBy(publisher::publishOnce).isInstanceOf(IllegalStateException.class);
