@@ -49,7 +49,9 @@
                                 <port>8080</port>
                             </ports>
                             <environment>
-                                <JAVA_TOOL_OPTIONS>-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError</JAVA_TOOL_OPTIONS>
+                                <!-- 60 and not 75: at 512 MB a quarter is too little for everything that is not heap; the kernel
+                                     killed the search while it read 100 000 items -->
+                                <JAVA_TOOL_OPTIONS>-XX:MaxRAMPercentage=60 -XX:+ExitOnOutOfMemoryError</JAVA_TOOL_OPTIONS>
                             </environment>
                             <labels>
                                 <org.opencontainers.image.source>https://github.com/cucumber405d/hephaestus</org.opencontainers.image.source>

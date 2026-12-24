@@ -133,9 +133,7 @@ class OpenSearchItemIndex implements ItemIndex {
         request.put("size", query.limit());
         request.put("track_total_hits", true);
         request.put("_source", List.of("name", "category"));
-        request.put(
-                "query",
-                Map.of("multi_match", Map.of("query", query.text(), "fields", List.of("name^3", "description"))));
+        request.put("query", matching(query.text()));
         request.put("aggs", Map.of("categories", Map.of("terms", Map.of("field", "category"))));
         if (query.category() != null) {
             // After the aggregation: the facets still count the other categories
@@ -158,6 +156,23 @@ class OpenSearchItemIndex implements ItemIndex {
         return new SearchResult(answer.path("hits").path("total").path("value").asLong(), facets, hits);
     }
 
+    /**
+     * Every word has to occur, in the name or in the description (cross_fields), or, for less score, in one of them
+     * with a typo (AUTO: one wrong letter from three letters on, two from six on).
+     */
+    private static Map<String, Object> matching(String text) {
+        var fields = List.of("name^3", "description");
+        var words = Map.of("query", text, "fields", fields, "type", "cross_fields", "operator", "and", "boost", 5);
+        var typos = Map.of("query", text, "fields", fields, "fuzziness", "AUTO", "operator", "and");
+        return Map.of(
+                "bool",
+                Map.of(
+                        "minimum_should_match",
+                        1,
+                        "should",
+                        List.of(Map.of("multi_match", words), Map.of("multi_match", typos))));
+    }
+
     @Override
     public String checksum() {
         // Without the refresh the last second of changes would be missing
@@ -172,7 +187,10 @@ class OpenSearchItemIndex implements ItemIndex {
             if (last != null) {
                 request.put("search_after", List.of(last));
             }
-            var hits = send(HttpMethod.POST, "/" + ALIAS + "/_search", request)
+            var hits = send(
+                            HttpMethod.POST,
+                            "/" + ALIAS + "/_search?filter_path=hits.hits._id,hits.hits._source",
+                            request)
                     .path("hits")
                     .path("hits");
             if (hits.isEmpty()) {

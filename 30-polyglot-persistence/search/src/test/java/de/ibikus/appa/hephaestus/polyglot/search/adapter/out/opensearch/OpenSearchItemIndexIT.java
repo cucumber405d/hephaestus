@@ -3,6 +3,7 @@ package de.ibikus.appa.hephaestus.polyglot.search.adapter.out.opensearch;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import de.ibikus.appa.hephaestus.polyglot.search.DuelSample;
 import de.ibikus.appa.hephaestus.polyglot.search.OpenSearchTestcontainers;
 import de.ibikus.appa.hephaestus.polyglot.search.application.port.out.ItemIndex;
 import de.ibikus.appa.hephaestus.polyglot.search.domain.IndexUnavailableException;
@@ -12,6 +13,7 @@ import de.ibikus.appa.hephaestus.polyglot.search.domain.SearchQuery;
 import de.ibikus.appa.hephaestus.polyglot.search.domain.SearchResult;
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -167,6 +169,33 @@ class OpenSearchItemIndexIT {
                 .containsEntry("TOOLS", 1L)
                 .containsEntry("WEAPONS", 1L)
                 .isEqualTo(all.facets());
+    }
+
+    /** No winner is fixed here: the test shows what this side can do and fails only if the plain word is not found. */
+    @Test
+    void answersTheLabelledQueries() throws Exception {
+        index.apply(
+                ItemIndex.ALIAS,
+                DuelSample.items().stream()
+                        .<ItemChange>map(item -> new ItemChange.Upsert(new ItemDocument(
+                                UUID.fromString(item.path("id").asString()),
+                                item.path("name").asString(),
+                                item.path("description").asString(),
+                                item.path("category").asString(),
+                                new BigDecimal(item.path("price").asString()),
+                                "EUR",
+                                1)))
+                        .toList());
+
+        var verdicts = DuelSample.judge((text, category) -> search(text, category).items().stream()
+                .map(hit -> hit.id().toString())
+                .toList());
+
+        verdicts.forEach((query, ok) -> System.out.println("OpenSearch  " + (ok ? "right  " : "WRONG  ") + query));
+        assertThat(verdicts).hasSize(18);
+        assertThat(verdicts.entrySet().stream()
+                        .filter(verdict -> verdict.getKey().startsWith("exact")))
+                .allMatch(Map.Entry::getValue);
     }
 
     @Test

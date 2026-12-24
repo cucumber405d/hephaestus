@@ -38,6 +38,8 @@ wait_ready() {
 create() { curl -sf -X POST "$1/api/items" -H 'Content-Type: application/json' -d "$2" | json id; }
 # put <url> <version> <json>: the HTTP status
 put() { code -X PUT "$1" -H "If-Match: \"$2\"" -H 'Content-Type: application/json' -d "$3"; }
+# status index|state|lag: the generation of the search index that is built, otherwise the live one
+status() { curl -sf "$SEARCH/api/search/rebuild" | json "$1"; }
 checksum_catalog() { curl -sf "$CATALOG/api/items/checksum" | json checksum; }
 checksum_search() { curl -sf "$SEARCH/api/search/checksum" | json checksum; }
 # wait_equal <seconds>: the index has caught up with the catalog; prints the checksum
@@ -51,3 +53,5 @@ wait_equal() {
         sleep 1
     done
 }
+# host_path <directory>: absolute; Git Bash gives C:/..., which docker -v wants on Windows
+host_path() { (cd "$1" && { pwd -W 2> /dev/null || pwd; }); }

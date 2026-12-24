@@ -12,6 +12,10 @@ spring:
   threads:
     virtual:
       enabled: true
+  datasource:
+    hikari:
+      # From which likeness on <% matches; at the default of 0.6 "Hellebrade" does not find "Hellebarde" (0.55)
+      connection-init-sql: set pg_trgm.word_similarity_threshold = 0.5
   flyway:
     placeholders:
       cdcUser: ${CDC_USER:cdc}

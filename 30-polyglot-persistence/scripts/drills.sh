@@ -23,7 +23,6 @@ row() {
 }
 # verdict <catalog checksum> <index checksum>: ok only for two equal checksums that exist
 verdict() { if [ -n "$1" ] && [ "$1" = "$2" ]; then echo ok; else echo FAIL; fi; }
-status() { curl -sf "$SEARCH/api/search/rebuild" | json "$1"; }
 # add_items <count>: creates them, prints one id per line
 add_items() {
     for _ in $(seq 1 "$1"); do
