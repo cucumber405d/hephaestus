@@ -39,7 +39,7 @@ curl -s localhost:18310/api/chat -H 'Content-Type: application/json' \
 Установите [Ollama](https://ollama.com). Нужна видеокарта с 12 ГБ памяти, на процессоре ответа придётся ждать минутами.
 
 ```bash
-ollama pull bge-m3 && ollama pull gemma4:12b
+ollama pull embeddinggemma && ollama pull gemma4:12b
 31-ai-advisor/scripts/stack-up.sh ollama              # другая модель: ADVISOR_CHAT_MODEL=qwen3.5:9b
 ```
 

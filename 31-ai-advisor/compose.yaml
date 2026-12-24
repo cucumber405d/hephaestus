@@ -39,7 +39,7 @@ services:
       WORKSHOP_URL: http://workshop:8080
       OLLAMA_URL: ${OLLAMA_URL:-http://ollama-stub:11434}
       ADVISOR_CHAT_MODEL: ${ADVISOR_CHAT_MODEL:-gemma4:12b}
-      ADVISOR_EMBEDDING_MODEL: ${ADVISOR_EMBEDDING_MODEL:-bge-m3}
+      ADVISOR_EMBEDDING_MODEL: ${ADVISOR_EMBEDDING_MODEL:-embeddinggemma}
       # few-shot, reasoning, reflection, voting; what they bring is measured by scripts/eval.sh techniques
       ADVISOR_TECHNIQUES: ${ADVISOR_TECHNIQUES:-}
       ADVISOR_TOKENS_PER_CONVERSATION: ${ADVISOR_TOKENS_PER_CONVERSATION:-20000}

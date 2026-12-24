@@ -39,6 +39,7 @@ public final class AnswerCheck {
         if (draft.text().length() > MAX_LENGTH) {
             problems.add("Die Antwort ist länger als " + MAX_LENGTH + " Zeichen.");
         }
+        // tag::check[]
         // Models put an article number among the sources as well. It is in the wrong list, but nobody made it up
         var known = evidence.sections().stream().map(Section::id).collect(Collectors.toSet());
         evidence.items().forEach(item -> known.add(item.id()));
@@ -48,6 +49,7 @@ public final class AnswerCheck {
         if (draft.sources().isEmpty() && draft.items().isEmpty()) {
             problems.add("Es fehlt die Quelle oder die Artikelnummer.");
         }
+        // end::check[]
         var euros = amounts(EUROS, question);
         var percentages = new HashSet<BigDecimal>();
         evidence.sections().forEach(section -> {

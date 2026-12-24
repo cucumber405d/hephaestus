@@ -22,6 +22,7 @@ workspace "Hephaestus" "Мастерская Гефеста: общая моде
 
         supplier = softwareSystem "Поставщик материалов" "Нестабильный внешний API. В репозитории его играет заглушка [08, 13, 14, 15, 16, 24]" "External"
         github = softwareSystem "GitHub" "Репозиторий с манифестами и реестр образов GHCR [05]" "External"
+        languageModel = softwareSystem "Языковая модель" "Ollama с открытой моделью рядом со стендом. В CI её играет заглушка [31]" "External"
         backupStorage = softwareSystem "S3-хранилище бэкапов" "SeaweedFS в контейнере вне кластера [29]" "External"
 
         // tag::workshop[]
@@ -78,6 +79,29 @@ workspace "Hephaestus" "Мастерская Гефеста: общая моде
                 basketStore = container "Хранилище корзин" "Срок жизни 30 минут [30]" "Valkey" "Database" {
                     properties {
                         "code" "valkey"
+                    }
+                }
+            }
+
+            group "Advisor" {
+                advisor = container "Advisor" "Помощник: отвечает по справочнику, предлагает изделие, проверяет ответ модели [31]" "Spring Boot 4, Spring AI, Java 25" {
+                    properties {
+                        "code" "advisor"
+                    }
+                }
+                advisorDb = container "БД Advisor" "Справочник с векторами, разговоры, предложения [31]" "PostgreSQL, pgvector" "Database" {
+                    properties {
+                        "code" "pgvector"
+                    }
+                }
+                showcase = container "Workshop" "Изделия, остаток и корзины помощника, инструменты MCP только для чтения [31]" "Spring Boot 4, Java 25" {
+                    properties {
+                        "code" "workshop"
+                    }
+                }
+                showcaseDb = container "БД Workshop" "Изделия и подтверждённые покупки [31]" "PostgreSQL" "Database" {
+                    properties {
+                        "code" "postgres"
                     }
                 }
             }
@@ -240,6 +264,7 @@ workspace "Hephaestus" "Мастерская Гефеста: общая моде
         customer -> monolith "Заказывает: /api/orders [13]" "HTTP"
         customer -> catalog "Смотрит изделия: /api/items [02, 03, 18, 30]" "HTTP"
         customer -> basket "Собирает корзину: /api/baskets [30]" "HTTP"
+        customer -> advisor "Спрашивает и подтверждает покупку: /api/chat, /api/proposals [31]" "HTTP"
         customer -> search "Ищет: /api/search [30]" "HTTP"
         smith -> forge "Берёт и завершает наряды: /api/work-orders [13, 14, 15, 16]" "HTTP"
         smith -> monolith "Доделывает старые наряды: /api/work-orders [13]" "HTTP"
@@ -310,6 +335,10 @@ workspace "Hephaestus" "Мастерская Гефеста: общая моде
         catalog -> catalogMongo "Читает и пишет при CATALOG_STORE=mongo [30]" "MongoDB"
         search -> searchIndex "Пишет пачками, ищет [30]" "HTTP"
         basket -> basketStore "Скрипты Lua [30]" "RESP"
+        advisor -> languageModel "Маршрут, вызов инструментов, ответ, эмбеддинги [31]" "HTTP"
+        advisor -> showcase "Инструменты findItems и stockOf; корзина после подтверждения: /api/baskets [31]" "MCP, HTTP"
+        advisor -> advisorDb "Поиск по векторам и словам [31]" "JDBC"
+        showcase -> showcaseDb "Изделия и корзины [31]" "JDBC"
         inventory -> inventoryDb "Читает и пишет [06, 07, 08, 10, 11, 12, 17, 19, 23, 24]" "JDBC"
         inventory -> offerCache "Последний живой ответ [08, 24]" "Redis"
         payment -> paymentDb "Читает и пишет [10, 11, 12, 17]" "JDBC"
@@ -379,7 +408,7 @@ workspace "Hephaestus" "Мастерская Гефеста: общая моде
 
         container workshop "containers" "Сервисы и синхронные вызовы" {
             include customer smith admin supplier
-            include shopGateway ordering inventory forge catalog search basket
+            include shopGateway ordering inventory forge catalog search basket advisor showcase languageModel
             autoLayout lr
         }
         // end::views[]
@@ -406,6 +435,7 @@ workspace "Hephaestus" "Мастерская Гефеста: общая моде
 
         container workshop "stores" "Хранилища каждого сервиса" {
             include catalog catalogDb catalogMongo search searchIndex basket basketStore
+            include advisor advisorDb showcase showcaseDb
             include ordering orderingDb inventory inventoryDb offerCache payment paymentDb delivery deliveryDb
             include notification notificationDb forge forgeDb shopGateway sessions backupStorage
             exclude "relationship.tag==Sync"

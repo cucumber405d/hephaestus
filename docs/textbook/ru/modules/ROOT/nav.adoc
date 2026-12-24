@@ -37,6 +37,7 @@
 ** xref:build/testing.adoc[]
 ** xref:build/code-quality.adoc[]
 ** xref:build/git-workflow.adoc[]
+** xref:build/ai-service.adoc[]
 * xref:transition/index.adoc[]
 ** xref:transition/ci.adoc[]
 ** xref:transition/images.adoc[]

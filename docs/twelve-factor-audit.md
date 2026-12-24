@@ -13,7 +13,7 @@
 | I Codebase | ✔ | монорепозиторий, один сервис = один образ `ghcr.io/…/<подпроект>-<сервис>` (`publish-image.yml`) | все | — |
 | II Dependencies | ✔ | Maven Wrapper, родительский POM с BOM (Spring Boot, Spring Cloud, Modulith), Jib без Dockerfile, Renovate | корень, 02, 03, 22 | — |
 | III Config | ◐ | только переменные окружения: `${ENV:default}` в каждом `application.yaml`, ConfigMap и Secret в Kubernetes (04), OpenBao и External Secrets (21) | все | нет захардкоженных `localhost`; Secret с литералами — только из списка исключений |
-| IV Backing services | ✔ | PostgreSQL, Kafka, Redis, а в 30 ещё MongoDB, Valkey и OpenSearch — по адресу из окружения; CloudNativePG, Strimzi (05); Testcontainers и Compose; база по заявке Crossplane (`Database`, 25) | 02+, 05, 25, 30 | — |
+| IV Backing services | ✔ | PostgreSQL, Kafka, Redis, в 30 ещё MongoDB, Valkey и OpenSearch, в 31 языковая модель (Ollama) — по адресу из окружения; CloudNativePG, Strimzi (05); Testcontainers и Compose; база по заявке Crossplane (`Database`, 25) | 02+, 05, 25, 30, 31 | — |
 | V Build, release, run | ✔ | CI → образ `sha-<7>` в GHCR → тег в `kustomization.yaml` → Argo CD (05); выкатка и откат — Argo Rollouts с анализом (20); подпись образов и допуск в кластер (21) | 03, 05, 20, 21 | — |
 | VI Processes | ✔ | состояние только в подключаемых хранилищах (PostgreSQL, Kafka, Redis; в 30 — MongoDB, Valkey, OpenSearch); сессия шлюза-BFF — в Redis (Spring Session), два экземпляра шлюза делят её: `SharedSessionIT`, второй шлюз в `07/scripts/e2e.sh` | все, 07, 12 | — |
 | VII Port binding | ✔ | встроенный сервер на `${PORT}`; Service, HTTPRoute | все | `server.port: ${PORT…}` |

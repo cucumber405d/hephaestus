@@ -163,23 +163,23 @@
 | <<pattern-decider,Decider>> | {sp-16}
 
 .11+| LLM и агенты: промпты
-| <<pattern-prompt-template,Шаблон промпта>> | пока нет
-| <<pattern-few-shot,Обучение на примерах>> | пока нет
-| <<pattern-cot,Цепочка рассуждений>> | пока нет
-| <<pattern-self-consistency,Самосогласованность>> | пока нет
-| <<pattern-react,ReAct>> | пока нет
+| <<pattern-prompt-template,Шаблон промпта>> | {sp-31}
+| <<pattern-few-shot,Обучение на примерах>> | {sp-31}
+| <<pattern-cot,Цепочка рассуждений>> | {sp-31}
+| <<pattern-self-consistency,Самосогласованность>> | {sp-31}
+| <<pattern-react,ReAct>> | {sp-31}
 | <<pattern-tot,Дерево рассуждений>> | пока нет
-| <<pattern-reflection,Самопроверка>> | пока нет
-| <<pattern-rag,RAG>> | пока нет
-| <<pattern-context-compression,Сжатие контекста>> | пока нет
-| <<pattern-instruction-following,Следование инструкциям>> | пока нет
-| <<pattern-structured-output,Структурированный ответ>> | пока нет
+| <<pattern-reflection,Самопроверка>> | {sp-31}
+| <<pattern-rag,RAG>> | {sp-31}
+| <<pattern-context-compression,Сжатие контекста>> | {sp-31}
+| <<pattern-instruction-following,Следование инструкциям>> | {sp-31}
+| <<pattern-structured-output,Структурированный ответ>> | {sp-31}
 
 .10+| LLM и агенты: агенты
 | <<pattern-sense-think-act,Цикл восприятия и действия>> | пока нет
 | <<pattern-goal-agent,Агент с целью>> | пока нет
 | <<pattern-reflection-loop,Цикл обратной связи>> | пока нет
-| <<pattern-tool-agent,Агент с инструментами>> | пока нет
+| <<pattern-tool-agent,Агент с инструментами>> | {sp-31}
 | <<pattern-planner-executor,Планировщик и исполнитель>> | пока нет
 | <<pattern-supervisor,Надзирающий агент>> | пока нет
 | <<pattern-multi-agent,Совместная работа агентов>> | пока нет
@@ -188,31 +188,31 @@
 | <<pattern-self-improving,Самоулучшающаяся система>> | пока нет
 
 .6+| LLM и агенты: поиск и знания
-| <<pattern-vector-store,Векторное хранилище>> | пока нет
-| <<pattern-hybrid-search,Гибридный поиск>> | пока нет
+| <<pattern-vector-store,Векторное хранилище>> | {sp-31}
+| <<pattern-hybrid-search,Гибридный поиск>> | {sp-31}
 | <<pattern-knowledge-graph,Граф знаний>> | пока нет
-| <<pattern-prompt-chaining,Цепочка промптов>> | пока нет
-| <<pattern-query-routing,Маршрутизация запросов>> | пока нет
-| <<pattern-chunking,Нарезка документов>> | пока нет
+| <<pattern-prompt-chaining,Цепочка промптов>> | {sp-31}
+| <<pattern-query-routing,Маршрутизация запросов>> | {sp-31}
+| <<pattern-chunking,Нарезка документов>> | {sp-31}
 
 .6+| LLM и агенты: оркестрация и конвейеры
 | <<pattern-llm-orchestrator,Оркестратор LLM>> | пока нет
 | <<pattern-graph-execution,Цепочки и графы выполнения>> | пока нет
-| <<pattern-guardrails,Ограждения>> | пока нет
+| <<pattern-guardrails,Ограждения>> | {sp-31}
 | <<pattern-llm-caching,Кэширование промптов>> | пока нет
-| <<pattern-token-budget,Бюджет токенов>> | пока нет
-| <<pattern-llm-eval,Мониторинг и оценка>> | пока нет
+| <<pattern-token-budget,Бюджет токенов>> | {sp-31}
+| <<pattern-llm-eval,Мониторинг и оценка>> | {sp-31}
 
 .3+| LLM и агенты: человек в контуре
-| <<pattern-approval,Подтверждение и правка>> | пока нет
-| <<pattern-feedback,Сбор оценок>> | пока нет
+| <<pattern-approval,Подтверждение и правка>> | {sp-31}
+| <<pattern-feedback,Сбор оценок>> | {sp-31}
 | <<pattern-rlhf,RLHF>> | пока нет
 
 .5+| LLM и агенты: гибридные архитектуры
-| <<pattern-rag-pipeline,RAG-конвейер>> | пока нет
+| <<pattern-rag-pipeline,RAG-конвейер>> | {sp-31}
 | <<pattern-copilot,Помощник с инструментами>> | пока нет
 | <<pattern-knowledge-service,Сервис знаний>> | пока нет
-| <<pattern-memory-store,Хранилище контекста>> | пока нет
+| <<pattern-memory-store,Хранилище контекста>> | {sp-31}
 | <<pattern-adaptive-agents,Адаптивная система агентов>> | пока нет
 
 |===
@@ -980,54 +980,34 @@ include::example$01/patterns/src/main/java/de/ibikus/appa/hephaestus/modernjava/
 [[patterns-ai]]
 == 2.8.11 Паттерны для LLM и агентов
 
-Паттерны приложений на больших языковых моделях (link:++https://ru.wikipedia.org/wiki/Большая_языковая_модель++[LLM]). В {hephaestus} их пока нет: Spring AI вне охвата первых двух волн. Кандидат — подпроект, где помощник мастерской отвечает на вопросы по заказам.
+Паттерны приложений на больших языковых моделях (link:++https://ru.wikipedia.org/wiki/Большая_языковая_модель++[LLM]). Их показывает {sp-31}, помощник мастерской; как он устроен целиком — xref:build/ai-service.adoc[глава 4.11]. Плашки остались у того, что небольшому помощнику не нужно.
 
 === 2.8.11.1 Промпты
 
 [[pattern-prompt-template]]
 *link:++https://ru.wikipedia.org/wiki/Промпт-инженерия++[Шаблон промпта]* (*_Prompt Template_*) — структурированный промпт с местами для данных вместо склейки строк.
 
-[IMPORTANT]
-.Пока нет в {hephaestus}
-====
-Кандидат в подпроект на Spring AI.
-====
+{sp-31}: правила лежат link:{gh-blob}/31-ai-advisor/advisor/src/main/resources/prompts/answer.st[файлами по одному на задачу], данные link:{gh-blob}/31-ai-advisor/advisor/src/main/java/de/ibikus/appa/hephaestus/advisor/assistant/adapter/out/ollama/Prompts.java[Prompts] вставляет в теги, экранируя `<`: документ не может закрыть свой тег.
 
 [[pattern-few-shot]]
 *Обучение на примерах* (*_Few-Shot / One-Shot Prompting_*), link:++https://en.wikipedia.org/wiki/Few-shot_learning++[Википедия, англ.] — в промпт кладутся несколько решённых примеров, и модель продолжает в том же духе.
 
-[IMPORTANT]
-.Пока нет в {hephaestus}
-====
-Кандидат в подпроект на Spring AI.
-====
+{sp-31}: link:{gh-blob}/31-ai-advisor/advisor/src/main/resources/prompts/examples.st[три примера] в промпте. На 40 вопросах прибавили один верный ответ и по умолчанию выключены (<<build/ai-service.adoc#ai-results>>).
 
 [[pattern-cot]]
 *link:++https://ru.wikipedia.org/wiki/Промпт-инженерия++[Цепочка рассуждений]* (*_Chain-of-Thought Prompting_*) — модель просят рассуждать по шагам перед ответом.
 
-[IMPORTANT]
-.Пока нет в {hephaestus}
-====
-Кандидат в подпроект на Spring AI.
-====
+{sp-31}: поле `reasoning` стоит в link:{gh-blob}/31-ai-advisor/advisor/src/main/java/de/ibikus/appa/hephaestus/advisor/assistant/adapter/out/ollama/OllamaBrain.java[схеме ответа] первым: сначала причины, потом ответ. Не прибавило ничего и заняло в 1,3 раза больше времени.
 
 [[pattern-self-consistency]]
 *link:++https://ru.wikipedia.org/wiki/Промпт-инженерия++[Самосогласованность]* (*_Self-Consistency_*) — несколько независимых рассуждений, и ответ выбирается большинством.
 
-[IMPORTANT]
-.Пока нет в {hephaestus}
-====
-Кандидат в подпроект на Spring AI.
-====
+{sp-31}: link:{gh-blob}/31-ai-advisor/advisor/src/main/java/de/ibikus/appa/hephaestus/advisor/assistant/adapter/out/ollama/OllamaBrain.java[OllamaBrain.vote]: три ответа, голосуют не тексты, а то, что они утверждают, — источники, изделия, желание купить. Вдвое дольше, прибавки нет.
 
 [[pattern-react]]
 *link:++https://ru.wikipedia.org/wiki/Промпт-инженерия++[ReAct]* (*_ReAct (Reason + Act)_*) — рассуждение чередуется с действиями-инструментами, и результат каждого действия идёт в следующий шаг.
 
-[IMPORTANT]
-.Пока нет в {hephaestus}
-====
-Кандидат в подпроект на Spring AI.
-====
+{sp-31}: link:{gh-blob}/31-ai-advisor/advisor/src/main/java/de/ibikus/appa/hephaestus/advisor/assistant/adapter/out/ollama/OllamaBrain.java[OllamaBrain.lookUp]: модель просит инструмент, получает результат и решает, нужен ли следующий; не больше пяти раз.
 
 [[pattern-tot]]
 *link:++https://ru.wikipedia.org/wiki/Промпт-инженерия++[Дерево рассуждений]* (*_Tree-of-Thought_*) — модель перебирает ветви рассуждений и отсекает неудачные, как поиск по дереву.
@@ -1035,53 +1015,33 @@ include::example$01/patterns/src/main/java/de/ibikus/appa/hephaestus/modernjava/
 [IMPORTANT]
 .Пока нет в {hephaestus}
 ====
-Кандидат в подпроект на Spring AI.
+Для одного помощника мастерской это было бы украшением.
 ====
 
 [[pattern-reflection]]
 *link:++https://ru.wikipedia.org/wiki/Промпт-инженерия++[Самопроверка]* (*_Reflection, Self-Reflection_*) — модель критикует собственный ответ и исправляет его.
 
-[IMPORTANT]
-.Пока нет в {hephaestus}
-====
-Кандидат в подпроект на Spring AI.
-====
+{sp-31}: link:{gh-blob}/31-ai-advisor/advisor/src/main/resources/prompts/reflect.st[отдельный промпт] отдаёт модели её собственный черновик. С одной моделью стало хуже, с другой не изменилось.
 
 [[pattern-rag]]
 *link:++https://ru.wikipedia.org/wiki/Генерация_с_дополненной_выборкой++[RAG]* (*_Retrieval-Augmented Generation_*) — перед ответом находятся подходящие документы, и модель отвечает по ним, а не по памяти.
 
-[IMPORTANT]
-.Пока нет в {hephaestus}
-====
-Кандидат в подпроект на Spring AI.
-====
+{sp-31}: link:{gh-blob}/31-ai-advisor/advisor/src/main/java/de/ibikus/appa/hephaestus/advisor/assistant/application/service/AskService.java[AskService] находит пять разделов справочника, модель отвечает только по ним и называет источник.
 
 [[pattern-context-compression]]
 *link:++https://ru.wikipedia.org/wiki/Автоматическое_реферирование++[Сжатие контекста]* (*_Context Compression, Summarization_*) — длинная история или документ ужимаются до сути, чтобы поместиться в окно контекста.
 
-[IMPORTANT]
-.Пока нет в {hephaestus}
-====
-Кандидат в подпроект на Spring AI.
-====
+{sp-31}: link:{gh-blob}/31-ai-advisor/advisor/src/main/java/de/ibikus/appa/hephaestus/advisor/assistant/application/service/ConversationService.java[ConversationService]: старые сообщения разговора становятся кратким содержанием, его пишет фон.
 
 [[pattern-instruction-following]]
 *link:++https://ru.wikipedia.org/wiki/Промпт-инженерия++[Следование инструкциям]* (*_Instruction Following_*) — явные правила и роль в системном промпте вместо надежды на догадку модели.
 
-[IMPORTANT]
-.Пока нет в {hephaestus}
-====
-Кандидат в подпроект на Spring AI.
-====
+{sp-31}: link:{gh-blob}/31-ai-advisor/advisor/src/main/resources/prompts/answer.st[роль и пять правил] в системном сообщении. Правило в промпте — просьба, поэтому важное проверяет код.
 
 [[pattern-structured-output]]
 *link:++https://ru.wikipedia.org/wiki/JSON++[Структурированный ответ]* (*_Output Structuring: JSON, Schema_*) — модель отвечает JSON по схеме, и ответ проверяется как обычный вход.
 
-[IMPORTANT]
-.Пока нет в {hephaestus}
-====
-Кандидат в подпроект на Spring AI.
-====
+{sp-31}: link:{gh-blob}/31-ai-advisor/advisor/src/main/java/de/ibikus/appa/hephaestus/advisor/assistant/adapter/out/ollama/OllamaBrain.java[JSON-схема] уходит в Ollama вместе с вопросом; ответ не по схеме считается неудачным и исправляется один раз.
 
 === 2.8.11.2 Агенты
 
@@ -1091,7 +1051,7 @@ include::example$01/patterns/src/main/java/de/ibikus/appa/hephaestus/modernjava/
 [IMPORTANT]
 .Пока нет в {hephaestus}
 ====
-Кандидат в подпроект на Spring AI.
+Для одного помощника мастерской это было бы украшением.
 ====
 
 [[pattern-goal-agent]]
@@ -1100,7 +1060,7 @@ include::example$01/patterns/src/main/java/de/ibikus/appa/hephaestus/modernjava/
 [IMPORTANT]
 .Пока нет в {hephaestus}
 ====
-Кандидат в подпроект на Spring AI.
+Для одного помощника мастерской это было бы украшением.
 ====
 
 [[pattern-reflection-loop]]
@@ -1109,17 +1069,13 @@ include::example$01/patterns/src/main/java/de/ibikus/appa/hephaestus/modernjava/
 [IMPORTANT]
 .Пока нет в {hephaestus}
 ====
-Кандидат в подпроект на Spring AI.
+Для одного помощника мастерской это было бы украшением.
 ====
 
 [[pattern-tool-agent]]
 *link:++https://ru.wikipedia.org/wiki/Программный_агент++[Агент с инструментами]* (*_Tool-Using Agent_*) — модель вызывает внешние API и функции, а не только пишет текст.
 
-[IMPORTANT]
-.Пока нет в {hephaestus}
-====
-Кандидат в подпроект на Spring AI.
-====
+{sp-31}: инструменты link:{gh-blob}/31-ai-advisor/workshop/src/main/java/de/ibikus/appa/hephaestus/advisor/workshop/adapter/in/mcp/WorkshopTools.java[findItems и stockOf] по протоколу MCP, оба только читают.
 
 [[pattern-planner-executor]]
 *link:++https://ru.wikipedia.org/wiki/Автоматическое_планирование_и_диспетчеризация++[Планировщик и исполнитель]* (*_Planner–Executor_*) — одна модель строит план, другая выполняет его шаги.
@@ -1127,7 +1083,7 @@ include::example$01/patterns/src/main/java/de/ibikus/appa/hephaestus/modernjava/
 [IMPORTANT]
 .Пока нет в {hephaestus}
 ====
-Кандидат в подпроект на Spring AI.
+Для одного помощника мастерской это было бы украшением.
 ====
 
 [[pattern-supervisor]]
@@ -1136,7 +1092,7 @@ include::example$01/patterns/src/main/java/de/ibikus/appa/hephaestus/modernjava/
 [IMPORTANT]
 .Пока нет в {hephaestus}
 ====
-Кандидат в подпроект на Spring AI.
+Для одного помощника мастерской это было бы украшением.
 ====
 
 [[pattern-multi-agent]]
@@ -1145,7 +1101,7 @@ include::example$01/patterns/src/main/java/de/ibikus/appa/hephaestus/modernjava/
 [IMPORTANT]
 .Пока нет в {hephaestus}
 ====
-Кандидат в подпроект на Spring AI.
+Для одного помощника мастерской это было бы украшением.
 ====
 
 [[pattern-memory-agent]]
@@ -1154,7 +1110,7 @@ include::example$01/patterns/src/main/java/de/ibikus/appa/hephaestus/modernjava/
 [IMPORTANT]
 .Пока нет в {hephaestus}
 ====
-Кандидат в подпроект на Spring AI.
+Для одного помощника мастерской это было бы украшением.
 ====
 
 [[pattern-adaptive-feedback]]
@@ -1163,7 +1119,7 @@ include::example$01/patterns/src/main/java/de/ibikus/appa/hephaestus/modernjava/
 [IMPORTANT]
 .Пока нет в {hephaestus}
 ====
-Кандидат в подпроект на Spring AI.
+Для одного помощника мастерской это было бы украшением.
 ====
 
 [[pattern-self-improving]]
@@ -1172,7 +1128,7 @@ include::example$01/patterns/src/main/java/de/ibikus/appa/hephaestus/modernjava/
 [IMPORTANT]
 .Пока нет в {hephaestus}
 ====
-Кандидат в подпроект на Spring AI.
+Для одного помощника мастерской это было бы украшением.
 ====
 
 === 2.8.11.3 Поиск и знания
@@ -1180,20 +1136,12 @@ include::example$01/patterns/src/main/java/de/ibikus/appa/hephaestus/modernjava/
 [[pattern-vector-store]]
 *Векторное хранилище* (*_Vector Store, Embedding Index_*), link:++https://en.wikipedia.org/wiki/Vector_database++[Википедия, англ.] — тексты хранятся векторами-эмбеддингами, и поиск идёт по смысловой близости.
 
-[IMPORTANT]
-.Пока нет в {hephaestus}
-====
-Кандидат в подпроект на Spring AI. PostgreSQL с pgvector уже есть в платформе как кандидат.
-====
+{sp-31}: link:{gh-blob}/31-ai-advisor/advisor/src/main/resources/db/migration/V1__handbook.sql[столбец vector] в PostgreSQL с pgvector рядом с текстом; отдельная база не понадобилась.
 
 [[pattern-hybrid-search]]
 *link:++https://ru.wikipedia.org/wiki/Семантический_поиск++[Гибридный поиск]* (*_Hybrid Search_*) — смысловой поиск по векторам и обычный по словам вместе.
 
-[IMPORTANT]
-.Пока нет в {hephaestus}
-====
-Кандидат в подпроект на Spring AI.
-====
+{sp-31}: link:{gh-blob}/31-ai-advisor/advisor/src/main/java/de/ibikus/appa/hephaestus/advisor/assistant/application/service/HandbookService.java[HandbookService] ищет по векторам и по словам, link:{gh-blob}/31-ai-advisor/advisor/src/main/java/de/ibikus/appa/hephaestus/advisor/assistant/domain/RankFusion.java[RankFusion] сливает списки по местам.
 
 [[pattern-knowledge-graph]]
 *link:++https://ru.wikipedia.org/wiki/Граф_знаний++[Граф знаний]* (*_Knowledge Graph Integration_*) — факты как граф сущностей и связей, из которого модель берёт точные ответы.
@@ -1201,35 +1149,23 @@ include::example$01/patterns/src/main/java/de/ibikus/appa/hephaestus/modernjava/
 [IMPORTANT]
 .Пока нет в {hephaestus}
 ====
-Кандидат в подпроект на Spring AI.
+Для одного помощника мастерской это было бы украшением.
 ====
 
 [[pattern-prompt-chaining]]
 *link:++https://ru.wikipedia.org/wiki/Промпт-инженерия++[Цепочка промптов]* (*_Context-Chaining, Prompt-Chaining_*) — задача разбита на последовательность промптов, выход одного — вход следующего.
 
-[IMPORTANT]
-.Пока нет в {hephaestus}
-====
-Кандидат в подпроект на Spring AI.
-====
+{sp-31}: link:{gh-blob}/31-ai-advisor/advisor/src/main/java/de/ibikus/appa/hephaestus/advisor/assistant/application/service/AskService.java[AskService]: маршрут, инструменты, ответ, исправление — отдельные промпты, выход одного идёт в следующий.
 
 [[pattern-query-routing]]
 *link:++https://ru.wikipedia.org/wiki/Большая_языковая_модель++[Маршрутизация запросов]* (*_Query Routing_*) — запрос направляется к модели или источнику, подходящему по типу и цене.
 
-[IMPORTANT]
-.Пока нет в {hephaestus}
-====
-Кандидат в подпроект на Spring AI.
-====
+{sp-31}: link:{gh-blob}/31-ai-advisor/advisor/src/main/resources/prompts/route.st[промпт маршрута] делит вопросы на справочник, каталог и посторонние; последним отказывают сразу.
 
 [[pattern-chunking]]
 *Нарезка документов* (*_Document Chunking Strategy_*), link:++https://en.wikipedia.org/wiki/Text_segmentation++[Википедия, англ.] — документы режутся на куски подходящего размера и с перекрытием для поиска.
 
-[IMPORTANT]
-.Пока нет в {hephaestus}
-====
-Кандидат в подпроект на Spring AI.
-====
+{sp-31}: link:{gh-blob}/31-ai-advisor/advisor/src/main/java/de/ibikus/appa/hephaestus/advisor/assistant/domain/Page.java[Page] режет страницу по заголовкам, один заголовок — одна мысль; длинный раздел делится по абзацам, без перекрытия.
 
 === 2.8.11.4 Оркестрация и конвейеры
 
@@ -1239,7 +1175,7 @@ include::example$01/patterns/src/main/java/de/ibikus/appa/hephaestus/modernjava/
 [IMPORTANT]
 .Пока нет в {hephaestus}
 ====
-Кандидат в подпроект на Spring AI.
+Для одного помощника мастерской это было бы украшением.
 ====
 
 [[pattern-graph-execution]]
@@ -1248,17 +1184,13 @@ include::example$01/patterns/src/main/java/de/ibikus/appa/hephaestus/modernjava/
 [IMPORTANT]
 .Пока нет в {hephaestus}
 ====
-Кандидат в подпроект на Spring AI.
+Для одного помощника мастерской это было бы украшением.
 ====
 
 [[pattern-guardrails]]
 *link:++https://ru.wikipedia.org/wiki/Валидация_данных++[Ограждения]* (*_Guardrails, Output Validation_*) — вход и выход модели проверяются правилами до того, как попадут дальше.
 
-[IMPORTANT]
-.Пока нет в {hephaestus}
-====
-Кандидат в подпроект на Spring AI.
-====
+{sp-31}: link:{gh-blob}/31-ai-advisor/advisor/src/main/java/de/ibikus/appa/hephaestus/advisor/assistant/domain/AnswerCheck.java[AnswerCheck] сверяет с показанным модели каждый источник, артикул, сумму и процент.
 
 [[pattern-llm-caching]]
 *link:++https://ru.wikipedia.org/wiki/Кэш++[Кэширование промптов]* (*_Prompt Cache, Token Cache_*) — повторяющиеся части промпта и ответы кэшируются, чтобы не платить дважды.
@@ -1266,46 +1198,30 @@ include::example$01/patterns/src/main/java/de/ibikus/appa/hephaestus/modernjava/
 [IMPORTANT]
 .Пока нет в {hephaestus}
 ====
-Кандидат в подпроект на Spring AI.
+Для одного помощника мастерской это было бы украшением.
 ====
 
 [[pattern-token-budget]]
 *Бюджет токенов* (*_Rate-Limiter, Token Budgeter_*), link:++https://en.wikipedia.org/wiki/Rate_limiting++[Википедия, англ.] — расход токенов и частота вызовов ограничиваются по пользователю и задаче.
 
-[IMPORTANT]
-.Пока нет в {hephaestus}
-====
-Кандидат в подпроект на Spring AI.
-====
+{sp-31}: link:{gh-blob}/31-ai-advisor/advisor/src/main/java/de/ibikus/appa/hephaestus/advisor/assistant/application/service/ConversationService.java[лимит на разговор и на день] проверяется до вызова модели, сверх него 429.
 
 [[pattern-llm-eval]]
 *link:++https://ru.wikipedia.org/wiki/Мониторинг++[Мониторинг и оценка]* (*_Monitoring / Evaluation Loop_*) — ответы модели постоянно оцениваются наборами тестов и метриками качества.
 
-[IMPORTANT]
-.Пока нет в {hephaestus}
-====
-Кандидат в подпроект на Spring AI.
-====
+{sp-31}: link:{gh-blob}/31-ai-advisor/eval/questions.json[40 размеченных вопросов], судья — link:{gh-blob}/31-ai-advisor/eval/report.py[код]; пороги записаны до первого промпта.
 
 === 2.8.11.5 Человек в контуре
 
 [[pattern-approval]]
 *Подтверждение и правка* (*_Approval / Correction Workflow_*), link:++https://en.wikipedia.org/wiki/Human-in-the-loop++[Википедия, англ.] — действие агента выполняется только после подтверждения человеком.
 
-[IMPORTANT]
-.Пока нет в {hephaestus}
-====
-Кандидат в подпроект на Spring AI. Подтверждение шага — естественная задача для Temporal из {sp-17}.
-====
+{sp-31}: link:{gh-blob}/31-ai-advisor/advisor/src/main/java/de/ibikus/appa/hephaestus/advisor/assistant/application/service/ProposalService.java[ProposalService]: модель предлагает, в корзину кладёт подтверждение человека. Долгое согласование — задача для Temporal из {sp-17}.
 
 [[pattern-feedback]]
 *Сбор оценок* (*_Feedback Collection / Scoring_*), link:++https://en.wikipedia.org/wiki/Human-in-the-loop++[Википедия, англ.] — пользователи оценивают ответы, и оценки идут в улучшение.
 
-[IMPORTANT]
-.Пока нет в {hephaestus}
-====
-Кандидат в подпроект на Spring AI.
-====
+{sp-31}: link:{gh-blob}/31-ai-advisor/advisor/src/main/java/de/ibikus/appa/hephaestus/advisor/assistant/adapter/in/web/FeedbackController.java[FeedbackController] хранит оценку вместе с вопросом, источниками и моделью.
 
 [[pattern-rlhf]]
 *link:++https://ru.wikipedia.org/wiki/Обучение_с_подкреплением_на_основе_отзывов_людей++[RLHF]* (*_Reinforcement Learning from Human Feedback_*) — модель дообучается по предпочтениям людей.
@@ -1321,11 +1237,7 @@ include::example$01/patterns/src/main/java/de/ibikus/appa/hephaestus/modernjava/
 [[pattern-rag-pipeline]]
 *link:++https://ru.wikipedia.org/wiki/Генерация_с_дополненной_выборкой++[RAG-конвейер]* (*_RAG Pipeline_*) — нарезка, эмбеддинги, поиск и ответ как один конвейер с отдельными этапами.
 
-[IMPORTANT]
-.Пока нет в {hephaestus}
-====
-Кандидат в подпроект на Spring AI.
-====
+{sp-31}: загрузка (link:{gh-blob}/31-ai-advisor/advisor/src/main/java/de/ibikus/appa/hephaestus/advisor/assistant/adapter/in/startup/HandbookLoading.java[нарезка и эмбеддинги в фоне]) отделена от ответа; поиск можно измерить отдельно от модели.
 
 [[pattern-copilot]]
 *link:++https://ru.wikipedia.org/wiki/GitHub_Copilot++[Помощник с инструментами]* (*_Agent-Orchestrator + Toolchain, Copilot Architecture_*) — агент-оркестратор и набор инструментов вокруг рабочего места пользователя.
@@ -1333,7 +1245,7 @@ include::example$01/patterns/src/main/java/de/ibikus/appa/hephaestus/modernjava/
 [IMPORTANT]
 .Пока нет в {hephaestus}
 ====
-Кандидат в подпроект на Spring AI.
+Для одного помощника мастерской это было бы украшением.
 ====
 
 [[pattern-knowledge-service]]
@@ -1342,17 +1254,13 @@ include::example$01/patterns/src/main/java/de/ibikus/appa/hephaestus/modernjava/
 [IMPORTANT]
 .Пока нет в {hephaestus}
 ====
-Кандидат в подпроект на Spring AI.
+Для одного помощника мастерской это было бы украшением.
 ====
 
 [[pattern-memory-store]]
 *link:++https://ru.wikipedia.org/wiki/Интеллектуальный_агент++[Хранилище контекста]* (*_Context Manager / Memory Store_*) — память диалогов и состояние агентов в отдельном хранилище.
 
-[IMPORTANT]
-.Пока нет в {hephaestus}
-====
-Кандидат в подпроект на Spring AI.
-====
+{sp-31}: link:{gh-blob}/31-ai-advisor/advisor/src/main/resources/db/migration/V3__conversation.sql[таблицы разговора] в PostgreSQL: сообщения, краткое содержание, расход токенов.
 
 [[pattern-adaptive-agents]]
 *link:++https://ru.wikipedia.org/wiki/Многоагентная_система++[Адаптивная система агентов]* (*_Adaptive System of Agents_*) — автономные агенты, которые распределяют задачи между собой.
@@ -1360,7 +1268,7 @@ include::example$01/patterns/src/main/java/de/ibikus/appa/hephaestus/modernjava/
 [IMPORTANT]
 .Пока нет в {hephaestus}
 ====
-Кандидат в подпроект на Spring AI.
+Для одного помощника мастерской это было бы украшением.
 ====
 
 [[patterns-sources]]

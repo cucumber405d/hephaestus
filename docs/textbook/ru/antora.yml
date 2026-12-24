@@ -180,6 +180,7 @@ asciidoc:
     w-fulltext: https://ru.wikipedia.org/wiki/Полнотекстовый_поиск
     w-inverted-index: https://ru.wikipedia.org/wiki/Инвертированный_индекс
     w-ngram: https://ru.wikipedia.org/wiki/N-грамма
+    w-llm: https://ru.wikipedia.org/wiki/Большая_языковая_модель
     w-spring: https://ru.wikipedia.org/wiki/Spring_Framework
     w-maven: https://ru.wikipedia.org/wiki/Apache_Maven
     w-docker: https://ru.wikipedia.org/wiki/Docker
@@ -230,6 +231,7 @@ asciidoc:
     sp-28: link:https://github.com/cucumber405d/hephaestus/tree/main/28-bdd-e2e[28]
     sp-29: link:https://github.com/cucumber405d/hephaestus/tree/main/29-backup-dr[29]
     sp-30: link:https://github.com/cucumber405d/hephaestus/tree/main/30-polyglot-persistence[30]
+    sp-31: link:https://github.com/cucumber405d/hephaestus/tree/main/31-ai-advisor[31]
     experimental: ''
     source-highlighter: highlight.js
 # tag::collector[]
@@ -380,6 +382,15 @@ ext:
           - search/src/main/java/**/adapter/out/opensearch/OpenSearchItemIndex.java
           - connect/catalog-items.json
         into: modules/ROOT/examples/30
+    - scan:
+        dir: 31-ai-advisor
+        files:
+          - advisor/src/main/resources/db/migration/V1__handbook.sql
+          - advisor/src/main/java/**/domain/RankFusion.java
+          - advisor/src/main/java/**/domain/AnswerCheck.java
+          - advisor/src/main/java/**/application/service/ProposalService.java
+          - workshop/src/main/java/**/adapter/in/mcp/WorkshopTools.java
+        into: modules/ROOT/examples/31
     - scan:
         dir: 11-observability
         files:

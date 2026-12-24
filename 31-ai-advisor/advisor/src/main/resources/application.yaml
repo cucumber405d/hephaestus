@@ -30,7 +30,7 @@ spring:
       chat:
         model: ${ADVISOR_CHAT_MODEL:gemma4:12b}
       embedding:
-        model: ${ADVISOR_EMBEDDING_MODEL:bge-m3}
+        model: ${ADVISOR_EMBEDDING_MODEL:embeddinggemma}
 
 advisor:
   model:

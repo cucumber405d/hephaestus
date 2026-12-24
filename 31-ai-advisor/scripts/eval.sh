@@ -98,7 +98,7 @@ start() {
 measured() { python3 eval/run.py "done" "$@"; }
 choose_embedding() {
     ADVISOR_EMBEDDING_MODEL="${CHOSEN_EMBEDDING:-$(winner retrieval)}"
-    export ADVISOR_EMBEDDING_MODEL="${ADVISOR_EMBEDDING_MODEL:-bge-m3}"
+    export ADVISOR_EMBEDDING_MODEL="${ADVISOR_EMBEDDING_MODEL:-embeddinggemma}"
 }
 
 retrieval() {

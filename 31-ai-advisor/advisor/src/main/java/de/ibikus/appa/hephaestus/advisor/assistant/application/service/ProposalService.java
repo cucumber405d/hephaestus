@@ -50,6 +50,7 @@ public class ProposalService {
      * Not one transaction: SENT has to be on record before the call. If the answer of the workshop gets lost, the next
      * confirmation sends the same change again, and the workshop recognises it by its id.
      */
+    // tag::confirm[]
     public List<BasketLine> confirm(UUID id) {
         var proposal = proposals.find(id).orElseThrow(() -> new ProposalNotFoundException(id));
         if (proposal.state() == State.CONFIRMED) {
@@ -68,4 +69,5 @@ public class ProposalService {
             throw e;
         }
     }
+    // end::confirm[]
 }

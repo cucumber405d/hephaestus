@@ -16,6 +16,7 @@ public final class RankFusion {
 
     private RankFusion() {}
 
+    // tag::merge[]
     public static <T> List<Ranked<T>> merge(List<List<T>> lists, int limit) {
         var scores = new LinkedHashMap<T, Double>();
         int longest = lists.stream().mapToInt(List::size).max().orElse(0);
@@ -34,4 +35,5 @@ public final class RankFusion {
                 .limit(limit)
                 .toList();
     }
+    // end::merge[]
 }

@@ -38,6 +38,7 @@ class WorkshopTools {
         return workshop.find(new ItemQuery(text, category, maxPrice, ItemQuery.MAX_LIMIT));
     }
 
+    // tag::tool[]
     @McpTool(
             name = "stockOf",
             description = "Aktueller Preis und Bestand eines Artikels.",
@@ -45,4 +46,5 @@ class WorkshopTools {
     Item stockOf(@McpToolParam(description = "Artikelnummer, zum Beispiel HA-301") String itemId) {
         return workshop.item(itemId).orElseThrow(() -> new ItemNotFoundException(itemId));
     }
+    // end::tool[]
 }
