@@ -174,6 +174,12 @@ asciidoc:
     w-depshell: https://ru.wikipedia.org/wiki/Ад_зависимостей
     w-versioning: https://ru.wikipedia.org/wiki/Нумерация_версий_программного_обеспечения
     w-java: https://ru.wikipedia.org/wiki/Java
+    w-nosql: https://ru.wikipedia.org/wiki/NoSQL
+    w-document-db: https://ru.wikipedia.org/wiki/Документоориентированная_СУБД
+    w-graph-db: https://ru.wikipedia.org/wiki/Графовая_база_данных
+    w-fulltext: https://ru.wikipedia.org/wiki/Полнотекстовый_поиск
+    w-inverted-index: https://ru.wikipedia.org/wiki/Инвертированный_индекс
+    w-ngram: https://ru.wikipedia.org/wiki/N-грамма
     w-spring: https://ru.wikipedia.org/wiki/Spring_Framework
     w-maven: https://ru.wikipedia.org/wiki/Apache_Maven
     w-docker: https://ru.wikipedia.org/wiki/Docker
@@ -223,6 +229,7 @@ asciidoc:
     sp-27: link:https://github.com/cucumber405d/hephaestus/tree/main/27-backstage[27]
     sp-28: link:https://github.com/cucumber405d/hephaestus/tree/main/28-bdd-e2e[28]
     sp-29: link:https://github.com/cucumber405d/hephaestus/tree/main/29-backup-dr[29]
+    sp-30: link:https://github.com/cucumber405d/hephaestus/tree/main/30-polyglot-persistence[30]
     experimental: ''
     source-highlighter: highlight.js
 # tag::collector[]
@@ -363,6 +370,16 @@ ext:
           - k8s/restore/catalog-db-restore.yaml.tpl
           - scripts/drills.sh
         into: modules/ROOT/examples/29
+    - scan:
+        dir: 30-polyglot-persistence
+        files:
+          - catalog/src/main/resources/db/migration/*.sql
+          - catalog/src/main/java/**/adapter/out/mongo/MongoSchemaSetup.java
+          - basket/src/main/resources/lua/change-quantity.lua
+          - search/src/main/resources/opensearch/items-index.json
+          - search/src/main/java/**/adapter/out/opensearch/OpenSearchItemIndex.java
+          - connect/catalog-items.json
+        into: modules/ROOT/examples/30
     - scan:
         dir: 11-observability
         files:

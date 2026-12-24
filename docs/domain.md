@@ -4,7 +4,8 @@
 
 | Контекст | Ответственность | Ключевые понятия | Подпроекты |
 |---|---|---|---|
-| Catalog | Изделия, цены | `Item`, `Price`, `Category` | 02–04 |
+| Catalog | Изделия, цены, поиск | `Item`, `Price`, `Category`, `Attributes` | 02–04, 30 |
+| Basket | Корзина до заказа, живёт 30 минут | `Basket`, `QuantityChange` | 30 |
 | Ordering | Жизненный цикл заказа | `Order`, `OrderLine`, `OrderStatus` | 06, 09, 10, 16 |
 | Inventory | Остатки, резервирование | `StockItem`, `Reservation` | 06, 08, 10 |
 | Forge | Изготовление на заказ | `WorkOrder`, `Material`, `Smith` | 01, 13, 17 |

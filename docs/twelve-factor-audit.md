@@ -13,9 +13,9 @@
 | I Codebase | ✔ | монорепозиторий, один сервис = один образ `ghcr.io/…/<подпроект>-<сервис>` (`publish-image.yml`) | все | — |
 | II Dependencies | ✔ | Maven Wrapper, родительский POM с BOM (Spring Boot, Spring Cloud, Modulith), Jib без Dockerfile, Renovate | корень, 02, 03, 22 | — |
 | III Config | ◐ | только переменные окружения: `${ENV:default}` в каждом `application.yaml`, ConfigMap и Secret в Kubernetes (04), OpenBao и External Secrets (21) | все | нет захардкоженных `localhost`; Secret с литералами — только из списка исключений |
-| IV Backing services | ✔ | PostgreSQL, Kafka, Redis — по адресу из окружения; CloudNativePG, Strimzi (05); Testcontainers и Compose; база по заявке Crossplane (`Database`, 25) | 02+, 05, 25 | — |
+| IV Backing services | ✔ | PostgreSQL, Kafka, Redis, а в 30 ещё MongoDB, Valkey и OpenSearch — по адресу из окружения; CloudNativePG, Strimzi (05); Testcontainers и Compose; база по заявке Crossplane (`Database`, 25) | 02+, 05, 25, 30 | — |
 | V Build, release, run | ✔ | CI → образ `sha-<7>` в GHCR → тег в `kustomization.yaml` → Argo CD (05); выкатка и откат — Argo Rollouts с анализом (20); подпись образов и допуск в кластер (21) | 03, 05, 20, 21 | — |
-| VI Processes | ✔ | состояние только в PostgreSQL, Kafka, Redis; сессия шлюза-BFF — в Redis (Spring Session), два экземпляра шлюза делят её: `SharedSessionIT`, второй шлюз в `07/scripts/e2e.sh` | все, 07, 12 | — |
+| VI Processes | ✔ | состояние только в подключаемых хранилищах (PostgreSQL, Kafka, Redis; в 30 — MongoDB, Valkey, OpenSearch); сессия шлюза-BFF — в Redis (Spring Session), два экземпляра шлюза делят её: `SharedSessionIT`, второй шлюз в `07/scripts/e2e.sh` | все, 07, 12 | — |
 | VII Port binding | ✔ | встроенный сервер на `${PORT}`; Service, HTTPRoute | все | `server.port: ${PORT…}` |
 | VIII Concurrency | ✔ | масштаб процессами: KEDA по лагу Kafka (12), до нуля в Knative (26); типы процессов — веб, потребители, воркеры Temporal (17), Kafka Connect (15); виртуальные потоки внутри (01) | 01, 12, 15, 17, 26 | — |
 | IX Disposability | ✔ | мягкая остановка, фаза остановки 20 с — меньше `terminationGracePeriodSeconds`; пробы; `preStop`, PodDisruptionBudget, `peak.sh rollout` (12); быстрый старт — AOT, CDS, native (18) | все, 12, 18 | `shutdown: graceful`, `timeout-per-shutdown-phase`, пробы |

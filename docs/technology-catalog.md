@@ -83,9 +83,9 @@
 |---|---|---|
 | **PostgreSQL 17/18** | ★ | Основная БД |
 | Flyway или Liquibase | ★ | Миграции схемы (12-factor: admin processes) |
-| Redis / Valkey | ★ | Кэш, rate limiting, distributed lock |
-| MongoDB | ○ | Документная модель для одного сервиса |
-| OpenSearch / Elasticsearch | ○ | Полнотекстовый поиск |
+| Redis (07, 08) / **Valkey** (30) | ★ | Кэш, сессии, корзина со сроком жизни, rate limiting, distributed lock |
+| **MongoDB** (30, только в сравнении с JSONB) | ○ | Документная модель; лицензия SSPL |
+| **OpenSearch** (30) / Elasticsearch | ○ | Полнотекстовый поиск; до десятков тысяч записей хватает PostgreSQL (`tsvector`, `pg_trgm`) |
 | Debezium | ◆ | CDC → Kafka |
 | **SeaweedFS** (S3-совместимое, 29) / Garage, MinIO (в архиве с 02.2026) | ◆ | Object storage: бэкапы PostgreSQL вне кластера |
 | **Barman Cloud Plugin** для CloudNativePG (29) / pg_dump, Velero | ◆ | Архив WAL, базовые копии, восстановление на момент времени |

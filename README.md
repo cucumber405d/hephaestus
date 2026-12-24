@@ -30,14 +30,15 @@
 [![27-backstage](https://github.com/cucumber405d/hephaestus/actions/workflows/27-backstage.yml/badge.svg)](https://github.com/cucumber405d/hephaestus/actions/workflows/27-backstage.yml)
 [![28-bdd-e2e](https://github.com/cucumber405d/hephaestus/actions/workflows/28-bdd-e2e.yml/badge.svg)](https://github.com/cucumber405d/hephaestus/actions/workflows/28-bdd-e2e.yml)
 [![29-backup-dr](https://github.com/cucumber405d/hephaestus/actions/workflows/29-backup-dr.yml/badge.svg)](https://github.com/cucumber405d/hephaestus/actions/workflows/29-backup-dr.yml)
+[![30-polyglot-persistence](https://github.com/cucumber405d/hephaestus/actions/workflows/30-polyglot-persistence.yml/badge.svg)](https://github.com/cucumber405d/hephaestus/actions/workflows/30-polyglot-persistence.yml)
 
 Учебный монорепозиторий: микросервисы на современной Java (25 LTS, Spring Boot 4) в Kubernetes по принципам Twelve-Factor App.
 Набор независимых подпроектов, пронумерованных как учебный маршрут; общий домен — «Мастерская Гефеста».
 
 **EN.** Learning monorepo and reference architecture for cloud-native Java: microservices on Java 25 and
-Spring Boot 4, running on Kubernetes, following Twelve-Factor App and DDD. 29 self-contained, numbered
+Spring Boot 4, running on Kubernetes, following Twelve-Factor App and DDD. 30 self-contained, numbered
 subprojects cover event-driven architecture (Kafka, Saga, Outbox), CQRS/Event Sourcing, OAuth2/Keycloak,
-GitOps (Argo CD), service mesh, observability (OpenTelemetry), supply-chain security, feature flags (OpenFeature), chaos engineering (Chaos Mesh), platform APIs (Crossplane), serverless (Knative), a developer portal (Backstage), BDD end-to-end tests (Cucumber/Gherkin) and PostgreSQL backup with disaster recovery drills (CloudNativePG, Barman).
+GitOps (Argo CD), service mesh, observability (OpenTelemetry), supply-chain security, feature flags (OpenFeature), chaos engineering (Chaos Mesh), platform APIs (Crossplane), serverless (Knative), a developer portal (Backstage), BDD end-to-end tests (Cucumber/Gherkin), PostgreSQL backup with disaster recovery drills (CloudNativePG, Barman) and a measured choice of data stores (JSONB, MongoDB, Valkey, OpenSearch).
 Shared domain: "Hephaestus' Workshop" (orders, inventory, forge, payment, delivery).
 
 - Спецификация: [docs/superpowers/specs/2026-11-05-hephaestus-root-design.md](docs/superpowers/specs/2026-11-05-hephaestus-root-design.md)

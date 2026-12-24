@@ -26,12 +26,14 @@ final class MongoSchemaSetup {
     private static final int NAMESPACE_EXISTS = 48;
 
     static void apply(MongoDatabase database) {
+        // tag::setup[]
         // Transactions could create a missing collection, but without its validation
         createOrModify(database, ITEMS, new Document("$jsonSchema", schema()));
         createOrModify(database, PRICE_HISTORY, new Document());
         // One wildcard index answers equality and range on every attribute, also on those invented tomorrow
         database.getCollection(ITEMS)
                 .createIndex(Indexes.compoundIndex(Indexes.ascending("category"), Indexes.ascending("attributes.$**")));
+        // end::setup[]
         database.getCollection(PRICE_HISTORY)
                 .createIndex(Indexes.ascending("item", "version"), new IndexOptions().unique(true));
     }

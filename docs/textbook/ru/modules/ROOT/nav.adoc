@@ -16,6 +16,7 @@
 ** xref:design/architecture-styles.adoc[]
 ** xref:design/api-and-contracts.adoc[]
 ** xref:design/data.adoc[]
+*** xref:design/storage-choice.adoc[]
 ** xref:design/threat-modeling.adoc[]
 ** xref:design/patterns.adoc[]
 ** xref:design/cloud-native.adoc[]

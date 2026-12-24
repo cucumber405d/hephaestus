@@ -60,6 +60,7 @@ class OpenSearchItemIndex implements ItemIndex {
 
     @Override
     public void makeLive(String index) {
+        // tag::make-live[]
         // What was written in the last second would not be found yet: the readers would see a gap
         send(HttpMethod.POST, "/" + index + "/_refresh", null, null);
         var actions = new ArrayList<Map<String, Object>>();
@@ -67,6 +68,7 @@ class OpenSearchItemIndex implements ItemIndex {
         actions.add(Map.of("add", Map.of("index", index, "alias", ALIAS)));
         // OpenSearch applies the actions together: no reader sees both indexes or none
         send(HttpMethod.POST, "/_aliases", Map.of("actions", actions));
+        // end::make-live[]
     }
 
     @Override
