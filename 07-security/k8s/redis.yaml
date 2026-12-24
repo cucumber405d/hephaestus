@@ -28,7 +28,11 @@ spec:
       containers:
         - name: redis
           image: redis:8-alpine
-          args: ["--save", "", "--appendonly", "no"]
+          # Anybody may start a login, and a started login needs a session: the store can be filled from outside, so it has
+          # a limit below the container's. What then: with noeviction every write is refused, and Spring Session writes on every
+          # request, so users at work get errors too. allkeys-lru drops the session unused for longest: an abandoned login
+          # rather than a user at work. The price: a user idle for long may have to log in again (watch evicted_keys).
+          args: ["--save", "", "--appendonly", "no", "--maxmemory", "96mb", "--maxmemory-policy", "allkeys-lru"]
           ports:
             - name: redis
               containerPort: 6379

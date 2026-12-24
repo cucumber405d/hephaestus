@@ -50,7 +50,9 @@
 | [0041](0041-backup-seaweedfs-barman-plugin.md) | Бэкап PostgreSQL — Barman Cloud Plugin, S3-хранилище SeaweedFS вне кластера, восстановление в новую базу | accepted | 29, платформа |
 | [0042](0042-storage-per-task.md) | Хранилище под задачу — PostgreSQL с JSONB по умолчанию, Valkey для корзины, OpenSearch для поиска, по замерам | accepted | 30 |
 | [0043](0043-search-as-cdc-projection.md) | Поисковый индекс — проекция таблицы каталога через Debezium и compacted topic, перестроение с псевдонимом | accepted | 30 |
-| [0044](0044-classic-patterns-in-01.md) | Классические паттерны (GoF, рабочий поток, проактор) — отдельным модулем `patterns` в 01 без фреймворка, а не внутри сервисов | accepted | 01, учебник |
+| [0044](0044-classic-patterns-in-01.md) | Паттерны (GoF, интеграция сообщений, конкурентность, представление) — отдельным модулем `patterns` в 01 без фреймворка, а не внутри сервисов | accepted | 01, учебник |
 | [0045](0045-architecture-model-and-arc42.md) | Архитектура — одна модель Structurizr, документ arc42 из ссылок, реестр ADR на GitHub с проверкой | accepted | весь репозиторий |
 | [0046](0046-model-proposes-human-confirms.md) | Модель предлагает, человек подтверждает — инструменты MCP только читают, корзину меняет REST | accepted | 31 |
 | [0047](0047-judge-the-model-by-code.md) | Качество модели измеряет код на размеченных вопросах, а CI проверяет наш код на заглушке | accepted | 31 |
+| [0048](0048-licence-allow-list.md) | Лицензии зависимостей — список разрешённых и проверка SBOM от плагина CycloneDX | proposed | весь репозиторий |
+| [0049](0049-dora-from-git-and-api.md) | Метрики DORA — скрипт поверх истории Git и API GitHub, а не готовый продукт | proposed | весь репозиторий |

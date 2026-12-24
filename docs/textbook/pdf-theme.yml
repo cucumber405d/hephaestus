@@ -14,17 +14,33 @@ font:
       bold: NotoSans-Bold.ttf
       italic: NotoSans-Italic.ttf
       bold_italic: NotoSans-BoldItalic.ttf
-    Noto Mono:
-      normal: NotoMono-Regular.ttf
-      bold: NotoMono-Regular.ttf
-      italic: NotoMono-Regular.ttf
-      bold_italic: NotoMono-Regular.ttf
+    # Not "Noto Mono": that one has neither arrows nor box drawing
+    Noto Sans Mono:
+      normal: NotoSansMono-Regular.ttf
+      bold: NotoSansMono-Bold.ttf
+      italic: NotoSansMono-Regular.ttf
+      bold_italic: NotoSansMono-Bold.ttf
+    Noto Sans Math:
+      normal: NotoSansMath-Regular.ttf
+      bold: NotoSansMath-Regular.ttf
+      italic: NotoSansMath-Regular.ttf
+      bold_italic: NotoSansMath-Regular.ttf
+    Noto Sans Symbols 2:
+      normal: NotoSansSymbols2-Regular.ttf
+      bold: NotoSansSymbols2-Regular.ttf
+      italic: NotoSansSymbols2-Regular.ttf
+      bold_italic: NotoSansSymbols2-Regular.ttf
+  # Characters Noto Serif lacks: arrows, comparison signs, stars, check marks. Without a fallback they print as empty boxes
+  fallbacks: [Noto Sans Mono, Noto Sans Math, Noto Sans Symbols 2]
 base:
   font-family: Noto Serif
 codespan:
-  font-family: Noto Mono
+  font-family: Noto Sans Mono
+# Small enough for the 120 columns of the sources to break rarely
 code:
-  font-family: Noto Mono
+  font-family: Noto Sans Mono
+  font-size: 8
+  line-height: 1.3
 heading:
   font-family: Noto Serif
 # Every page names the author and the book (author in antora.yml); the page number stays on the outer edge

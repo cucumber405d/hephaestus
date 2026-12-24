@@ -16,9 +16,9 @@ spec:
   - name: sloth-slo-sli-recordings-inventory-requests-availability
     rules:
     - expr: |
-        (sum(rate(istio_requests_total{reporter="waypoint",destination_service_namespace="hephaestus-20",destination_service_name=~"inventory|inventory-stable|inventory-canary",response_code=~"5.."}[1m])))
+        (sum(rate(istio_requests_total{reporter="waypoint",destination_service_namespace="hephaestus-20",destination_service_name=~"inventory|inventory-stable|inventory-canary",response_code=~"5.."}[1m])) or vector(0))
         /
-        (sum(rate(istio_requests_total{reporter="waypoint",destination_service_namespace="hephaestus-20",destination_service_name=~"inventory|inventory-stable|inventory-canary"}[1m])))
+        (sum(rate(istio_requests_total{reporter="waypoint",destination_service_namespace="hephaestus-20",destination_service_name=~"inventory|inventory-stable|inventory-canary"}[1m])) > 0)
       labels:
         owner: hephaestus
         sloth_id: inventory-requests-availability
@@ -27,9 +27,9 @@ spec:
         sloth_window: 1m
       record: slo:sli_error:ratio_rate1m
     - expr: |
-        (sum(rate(istio_requests_total{reporter="waypoint",destination_service_namespace="hephaestus-20",destination_service_name=~"inventory|inventory-stable|inventory-canary",response_code=~"5.."}[3m])))
+        (sum(rate(istio_requests_total{reporter="waypoint",destination_service_namespace="hephaestus-20",destination_service_name=~"inventory|inventory-stable|inventory-canary",response_code=~"5.."}[3m])) or vector(0))
         /
-        (sum(rate(istio_requests_total{reporter="waypoint",destination_service_namespace="hephaestus-20",destination_service_name=~"inventory|inventory-stable|inventory-canary"}[3m])))
+        (sum(rate(istio_requests_total{reporter="waypoint",destination_service_namespace="hephaestus-20",destination_service_name=~"inventory|inventory-stable|inventory-canary"}[3m])) > 0)
       labels:
         owner: hephaestus
         sloth_id: inventory-requests-availability
@@ -38,9 +38,9 @@ spec:
         sloth_window: 3m
       record: slo:sli_error:ratio_rate3m
     - expr: |
-        (sum(rate(istio_requests_total{reporter="waypoint",destination_service_namespace="hephaestus-20",destination_service_name=~"inventory|inventory-stable|inventory-canary",response_code=~"5.."}[5m])))
+        (sum(rate(istio_requests_total{reporter="waypoint",destination_service_namespace="hephaestus-20",destination_service_name=~"inventory|inventory-stable|inventory-canary",response_code=~"5.."}[5m])) or vector(0))
         /
-        (sum(rate(istio_requests_total{reporter="waypoint",destination_service_namespace="hephaestus-20",destination_service_name=~"inventory|inventory-stable|inventory-canary"}[5m])))
+        (sum(rate(istio_requests_total{reporter="waypoint",destination_service_namespace="hephaestus-20",destination_service_name=~"inventory|inventory-stable|inventory-canary"}[5m])) > 0)
       labels:
         owner: hephaestus
         sloth_id: inventory-requests-availability
@@ -49,9 +49,9 @@ spec:
         sloth_window: 5m
       record: slo:sli_error:ratio_rate5m
     - expr: |
-        (sum(rate(istio_requests_total{reporter="waypoint",destination_service_namespace="hephaestus-20",destination_service_name=~"inventory|inventory-stable|inventory-canary",response_code=~"5.."}[10m])))
+        (sum(rate(istio_requests_total{reporter="waypoint",destination_service_namespace="hephaestus-20",destination_service_name=~"inventory|inventory-stable|inventory-canary",response_code=~"5.."}[10m])) or vector(0))
         /
-        (sum(rate(istio_requests_total{reporter="waypoint",destination_service_namespace="hephaestus-20",destination_service_name=~"inventory|inventory-stable|inventory-canary"}[10m])))
+        (sum(rate(istio_requests_total{reporter="waypoint",destination_service_namespace="hephaestus-20",destination_service_name=~"inventory|inventory-stable|inventory-canary"}[10m])) > 0)
       labels:
         owner: hephaestus
         sloth_id: inventory-requests-availability
@@ -60,9 +60,9 @@ spec:
         sloth_window: 10m
       record: slo:sli_error:ratio_rate10m
     - expr: |
-        (sum(rate(istio_requests_total{reporter="waypoint",destination_service_namespace="hephaestus-20",destination_service_name=~"inventory|inventory-stable|inventory-canary",response_code=~"5.."}[12m])))
+        (sum(rate(istio_requests_total{reporter="waypoint",destination_service_namespace="hephaestus-20",destination_service_name=~"inventory|inventory-stable|inventory-canary",response_code=~"5.."}[12m])) or vector(0))
         /
-        (sum(rate(istio_requests_total{reporter="waypoint",destination_service_namespace="hephaestus-20",destination_service_name=~"inventory|inventory-stable|inventory-canary"}[12m])))
+        (sum(rate(istio_requests_total{reporter="waypoint",destination_service_namespace="hephaestus-20",destination_service_name=~"inventory|inventory-stable|inventory-canary"}[12m])) > 0)
       labels:
         owner: hephaestus
         sloth_id: inventory-requests-availability
@@ -71,9 +71,9 @@ spec:
         sloth_window: 12m
       record: slo:sli_error:ratio_rate12m
     - expr: |
-        (sum(rate(istio_requests_total{reporter="waypoint",destination_service_namespace="hephaestus-20",destination_service_name=~"inventory|inventory-stable|inventory-canary",response_code=~"5.."}[30m])))
+        (sum(rate(istio_requests_total{reporter="waypoint",destination_service_namespace="hephaestus-20",destination_service_name=~"inventory|inventory-stable|inventory-canary",response_code=~"5.."}[30m])) or vector(0))
         /
-        (sum(rate(istio_requests_total{reporter="waypoint",destination_service_namespace="hephaestus-20",destination_service_name=~"inventory|inventory-stable|inventory-canary"}[30m])))
+        (sum(rate(istio_requests_total{reporter="waypoint",destination_service_namespace="hephaestus-20",destination_service_name=~"inventory|inventory-stable|inventory-canary"}[30m])) > 0)
       labels:
         owner: hephaestus
         sloth_id: inventory-requests-availability
@@ -82,9 +82,9 @@ spec:
         sloth_window: 30m
       record: slo:sli_error:ratio_rate30m
     - expr: |
-        (sum(rate(istio_requests_total{reporter="waypoint",destination_service_namespace="hephaestus-20",destination_service_name=~"inventory|inventory-stable|inventory-canary",response_code=~"5.."}[48m])))
+        (sum(rate(istio_requests_total{reporter="waypoint",destination_service_namespace="hephaestus-20",destination_service_name=~"inventory|inventory-stable|inventory-canary",response_code=~"5.."}[48m])) or vector(0))
         /
-        (sum(rate(istio_requests_total{reporter="waypoint",destination_service_namespace="hephaestus-20",destination_service_name=~"inventory|inventory-stable|inventory-canary"}[48m])))
+        (sum(rate(istio_requests_total{reporter="waypoint",destination_service_namespace="hephaestus-20",destination_service_name=~"inventory|inventory-stable|inventory-canary"}[48m])) > 0)
       labels:
         owner: hephaestus
         sloth_id: inventory-requests-availability
@@ -93,9 +93,9 @@ spec:
         sloth_window: 48m
       record: slo:sli_error:ratio_rate48m
     - expr: |
-        (sum(rate(istio_requests_total{reporter="waypoint",destination_service_namespace="hephaestus-20",destination_service_name=~"inventory|inventory-stable|inventory-canary",response_code=~"5.."}[2h24m])))
+        (sum(rate(istio_requests_total{reporter="waypoint",destination_service_namespace="hephaestus-20",destination_service_name=~"inventory|inventory-stable|inventory-canary",response_code=~"5.."}[2h24m])) or vector(0))
         /
-        (sum(rate(istio_requests_total{reporter="waypoint",destination_service_namespace="hephaestus-20",destination_service_name=~"inventory|inventory-stable|inventory-canary"}[2h24m])))
+        (sum(rate(istio_requests_total{reporter="waypoint",destination_service_namespace="hephaestus-20",destination_service_name=~"inventory|inventory-stable|inventory-canary"}[2h24m])) > 0)
       labels:
         owner: hephaestus
         sloth_id: inventory-requests-availability
@@ -180,6 +180,7 @@ spec:
     rules:
     - alert: InventoryAvailability
       annotations:
+        runbook_url: https://github.com/cucumber405d/hephaestus/blob/main/docs/runbooks/inventory-availability.md
         summary: Inventory is burning its availability error budget
         title: (page) {{$labels.sloth_service}} {{$labels.sloth_slo}} SLO error budget
           burn rate is too fast.
@@ -201,6 +202,7 @@ spec:
         team: hephaestus
     - alert: InventoryAvailability
       annotations:
+        runbook_url: https://github.com/cucumber405d/hephaestus/blob/main/docs/runbooks/inventory-availability.md
         summary: Inventory is burning its availability error budget
         title: (ticket) {{$labels.sloth_service}} {{$labels.sloth_slo}} SLO error
           budget burn rate is too fast.

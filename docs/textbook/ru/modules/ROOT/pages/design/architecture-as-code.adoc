@@ -39,6 +39,7 @@ Kroki превращает текст в SVG при сборке книги.
 [plantuml,alt="Контекст C4: покупатель размещает заказ в Мастерской Гефеста, оператор смотрит дашборды LGTM, Мастерская шлёт телеметрию и вызывает поставщика"]
 ----
 @startuml
+skinparam defaultFontName "Noto Sans"
 !include <C4/C4_Context>
 LAYOUT_LEFT_RIGHT()
 Person(customer, "Покупатель", "Заказывает изделия")
@@ -61,6 +62,7 @@ Rel(operator, lgtm, "Смотрит дашборды и алерты")
 [plantuml,alt="Контейнеры C4: Gateway проксирует заказы в Ordering, Ordering пишет заказ и outbox в свою базу и публикует в Kafka, Payment, Inventory и Delivery читают команды и события из Kafka"]
 ----
 @startuml
+skinparam defaultFontName "Noto Sans"
 !include <C4/C4_Container>
 LAYOUT_LEFT_RIGHT()
 Person(customer, "Покупатель")
@@ -96,9 +98,9 @@ xref:design/architecture-styles.adoc#styles-modular[2.4.3]. Схема, кото
 [[aac-mermaid]]
 === 2.1.1.4 Mermaid в подпроектах
 
-В `docs/architecture.md` подпроектов схемы — на *Mermaid*: 17 блок-схем (`flowchart`), 14 диаграмм
-последовательностей (`sequenceDiagram`), одна диаграмма состояний. GitHub показывает Mermaid прямо в Markdown — это
-и решило выбор: документацию подпроекта читают на GitHub, без сборки. Часть блок-схем по сути — уровень
+В `docs/architecture.md` подпроектов схемы написаны на *Mermaid*: блок-схемы (`flowchart`) и диаграммы
+последовательностей (`sequenceDiagram`), изредка — состояний. GitHub показывает Mermaid прямо в Markdown, и это
+решило выбор: документацию подпроекта читают на GitHub, без сборки. Часть блок-схем по сути — уровень
 контейнеров C4 (в {sp-03} раздел так и называется: «C4: контейнеры»), но без макросов C4 подпись типа коробки
 держится на дисциплине автора.
 
@@ -144,7 +146,7 @@ include::example$repo/docs/architecture/workspace.dsl[tag=views]
 Обе схемы ниже строятся при сборке книги из этого файла: Kroki понимает Structurizr DSL так же, как PlantUML и Mermaid.
 Первая — контекст, вид `context`:
 
-[structurizr,alt="Контекст: покупатель, кузнец и администратор пользуются Мастерской Гефеста; она обращается к поставщику материалов, GitHub и S3-хранилищу бэкапов"]
+[structurizr,alt="Контекст: покупатель, кузнец и администратор пользуются Мастерской Гефеста; она обращается к поставщику материалов, языковой модели, GitHub и S3-хранилищу бэкапов"]
 ....
 include::example$repo/docs/architecture/workspace.dsl[]
 ....
@@ -157,7 +159,7 @@ include::example$repo/docs/architecture/workspace.dsl[]
 
 Вторая, вид `containers`, — сервисы и их синхронные вызовы, сгруппированные по ограниченным контекстам:
 
-[structurizr,alt="Контейнеры: шлюз магазина, Ordering, Inventory, forge-service, Catalog, Search и Basket, их синхронные вызовы и номера подпроектов, где они показаны"]
+[structurizr,alt="Контейнеры: шлюз магазина, Ordering, Inventory, forge-service, Catalog, Search, Basket, Advisor и Workshop, их синхронные вызовы и номера подпроектов, где они показаны"]
 ....
 include::example$repo/docs/architecture/workspace.dsl[tags=**;!context]
 ....
@@ -191,8 +193,8 @@ Structurizr проверяет сам файл. Затем скрипт ищет
 == 2.1.3 arc42 как скелет архитектурной документации
 
 *arc42* (Гернот Штарке, Петер Хрушка) — шаблон архитектурной документации из двенадцати разделов. Он не говорит,
-*как* проектировать, а говорит, *куда* класть каждую часть знания о системе. В Германии это фактический стандарт: его
-ждут заказчики, в том числе в госсекторе.
+*как* проектировать, а говорит, *куда* класть каждую часть знания о системе. В Германии его хорошо
+знают: на это рассчитывает и выбор в ADR-0045.
 
 Документ {hephaestus} — link:{gh-blob}/docs/arc42/README.md[`docs/arc42/README.md`]: один файл с двенадцатью короткими
 разделами. Большинство тем уже описано в других местах, поэтому раздел говорит главное и ссылается:
@@ -230,7 +232,6 @@ include::example$repo/docs/arc42/README.md[tag=quality]
 
 * https://c4model.com/[Simon Brown. The C4 model for visualising software architecture].
 * https://docs.arc42.org/home/[arc42: разделы шаблона с советами].
-
 * https://docs.structurizr.com/binaries[Structurizr: образ и команды].
 * https://docs.structurizr.com/eol[Structurizr: какие инструменты больше не развиваются] — в их числе прежний образ
   `structurizr/cli`.

@@ -1,5 +1,5 @@
 = 3.3 Лицензии и SBOM
-:description: Лицензии открытого ПО для разработчика: разрешительные и копилефт, AGPL и source-available, лицензия самого Hephaestus, лицензии его компонентов и их смена (Redis, Grafana, Vault, Terraform, Confluent), SBOM в CycloneDX и чего не хватает — проверки лицензий зависимостей.
+:description: Лицензии открытого ПО для разработчика: разрешительные и копилефт, AGPL и source-available, лицензия самого Hephaestus, лицензии его компонентов и их смена (Redis, Grafana, Vault, Terraform, Confluent), SBOM в CycloneDX и проверка лицензий зависимостей по списку разрешённых.
 
 Сервис на Spring Boot тянет сотни библиотек, а платформа — десятки серверов. У каждого — лицензия, то есть
 условия, на которых им можно пользоваться. Обычно это никого не волнует, пока юрист заказчика не спросит: «а что у
@@ -9,7 +9,7 @@
 .В {hephaestus}
 ====
 Лицензия проекта — файл `LICENSE` в корне; SBOM образов — {sp-21} (глава
-xref:transition/supply-chain.adoc[5.3]).
+xref:transition/supply-chain.adoc[5.3]); проверка лицензий библиотек — {sp-22}.
 ====
 
 [[lic-kinds]]
@@ -83,7 +83,7 @@ include::example$repo/pom.xml[lines=24..29]
 * *Vault* и *Terraform* в 2023 году перешли на BSL; форки *OpenBao* и *OpenTofu* остались под MPL 2.0 в Linux
   Foundation. В {sp-21} выбран OpenBao — форк, а не оригинал (глава xref:operate/secrets-certs.adoc[6.3]).
 * *Confluent Schema Registry* — под Confluent Community License, source-available. В {sp-14} выбран Apicurio под
-  Apache 2.0; ADR-0013 упоминает именно лицензию как отличие.
+  Apache 2.0; ADR-0013 называет лицензию среди отличий.
 * *Camunda 8* в самостоятельной установке требует коммерческой лицензии для продакшна — одна из причин выбрать
   Temporal в {sp-17} (ADR-0020).
 
@@ -96,7 +96,7 @@ include::example$repo/pom.xml[lines=24..29]
 *SBOM* (*_software bill of materials_*) — перечень всех компонентов программы: пакеты ОС, JAR, их версии и
 лицензии. Два распространённых формата — *CycloneDX* (OWASP) и *SPDX* (Linux Foundation).
 
-В {sp-21} SBOM строит Trivy для каждого образа — в формате CycloneDX, рядом с отчётом об уязвимостях:
+В {sp-21} SBOM строит Trivy для каждого образа, который этот подпроект подписывает, — в формате CycloneDX, рядом с отчётом об уязвимостях:
 
 [source,bash]
 ----
@@ -110,12 +110,73 @@ xref:transition/supply-chain.adoc#sc-pipeline[5.3.3]). Зачем он нуже�
 * *Вопрос заказчика.* «Что у вас внутри» — файл, а не обещание.
 * *Лицензии.* Компоненты CycloneDX несут поле лицензии — сырьё для проверки.
 
+[[lic-check]]
+=== 3.3.4.1 Проверка лицензий
+
+*Список разрешённых лицензий* (*_licence allow list_*) — перечень лицензий, с которыми библиотека проходит без
+обсуждения. Всё остальное останавливает проверку, и решает человек.
+
+В {hephaestus} это делает link:{gh-blob}/22-quality-gates/licences/licences.sh[`licences.sh`] из {sp-22}. Плагин
+CycloneDX строит SBOM каждого подпроекта из файлов POM, без тестовых зависимостей. Версией плагина управляет сам
+Spring Boot. Компилировать ничего не нужно. Затем короткий скрипт сверяет лицензии с link:{gh-blob}/22-quality-gates/licences/policy.json[`policy.json`]:
+
+[cols="2,1,3"]
+|===
+| Лицензия | Решение | Почему
+
+| Apache 2.0, MIT, BSD | да | сохранить уведомления
+| EPL 2.0, MPL 2.0 | да | открывать нужно изменения самой библиотеки, а мы её не меняем
+| GPL 2.0 с Classpath Exception | да | исключение прямо разрешает связывать её с любым кодом
+| LGPL | через исключение | отдельный JAR можно заменить, а библиотеку внутри нативного образа — уже нет
+| GPL, AGPL, SSPL | нет | условия легли бы на весь распространяемый образ или на работу по сети
+|===
+
+Это *инженерная политика, а не юридическая консультация*. Причины каждой строки — в
+link:{gh-blob}/docs/adr/0048-licence-allow-list.md[ADR-0048].
+
+[[lic-expressions]]
+=== 3.3.4.2 «Или» и «и»
+
+У Logback две лицензии: EPL 2.0 *или* LGPL 2.1. Это выбор, и одной разрешённой достаточно. Если же лицензии соединены
+словом *и*, соблюдать нужно обе. Стандарт SPDX записывает это как `OR` и `AND`.
+
+В POM такого различия нет. Модель Maven считает, что из нескольких лицензий пользователь выбирает любую. ArchUnit
+перечисляет две, но выбора там нет: библиотека под Apache 2.0 несёт внутри копию ASM под BSD. Такие случаи исправляет
+link:{gh-blob}/22-quality-gates/licences/exceptions.json[файл исключений], где у каждой записи есть причина:
+
+[source,json]
+----
+{
+  "component": "com.tngtech.archunit:archunit",
+  "declared": "Apache-2.0 OR BSD-4-Clause",
+  "licence": "Apache-2.0 AND BSD-3-Clause",
+  "reason": "Not a choice: ArchUnit is Apache-2.0 and carries a copy of ASM ..."
+}
+----
+
+Запись действует, пока библиотека заявляет ту же лицензию. Сменилась лицензия — исключение теряет силу, и проверка
+снова останавливается.
+
+[[lic-found]]
+=== 3.3.4.3 Что нашлось
+
+На 25 декабря 2026 года в 22 подпроектах с Maven было 539 компонентов, и запрещённых среди них не нашлось. Первый прогон остановился на трёх библиотеках,
+и каждый раз виновато было название. Bouncy Castle называет свою лицензию собственным именем, хотя текст — MIT. ANTLR 3
+пишет просто «BSD licence». StringTemplate пишет «The BSD License», и плагин превращает это в BSD с четырьмя пунктами, а в
+тексте их три.
+
+[WARNING]
+.Подводный камень
+====
+SBOM повторяет то, что автор библиотеки *написал* в POM. Если внутри JAR лежит чужой код, а POM о нём молчит, проверка
+этого не увидит.
+====
+
 [IMPORTANT]
 .Пока нет в {hephaestus}
 ====
-Проверки лицензий зависимостей в {hephaestus} нет: SBOM строится, но никто не сверяет лицензии компонентов со
-списком разрешённых. Кандидат — шаг CI, который читает CycloneDX и падает на лицензии вне списка (например, GPL в
-распространяемом образе), или Maven-плагин проверки лицензий на этапе сборки.
+Проверяются только библиотеки Java. Пакеты операционной системы в базовом образе, npm-пакеты портала {sp-27} и сводный
+файл с уведомлениями (*_NOTICE_*) для образов остаются без проверки; причины — в ADR-0048.
 ====
 
 [[lic-sources]]
@@ -125,6 +186,8 @@ xref:transition/supply-chain.adoc#sc-pipeline[5.3.3]). Зачем он нуже�
   Tempo will be relicensed to AGPLv3].
 * https://redis.io/blog/agplv3/[Redis: Redis is now available under the AGPLv3 open source license].
 * https://confluent.io/confluent-community-license-faq[Confluent Community License FAQ].
+* https://github.com/apache/maven/blob/maven-3.9.x/maven-model/src/main/mdo/maven.mdo[Apache Maven: описание модели POM] —
+  что значит несколько лицензий в одном POM.
 
 [[lic-questions]]
 == 3.3.6 Вопросы для самопроверки
@@ -135,3 +198,6 @@ xref:transition/supply-chain.adoc#sc-pipeline[5.3.3]). Зачем он нуже�
 * Почему Hephaestus под Apache 2.0, а не MIT? — <<lic-hephaestus>>
 * Какие проекты из стека меняли лицензию и как это отразилось на выборе? — <<lic-changes>>
 * Зачем SBOM, кроме допуска образа в кластер? — <<lic-sbom>>
+* Почему LGPL проходит только через исключение, а EPL 2.0 — сразу? — <<lic-check>>
+* Чем `OR` в лицензии отличается от `AND`? — <<lic-expressions>>
+* Чего не видит проверка, которая читает только POM? — <<lic-found>>

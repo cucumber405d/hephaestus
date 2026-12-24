@@ -18,3 +18,8 @@ target/
 __pycache__/
 # fixture inputs of 23-feature-flags/scripts/test/drill-fixture.sh are k6 logs
 !23-feature-flags/test/drill-fixture/*.log
+
+# OpenTofu (repository): state and provider binaries stay on the machine; the lock file is committed
+.terraform/
+*.tfstate
+*.tfstate.*

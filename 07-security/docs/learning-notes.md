@@ -13,10 +13,10 @@
 
 Клиент генерирует `code_verifier`, отправляет через браузер только `code_challenge = BASE64URL(SHA256(verifier))`, а
 при обмене кода — сам verifier. Перехваченный код без verifier бесполезен. Нужен и конфиденциальному клиенту
-(OAuth 2.1, RFC 9700): секрет защищает от чужого клиента, PKCE — от подмены/кражи кода. Spring включает PKCE сам
-только для публичных клиентов; здесь — явно `OAuth2AuthorizationRequestCustomizers.withPkce()`, а в realm у
-клиента `pkce.code.challenge.method = S256` — Keycloak отклонит запрос без challenge. `GatewayBffIT` проверяет,
-что `SHA256(verifier)` из запроса токена совпал с challenge из редиректа.
+(OAuth 2.1, RFC 9700): секрет защищает от чужого клиента, PKCE — от подмены/кражи кода. Spring Security 7
+включает PKCE сам для всех клиентов (раньше — только для публичных); здесь это
+сказано ещё и явно: `OAuth2AuthorizationRequestCustomizers.withPkce()`. В realm у клиента
+`pkce.code.challenge.method = S256` — Keycloak отклонит запрос без challenge. `GatewayBffIT` проверяет, что `SHA256(verifier)` из запроса токена совпал с challenge из редиректа.
 
 ## BFF против токенов в браузере
 

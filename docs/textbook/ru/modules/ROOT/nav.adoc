@@ -66,3 +66,6 @@
 ** xref:improve/dora.adoc[]
 ** xref:improve/tech-debt.adoc[]
 ** xref:improve/retrospectives.adoc[]
+* xref:reference/index.adoc[]
+** xref:reference/terms.adoc[]
+** xref:reference/subprojects.adoc[]

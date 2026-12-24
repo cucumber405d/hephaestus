@@ -17,16 +17,16 @@ Deliver, Support) плюс сквозное улучшение. Нумераци
 ## 1 Discover — от идеи к задаче
 - 1.1 Постановка задачи бизнесом
   - 1.1.1 Видение продукта, цели, метрики успеха [частично] (12: критерии успеха пиковой распродажи)
-  - 1.1.2 Lean Canvas / Impact Mapping [нет]
+  - 1.1.2 Lean Canvas / Impact Mapping [есть] (docs/product)
 - 1.2 Исследование предметной области
-  - 1.2.1 Event Storming [нет]
+  - 1.2.1 Event Storming [есть] (docs/product)
   - 1.2.2 Единый язык (ubiquitous language), глоссарий [частично] (domain.md)
 - 1.3 Требования
   - 1.3.1 User stories, критерии приёмки, Example Mapping [частично] (28: Gherkin)
   - 1.3.2 Нефункциональные требования, ISO 25010, сценарии качества [нет]
 - 1.4 Бэклог и планирование
-  - 1.4.1 GitHub Issues и Projects, эпики, вехи [нет]
-  - 1.4.2 Оценка, приоритизация, roadmap [нет]
+  - 1.4.1 GitHub Issues и Projects, эпики, вехи [есть] (docs/product)
+  - 1.4.2 Оценка, приоритизация, roadmap [есть] (docs/product)
 
 ## 2 Design — сверху вниз
 - 2.1 Архитектура как код
@@ -48,13 +48,13 @@ Deliver, Support) плюс сквозное улучшение. Нумераци
   - 2.5.6 Чего пока нет: Pact Broker, can-i-deploy, openapi-diff [нет]
 - 2.6 Данные: схемы, миграции (Flyway), outbox, CDC, event sourcing [есть] (10, 15, 16)
   - 2.6.8 Какое хранилище выбрать: JSONB, MongoDB, Valkey, OpenSearch [есть] (30)
-- 2.7 Безопасность на этапе дизайна: модель угроз (STRIDE), OWASP ASVS [нет]
+- 2.7 Безопасность на этапе дизайна: модель угроз (STRIDE), OWASP ASVS [есть] (docs/security)
 
 ## 3 Acquire — чем строим
 - 3.1 Стек и платформа: Java 25, Spring Boot 4, Maven, Docker, kind [есть] (01–04)
 - 3.2 Зависимости: BOM, сходимость, Renovate [есть] (22)
-- 3.3 Лицензии и SBOM [частично] (21)
-- 3.4 Окружения разработчика: Compose, Testcontainers, Skaffold, dev-контейнеры [частично] (03, 20)
+- 3.3 Лицензии и SBOM [есть] (21, 22)
+- 3.4 Окружения разработчика: Compose, Testcontainers, Skaffold, dev-контейнеры [есть] (03, 20, .devcontainer)
 
 ## 4 Build — разработка
 - 4.1 Современная Java [есть] (01)
@@ -78,21 +78,21 @@ Deliver, Support) плюс сквозное улучшение. Нумераци
 - 5.1 CI на GitHub Actions: workflow, кэши, матрицы, composite actions [есть] (03, все)
 - 5.2 Образы: Jib, Dockerfile, многоархитектурность, реестры [есть] (03)
 - 5.3 Цепочка поставок: подпись, аттестации, допуск в кластер [есть] (21)
-- 5.4 Версионирование и релизы: SemVer, changelog, release notes [нет]
+- 5.4 Версионирование и релизы: SemVer, changelog, release notes [есть] (14, book-release)
 - 5.5 Инфраструктура как код
   - 5.5.1 Kubernetes-манифесты, Helm, Kustomize [есть] (04, 05)
   - 5.5.2 Платформенные API: Crossplane [есть] (25)
-  - 5.5.3 Terraform / OpenTofu [нет]
+  - 5.5.3 Terraform / OpenTofu [есть] (repository)
 - 5.6 GitOps: Argo CD [есть] (05)
 - 5.7 Стратегии выкатки: canary, blue-green, feature flags [есть] (20, 23)
-- 5.8 Управление изменениями: окна, согласования, change records [нет]
+- 5.8 Управление изменениями: окна, согласования, change records [есть] (20, repository)
 
 ## 6 Operate — работа сервиса
 - 6.1 Платформа: Kubernetes, Gateway API, service mesh [есть] (04, 05, 19)
 - 6.2 Масштабирование: HPA, KEDA, serverless (Knative) [есть] (12, 26)
 - 6.3 Секреты и сертификаты: OpenBao, External Secrets, cert-manager [есть] (21)
 - 6.4 Резервное копирование и восстановление, DR [есть] (29)
-- 6.5 Стоимость: FinOps, ресурсы и лимиты [нет]
+- 6.5 Стоимость: FinOps, ресурсы и лимиты [есть] (12, 18, 26)
 
 ## 7 Deliver — сервис для пользователя
 - 7.1 Наблюдаемость: метрики, логи, трассы, OpenTelemetry [есть] (11)
@@ -100,17 +100,17 @@ Deliver, Support) плюс сквозное улучшение. Нумераци
 - 7.3 Портал разработчика: Backstage, golden path [есть] (27)
 
 ## 8 Support — когда что-то сломалось
-- 8.1 Управление инцидентами: дежурство, эскалация, runbook [нет]
-- 8.2 Разбор инцидентов (postmortem без поиска виноватых) [нет]
+- 8.1 Управление инцидентами: дежурство, эскалация, runbook [есть] (20, docs/runbooks)
+- 8.2 Разбор инцидентов (postmortem без поиска виноватых) [есть] (docs/postmortems)
 - 8.3 Учения и chaos engineering [есть] (12, 15, 24)
-- 8.4 Service desk и запросы [нет]
+- 8.4 Service desk и запросы [есть] (10, 25, 27)
 
 ## 9 Improve — непрерывное улучшение
-- 9.1 Метрики доставки: DORA [нет]
+- 9.1 Метрики доставки: DORA [частично] (docs/metrics)
 - 9.2 Технический долг и follow-ups [частично] (docs/follow-ups.md)
 - 9.3 Ретроспективы и глобальное ревью [частично] (docs/review)
 
 ## Приложения
 - A Вопросы читателя (questions.md)
 - B Каталог технологий (technology-catalog.md)
-- C Глоссарий
+- C Глоссарий — стал частью 10 «Указатели»: термины (10.1) и подпроекты (10.2), собирает `docs/textbook/scripts/reference.py` [есть]

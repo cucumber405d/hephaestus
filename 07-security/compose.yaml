@@ -85,6 +85,9 @@ services:
   # The gateway's session store: a user who logged in through one gateway is known to the other (Twelve-Factor VI)
   redis:
     image: redis:8-alpine
+    # Sessions only: no persistence, a memory limit and the policy for a full store - why this one: k8s/redis.yaml
+    command: ["--save", "", "--appendonly", "no", "--maxmemory", "96mb", "--maxmemory-policy", "allkeys-lru"]
+    mem_limit: 128m
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 2s

@@ -58,6 +58,14 @@ kubectl -n hephaestus-20 logs deploy/alert-sink -f                              
 20-progressive-delivery/scripts/test/slo-fixture.sh    # + подделка ловится, promtool, burn rate окон
 ```
 
+## Можно ли выкатывать
+
+```bash
+20-progressive-delivery/scripts/budget-gate.sh         # политика бюджета ошибок: 0 — можно, 1 — нельзя
+```
+
+Правила — [error-budget-policy.md](error-budget-policy.md).
+
 ## Сценарии и внутренний цикл
 
 ```bash
@@ -66,7 +74,15 @@ cd 20-progressive-delivery && skaffold run -p dev      # сборка Inventory 
 20-progressive-delivery/scripts/inner-loop.sh          # замер одного круга изменение -> ответ нового пода
 ```
 
-Результаты учений — `20-progressive-delivery/target/drills/<время>/results.md`. После `inner-loop.sh` Inventory
+Учение «инцидент» по [runbook](../../docs/runbooks/inventory-availability.md): под нагрузкой что-то ломается, и засекается
+время до алерта, диагноза и восстановления.
+
+```bash
+20-progressive-delivery/scripts/incident.sh auto all   # три причины подряд, по runbook идёт скрипт: ~35 минут
+20-progressive-delivery/scripts/incident.sh game       # тайная причина для человека; чинить во втором терминале
+```
+
+Результаты учений — `20-progressive-delivery/target/drills/<время>/results.md` и `target/incidents/<время>/results.md`. После `inner-loop.sh` Inventory
 работает на образе Skaffold; `deploy-local.sh` возвращает образ `:jib`.
 
 ## Проверки без кластера
@@ -74,4 +90,5 @@ cd 20-progressive-delivery && skaffold run -p dev      # сборка Inventory 
 ```bash
 20-progressive-delivery/scripts/test/manifests-check.sh   # kustomize: состав, образы, шаги canary, маршрут
 20-progressive-delivery/scripts/test/drill-fixture.sh     # отчёт учений
+python3 20-progressive-delivery/scripts/test/incident_test.py   # диагноз и отчёт учения «инцидент»
 ```

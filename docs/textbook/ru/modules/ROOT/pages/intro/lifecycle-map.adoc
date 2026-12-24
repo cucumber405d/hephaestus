@@ -35,7 +35,7 @@ Improve, Engage, Design and transition, Obtain/build, Deliver and support. Эт�
 
 === 0.4.2.2 ITIL (Version 5): жизненный цикл продукта и услуги
 
-ITIL (Version 5), выпущенный в феврале 2026 года, заменил цепочку ценности на *модель жизненного цикла продукта и
+ITIL (Version 5), выпущенный в феврале 2026 года, перестроил цепочку ценности в *модель жизненного цикла продукта и
 услуги* (*_Product and Service Lifecycle Model_*) из восьми стадий. Продукт и услуга в ней — две стороны одного и того
 же цифрового решения, поэтому разработка и эксплуатация описаны одной линией:
 
@@ -60,7 +60,7 @@ ITIL (Version 5), выпущенный в феврале 2026 года, заме
 
 [mermaid]
 ....
-%%{init: {"htmlLabels": false, "flowchart": {"htmlLabels": false}, "fontFamily": "Noto Sans, sans-serif"}}%%
+%%{init: {"htmlLabels": false, "flowchart": {"htmlLabels": false, "wrappingWidth": 1000}, "themeVariables": {"edgeLabelBackground": "#f4f4f4"}, "fontFamily": "Noto Sans, sans-serif"}}%%
 flowchart LR
   subgraph v4["ITIL 4: цепочка ценности"]
     plan["Plan"]
@@ -100,7 +100,7 @@ flowchart LR
 Самое заметное — дробление. «Design and transition» и «Obtain/build» превратились в четыре отдельные стадии:
 Design, Acquire, Build и Transition. «Deliver and support» разделился на Operate, Deliver и Support. Plan и Engage
 ближе всего к Discover, а Improve перестал быть отдельным шагом: улучшение идёт через весь цикл. Практики ITIL 4
-(управление инцидентами, изменениями, уровнем услуг) никуда не делись, они просто привязаны к стадиям.
+(управление инцидентами, изменениями, уровнем услуг) сохранились и работают внутри стадий.
 
 Для книги это и было решающим: у ITIL 5 есть ось времени. Восемь стадий ложатся на путь «от задачи бизнеса до
 продакшена» один к одному и стали частями 1–8.
@@ -118,7 +118,7 @@ Design, Acquire, Build и Transition. «Deliver and support» разделилс
 
 [mermaid]
 ....
-%%{init: {"htmlLabels": false, "flowchart": {"htmlLabels": false}, "fontFamily": "Noto Sans, sans-serif"}}%%
+%%{init: {"htmlLabels": false, "flowchart": {"htmlLabels": false, "wrappingWidth": 1000}, "themeVariables": {"edgeLabelBackground": "#f4f4f4"}, "fontFamily": "Noto Sans, sans-serif"}}%%
 flowchart LR
   plan["Plan"] --> code["Code"] --> build["Build"] --> test["Test"] --> release["Release"]
   release --> deploy["Deploy"] --> operate["Operate"] --> monitor["Monitor"] --> plan
@@ -150,12 +150,13 @@ DevOps-цикл и ITIL 5 описывают один и тот же путь с
 [[lifecycle-book]]
 == 0.4.4 Как это легло на книгу
 
-Части книги — стадии ITIL 5, плюс две рамки:
+Восемь частей книги — стадии ITIL 5, ещё три стоят вокруг них:
 
 * *Часть 0 «Введение»* — о книге, о {hephaestus} и о мастерской, на которой построены все примеры.
 * *Части 1–8* — восемь стадий: Discover, Design, Acquire, Build, Transition, Operate, Deliver, Support.
 * *Часть 9 «Improve»* — непрерывное улучшение: метрики доставки, технический долг, ретроспективы. В ITIL 5 улучшение
-  идёт через весь цикл, а в книге ему отдана последняя часть — как петле, которая возвращает к началу.
+  идёт через весь цикл, а в книге ему отдана часть после всех стадий — как петле, которая возвращает к началу.
+* *Часть 10 «Указатели»* — где определён термин и какие главы разбирают подпроект.
 
 Каждую главу можно читать отдельно, но порядок не случаен: глава опирается на предыдущие стадии. Сервис из части 4
 выкатывается способами из части 5, работает на платформе из части 6, а его наблюдаемость из части 7 питает разбор
@@ -183,4 +184,4 @@ lifecycle-map::[]
 * Чем цепочка ценности ITIL 4 отличается от жизненного цикла ITIL 5? — <<lifecycle-itil>>
 * На какие стадии ITIL 5 разделились «Design and transition» и «Deliver and support»? — <<lifecycle-itil>>
 * Какие шаги DevOps-цикла соответствуют стадии Transition, а каких стадий ITIL 5 в DevOps-цикле нет? — <<lifecycle-devops>>
-* Почему улучшению в книге отдана отдельная последняя часть? — <<lifecycle-book>>
+* Почему улучшению в книге отдана отдельная часть после всех стадий? — <<lifecycle-book>>

@@ -37,6 +37,13 @@ git status 14-contracts-grpc/pacts                      # pact-файл пише
 Каждый сценарий работает на временной копии; рабочее дерево не меняется. После `spotless:apply`, который
 переформатировал Java-код из патчей, сценарий может «дрейфовать» (выход 2) — тогда патч надо обновить.
 
+## Можно ли выкатывать (Pact Broker)
+
+```bash
+14-contracts-grpc/scripts/can-i-deploy.sh               # три выпуска, брокер отвечает «да» и «нет»; Linux, WSL2
+KEEP=true 14-contracts-grpc/scripts/can-i-deploy.sh     # оставить брокер: http://localhost:18086, матрица проверок
+```
+
 ## End to end в Docker Compose (то же, что CI)
 
 ```bash

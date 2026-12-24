@@ -18,6 +18,13 @@ order() { curl -s -H 'Content-Type: application/json' -d "{\"customerId\":\"$1\"
 show()  { curl -s localhost:8080/api/orders/$1; echo; }
 ```
 
+Карточка заказа для поддержки — что случилось, что сказать покупателю и нужны ли инженеры:
+
+```bash
+python3 10-outbox-saga/scripts/support.py <id>          # из корня; код 3 — передать инженерам
+python3 10-outbox-saga/scripts/test/support_test.py     # проверка правил, стенд не нужен
+```
+
 Покупатели: alice (лимит 1000 EUR), bob (50 EUR), остальные 500 EUR. Склад: ANVIL-01 10, HAMMER-01 25, TONGS-01 0.
 Цены: ANVIL-01 120.00, HAMMER-01 35.00, TONGS-01 18.50.
 

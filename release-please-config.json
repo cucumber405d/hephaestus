@@ -1,0 +1,24 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "bootstrap-sha": "d17ad0d1c9d52ba1370105e56f018d6a89a38694",
+  "packages": {
+    "14-contracts-grpc/contracts": {
+      "component": "contracts",
+      "release-type": "simple",
+      "changelog-sections": [
+        { "type": "feat", "section": "Added" },
+        { "type": "fix", "section": "Fixed" },
+        { "type": "revert", "section": "Reverted" }
+      ],
+      "extra-files": [
+        { "type": "generic", "path": "pom.xml" },
+        { "type": "generic", "path": "asyncapi.yaml" },
+        { "type": "generic", "path": "/14-contracts-grpc/compose.yaml" },
+        { "type": "generic", "path": "/14-contracts-grpc/ordering/pom.xml" },
+        { "type": "generic", "path": "/14-contracts-grpc/ordering/src/test/java/de/ibikus/appa/hephaestus/contracts/ordering/SchemaRegistry.java" },
+        { "type": "generic", "path": "/14-contracts-grpc/forge-service/pom.xml" },
+        { "type": "generic", "path": "/14-contracts-grpc/forge-service/src/test/java/de/ibikus/appa/hephaestus/contracts/forge/SchemaRegistry.java" }
+      ]
+    }
+  }
+}

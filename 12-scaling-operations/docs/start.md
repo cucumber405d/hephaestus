@@ -44,6 +44,12 @@ kubectl -n kafka exec platform-dual-role-0 -c kafka -- /opt/kafka/bin/kafka-cons
   --bootstrap-server localhost:9092 --describe --all-groups
 ```
 
+## Сколько это стоило бы
+
+```bash
+python3 12-scaling-operations/scripts/cost.py      # requests × цены условного облака (cost.json); кластер не нужен
+```
+
 ## Руками
 
 - **Ёмкость стенда (замерено):** 50 заказов/с — устойчивый темп. Очередь после пика рассасывается за секунды,

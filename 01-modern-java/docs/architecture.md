@@ -48,3 +48,16 @@ Java 25, без Spring и новых зависимостей; из `features` �
 | `visitor` | `WorkStep`, `MinutesVisitor`, `WorkPlan` | посетитель и `switch` дают одно и то же; новый подтип ломает компиляцию обоих (тест запускает `javac`) |
 | `workerthread` | `ForgeCrew` | полная очередь отказывает; закрытие доделывает принятое; ошибка не стоит потока |
 | `proactor` | `EchoServer`, `Connection` | один поток обслуживает 20 открытых соединений |
+| `contentrouter` | `ContentRouter`, `OrderMessage`; в тестах — `OrderMessageBuilder` (строитель тестовых данных) | сообщение попадает ровно в один канал, неизвестное не теряется |
+| `splitter` | `OrderSplitter`, `AnswerAggregator`; `StockRequest`, `StockAnswer`, `OrderAnswer` | ответы в любом порядке; повтор не заменяет недостающий; по сроку — неполный результат |
+| `resequencer` | `Resequencer` | порядок восстановлен; за разрывом хранится только окно |
+| `claimcheck` | `DrawingStore`, `Claim`, `OrderMessage` | сообщение мало при любом чертеже; подмена и пропажа замечены |
+| `wiretap` | `WireTap` | упавший или зависший слушатель не задерживает канал |
+| `pipesfilters` | `Pipeline`, `Pipe`, `Filter`; `PriceLines`, `Offer` | первый результат — до конца ввода; медленный конец притормаживает начало |
+| `blackboard` | `PlanningRoom`, `Board`, `Fact`, `Expert`, `Experts` | ответ не зависит от порядка экспертов |
+| `reactor` | `Reactor`, `Handler`, `EchoHandler` | один поток на 20 соединений; ждущий обработчик останавливает всех |
+| `halfsync` | `FurnaceWatch`, `Receiver`, `Reading` | приём идёт, пока рабочие стоят; лишнее отброшено и посчитано |
+| `actor` | `Actor`, `StockKeeper` | 1000 одновременных запросов, отдано ровно 100; сообщения по одному |
+| `presentation` | `OrderForm`, `OrderPresenter` (MVP), `OrderScreen` (модель представления), `OrderViewModel` (MVVM), `Property` (связывание данных) | кто обновляет представление: презентер, само представление, привязка |
+| `servicelocator` | `Services`, `LocatingOrderDesk`, `InjectedOrderDesk`, `Stock`, `Courier` | забытая зависимость: при создании или посреди заказа |
+| `pages` | `PageServer`, `PageController`, `OrderListPage`, `OrderPage`, `Template`, `Html`, `Order` | контроллер на страницу; данные не становятся разметкой |

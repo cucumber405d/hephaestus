@@ -249,10 +249,12 @@ ext:
           - ordering/src/test/java/**/QuotePactConsumerTest.java
           - forge-service/src/main/java/**/HttpSupplier.java
           - forge-service/src/test/java/**/SupplierContractTest.java
+          - forge-service/src/test/java/**/QuotePactBrokerTest.java
           - supplier-stub/src/test/resources/contracts/**/*.yml
           - supplier-stub/pom.xml
           - pom.xml
         into: modules/ROOT/examples/14
+# end::collector[]
     - scan:
         dir: 03-containers-ci
         files:
@@ -289,6 +291,8 @@ ext:
           - k8s/observability/alertmanager-config.yaml
           - k8s/observability/podmonitor-waypoint.yaml
           - slo/inventory.sloth.yaml
+          - scripts/triage.py
+          - docs/error-budget-policy.md
           - slo/windows/windows-1d.yaml
           - scripts/gen-slo.sh
         into: modules/ROOT/examples/20
@@ -315,6 +319,7 @@ ext:
           - load/src/test/java/**/PeakSaleSimulation.java
           - k8s/ordering.yaml
           - k8s/quota.yaml
+          - cost.json
         into: modules/ROOT/examples/12
     - scan:
         dir: 26-knative
@@ -455,6 +460,14 @@ ext:
           - docs/review/2026-12-08-global-review.md
           - docs/review/scripts/scan.py
           - 22-quality-gates/scripts/test/cache_plugins_check.py
+          - docs/product/*.md
+          - docs/runbooks/*.md
+          - repository/main.tf
+          - release-please-config.json
+          - .devcontainer/Dockerfile
+          - .github/workflows/book-release.yml
+          - repository/tests/repository.tftest.hcl
+          - .github/ISSUE_TEMPLATE/*.yml
         into: modules/ROOT/examples/repo
     - scan:
         dir: 01-modern-java
@@ -566,6 +579,7 @@ ext:
         dir: 10-outbox-saga
         files:
           - e2e/features/02-compensations.feature
+          - scripts/support.py
           - ordering/src/main/java/**/messaging/OutboxConfiguration.java
           - ordering/src/main/java/**/messaging/KafkaErrorHandling.java
           - ordering/src/main/java/**/saga/Orchestrator.java
@@ -631,7 +645,6 @@ ext:
           - modular/src/main/java/**/ordering/internal/OrderService.java
           - docs/modules/components.puml
         into: modules/ROOT/examples/13
-# end::collector[]
     # The book about itself (chapter "Как сделана эта книга"): its own build files, whole
     - scan:
         dir: docs/textbook

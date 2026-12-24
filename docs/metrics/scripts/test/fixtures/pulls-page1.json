@@ -1,0 +1,54 @@
+[
+  {
+    "url": "{{api}}/repos/example-org/synthetic-repo/pulls/106",
+    "number": 106,
+    "state": "closed",
+    "title": "ci: d",
+    "created_at": "2026-11-02T00:00:00Z",
+    "closed_at": "2026-11-26T10:00:00Z",
+    "merged_at": "2026-11-26T10:00:00Z",
+    "merge_commit_sha": "{{sha:106}}",
+    "base": {
+      "ref": "main"
+    }
+  },
+  {
+    "url": "{{api}}/repos/example-org/synthetic-repo/pulls/105",
+    "number": 105,
+    "state": "closed",
+    "title": "fix: late",
+    "created_at": "2026-11-02T00:00:00Z",
+    "closed_at": "2026-11-25T10:00:00Z",
+    "merged_at": "2026-11-25T10:00:00Z",
+    "merge_commit_sha": "{{sha:105}}",
+    "base": {
+      "ref": "main"
+    }
+  },
+  {
+    "url": "{{api}}/repos/example-org/synthetic-repo/pulls/107",
+    "number": 107,
+    "state": "closed",
+    "title": "feat: closed without a merge",
+    "created_at": "2026-11-02T00:00:00Z",
+    "closed_at": "2026-11-02T00:00:00Z",
+    "merged_at": null,
+    "merge_commit_sha": "0000000000000000000000000000000000000000",
+    "base": {
+      "ref": "main"
+    }
+  },
+  {
+    "url": "{{api}}/repos/example-org/synthetic-repo/pulls/104",
+    "number": 104,
+    "state": "closed",
+    "title": "docs: c",
+    "created_at": "2026-11-02T00:00:00Z",
+    "closed_at": "2026-11-11T10:00:00Z",
+    "merged_at": "2026-11-11T10:00:00Z",
+    "merge_commit_sha": "{{sha:104}}",
+    "base": {
+      "ref": "main"
+    }
+  }
+]

@@ -1,0 +1,41 @@
+# The settings of the repository as code (repository): format, validity and the tests with a mock provider.
+# Nothing is applied from CI: a token that may change the rules of main does not belong here.
+name: repository-settings
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "repository/**"
+      - ".github/workflows/repository-settings.yml"
+  pull_request:
+    paths:
+      - "repository/**"
+      - ".github/workflows/repository-settings.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: repository
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: opentofu/setup-opentofu@v2
+        with:
+          tofu_version: 1.13.13
+
+      - run: tofu fmt -check -recursive
+      # -lockfile=readonly: a provider the lock file does not know fails here
+      - run: tofu init -input=false -lockfile=readonly
+      - run: tofu validate
+      - run: tofu test
