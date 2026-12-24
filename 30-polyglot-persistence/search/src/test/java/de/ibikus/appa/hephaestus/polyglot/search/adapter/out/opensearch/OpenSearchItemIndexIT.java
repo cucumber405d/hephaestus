@@ -120,6 +120,28 @@ class OpenSearchItemIndexIT {
         assertThat(names("Zange")).containsExactly("Zange");
     }
 
+    /** OpenSearch shows new documents after up to a second; a new generation must not start with that gap. */
+    @Test
+    void newLiveIndexShowsEverythingAtOnce() {
+        index.create("items-next");
+        index.apply("items-next", List.of(item(FIRST, "Hammer", 1), item(SECOND, "Hammer", 1)));
+
+        index.makeLive("items-next");
+
+        assertThat(index.search(new SearchQuery("Hammer", null, 10)).total()).isEqualTo(2);
+    }
+
+    @Test
+    void deletesTheOtherGenerationsOnly() {
+        index.create("items-next");
+
+        index.deleteAllExcept("items-test");
+
+        assertThat(index.live()).contains("items-test");
+        assertThatThrownBy(() -> index.apply("items-next", List.of(item(FIRST, "Hammer", 1))))
+                .isInstanceOf(IndexUnavailableException.class);
+    }
+
     @Test
     void findsGermanWordFormsAndUmlauts() {
         apply(item(FIRST, "Geschmiedete Schwerter", 1), item(SECOND, "Plattenrüstung für Ritter", 1));

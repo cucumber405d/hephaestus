@@ -60,6 +60,8 @@ class OpenSearchItemIndex implements ItemIndex {
 
     @Override
     public void makeLive(String index) {
+        // What was written in the last second would not be found yet: the readers would see a gap
+        send(HttpMethod.POST, "/" + index + "/_refresh", null, null);
         var actions = new ArrayList<Map<String, Object>>();
         live().ifPresent(old -> actions.add(Map.of("remove", Map.of("index", old, "alias", ALIAS))));
         actions.add(Map.of("add", Map.of("index", index, "alias", ALIAS)));
@@ -111,6 +113,16 @@ class OpenSearchItemIndex implements ItemIndex {
                             .equals(error.path("type").asString())) {
                 throw new IndexUnavailableException(
                         "Change of " + result.path("_id").asString() + " refused: " + error);
+            }
+        }
+    }
+
+    @Override
+    public void deleteAllExcept(String index) {
+        for (var found : send(HttpMethod.GET, "/_cat/indices/" + ALIAS + "-*?format=json&h=index", null, null)) {
+            var name = found.path("index").asString();
+            if (!name.equals(index)) {
+                send(HttpMethod.DELETE, "/" + name + "?ignore_unavailable=true", null, null);
             }
         }
     }

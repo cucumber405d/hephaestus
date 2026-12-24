@@ -1,4 +1,4 @@
-package de.ibikus.appa.hephaestus.polyglot.search.adapter.in.kafka;
+package de.ibikus.appa.hephaestus.polyglot.search.adapter.out.kafka;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import de.ibikus.appa.hephaestus.polyglot.search.domain.ItemChange;

@@ -19,11 +19,12 @@ fail() {
     exit 1
 }
 code() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
-# json <path> reads a value from stdin: json id, json items.0.name
+# json <path> reads a value from stdin: json id, json items.0.name; no JSON (the service said no) gives an empty line
 json() { python3 -c 'import json,sys
-v=json.load(sys.stdin)
+try: v=json.load(sys.stdin)
+except ValueError: v=None
 for k in sys.argv[1].split("."):
-    v=v[int(k)] if isinstance(v,list) else v.get(k)
+    v=None if v is None else v[int(k)] if isinstance(v,list) else v.get(k)
 print("" if v is None else v)' "$1" | tr -d '\r'; }
 # wait_ready <service url> <seconds>
 wait_ready() {

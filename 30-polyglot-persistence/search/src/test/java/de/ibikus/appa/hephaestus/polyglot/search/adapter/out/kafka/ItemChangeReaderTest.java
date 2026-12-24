@@ -1,4 +1,4 @@
-package de.ibikus.appa.hephaestus.polyglot.search.adapter.in.kafka;
+package de.ibikus.appa.hephaestus.polyglot.search.adapter.out.kafka;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

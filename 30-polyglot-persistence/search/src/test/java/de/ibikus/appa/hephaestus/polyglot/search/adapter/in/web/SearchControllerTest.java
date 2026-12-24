@@ -5,7 +5,9 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 import de.ibikus.appa.hephaestus.polyglot.search.application.port.out.ItemIndex;
+import de.ibikus.appa.hephaestus.polyglot.search.application.service.IndexGenerations;
 import de.ibikus.appa.hephaestus.polyglot.search.application.service.SearchService;
+import de.ibikus.appa.hephaestus.polyglot.search.domain.Generation;
 import de.ibikus.appa.hephaestus.polyglot.search.domain.IndexUnavailableException;
 import de.ibikus.appa.hephaestus.polyglot.search.domain.SearchQuery;
 import de.ibikus.appa.hephaestus.polyglot.search.domain.SearchResult;
@@ -22,7 +24,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
-@WebMvcTest(SearchController.class)
+@WebMvcTest({SearchController.class, RebuildController.class})
 @Import(SearchService.class)
 class SearchControllerTest {
 
@@ -31,6 +33,9 @@ class SearchControllerTest {
 
     @MockitoBean
     ItemIndex index;
+
+    @MockitoBean
+    IndexGenerations generations;
 
     @Test
     void findsItemsWithFacets() {
@@ -75,6 +80,24 @@ class SearchControllerTest {
                 .bodyJson()
                 .extractingPath("$.checksum")
                 .isEqualTo("2:cb6fd4f04b6c");
+    }
+
+    @Test
+    void startsARebuildAndTellsHowFarItIs() {
+        when(generations.rebuild()).thenReturn(new Generation("items-2", Generation.State.BUILDING, 100L));
+        when(generations.current()).thenReturn(new Generation("items-2", Generation.State.LIVE, 0L));
+
+        var started = mvc.post().uri("/api/search/rebuild").exchange();
+
+        assertThat(started).hasStatus(202);
+        assertThat(started).bodyJson().extractingPath("$.index").isEqualTo("items-2");
+        assertThat(started).bodyJson().extractingPath("$.state").isEqualTo("BUILDING");
+        assertThat(started).bodyJson().extractingPath("$.lag").isEqualTo(100);
+        assertThat(get("/api/search/rebuild"))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$.state")
+                .isEqualTo("LIVE");
     }
 
     private MvcTestResult get(String uri) {

@@ -1,4 +1,4 @@
-package de.ibikus.appa.hephaestus.polyglot.search.adapter.in.kafka;
+package de.ibikus.appa.hephaestus.polyglot.search.adapter.out.kafka;
 
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.consumer.ConsumerRecords;

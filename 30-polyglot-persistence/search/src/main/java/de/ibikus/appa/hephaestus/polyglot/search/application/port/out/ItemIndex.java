@@ -30,6 +30,9 @@ public interface ItemIndex {
      */
     void apply(String index, List<ItemChange> changes);
 
+    /** Deletes the indexes of all other generations. */
+    void deleteAllExcept(String index);
+
     SearchResult search(SearchQuery query);
 
     /** Of the live index, in the catalog's format. */

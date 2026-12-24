@@ -9,4 +9,4 @@
   - Сначала YAML front matter с полями `name:` и `description:`.
   - Далее свободный текст на русском и английском: смысл задачи/фикса/фичи — чтобы не читать diff.
 - **Язык:** комментарии и javadoc в исходниках, POM, YAML, скриптах и batch-файлах — только на английском. Документация в `docs/` и impact-файлы — по своим правилам (RU / RU+EN).
-- Сборка подпроекта: `./mvnw -f <subproject>/pom.xml verify` (Maven Central из среды агента недоступен — сборку запускает Dmitry или CI).
+- Сборка подпроекта: `./mvnw -f <subproject>/pom.xml verify` (с 2026-12-24 агент собирает и проверяет сам в своей копии ветки: Maven Central, Docker Hub и quay.io открыты, JDK 25 — из apt; платформа на kind, замеры, коммиты и push — Dmitry).
