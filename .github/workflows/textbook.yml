@@ -51,6 +51,9 @@ on:
       - "28-bdd-e2e/**"
       - "29-backup-dr/**"
       - "30-polyglot-persistence/**"
+      - "docs/adr/**"
+      - "docs/architecture/workspace.dsl"
+      - "docs/arc42/README.md"
       - "22-quality-gates/**"
       - ".github/workflows/textbook.yml"
   pull_request:
@@ -97,6 +100,9 @@ on:
       - "28-bdd-e2e/**"
       - "29-backup-dr/**"
       - "30-polyglot-persistence/**"
+      - "docs/adr/**"
+      - "docs/architecture/workspace.dsl"
+      - "docs/arc42/README.md"
       - "22-quality-gates/**"
       - ".github/workflows/textbook.yml"
   workflow_dispatch:

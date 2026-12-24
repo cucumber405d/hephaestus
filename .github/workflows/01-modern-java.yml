@@ -42,7 +42,7 @@ jobs:
       subproject: 01-modern-java
       java-version: "27"
 
-  # palantir-java-format cannot run on JDK 27, so formatting of the features module is checked on JDK 25.
+  # palantir-java-format cannot run on JDK 27, so formatting of the Java 25 modules is checked on JDK 25.
   # Invoking the goal directly skips the lifecycle, so the [27,) enforcer rule does not fire.
   format:
     runs-on: ubuntu-latest
@@ -58,5 +58,5 @@ jobs:
         with:
           subproject: 01-modern-java
 
-      - name: Spotless check (features)
-        run: ./mvnw -B -ntp -f 01-modern-java/features/pom.xml spotless:check -Dspotless.check.skip=false
+      - name: Spotless check (features, patterns)
+        run: ./mvnw -B -ntp -f 01-modern-java/pom.xml -pl features,patterns spotless:check -Dspotless.check.skip=false

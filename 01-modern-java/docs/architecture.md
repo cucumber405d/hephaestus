@@ -1,6 +1,10 @@
 # Архитектура — 01-modern-java
 
-Каталог примеров, а не сервис: слоёв нет, ArchUnit не применяется. Пакет может использовать типы
+Каталог примеров, а не сервис: слоёв нет, ArchUnit не применяется.
+
+## Модули `features` и `next`
+
+Пакет может использовать типы
 из пакетов **более ранних** версий, но не более поздних.
 
 | Версия | Пакет | Классы | JEP / API |
@@ -21,3 +25,26 @@
 | 25 | `java25` | `RequestContext`, `WorkOrder`, `SmithOrder`, `ModuleImportExample`; `scripts/Inventory.java` | JEP 506 (scoped values), JEP 513 (flexible constructor bodies), JEP 511 (module imports), JEP 512 (compact source files) |
 | 26 | `java26` (`next`) | `Http3Probe` | JEP 517 (HTTP/3 для `HttpClient`) — финальная |
 | 27 | `java27` (`next`) | `SupplierAggregator`, `SupplierOffer`, `StatusCodes`, `TariffTable`, `KeyPem` | JEP 533 (structured concurrency, 7-е превью), JEP 532 (primitive patterns, 5-е превью), JEP 531 (lazy constants, 3-е превью), JEP 538 (PEM, 3-е превью) |
+
+## Модуль `patterns`
+
+Java 25, без Spring и новых зависимостей; из `features` берёт `Money` и `Material`. Пакет
+`de.ibikus.appa.hephaestus.modernjava.patterns.<паттерн>`, пакеты друг от друга не зависят. Тест доказывает свойство,
+ради которого паттерн существует. Почему отдельный модуль — [ADR-0044](../../docs/adr/0044-classic-patterns-in-01.md),
+описание паттернов — глава 2.8 учебника.
+
+| Пакет | Классы | Что доказывает тест |
+|---|---|---|
+| `prototype` | `BladeSpec` | копия отличается одной частью, образец не меняется, остальные части общие |
+| `bridge` | `Notice` (`OrderReady`, `PaymentReminder`), `Channel` (`EmailChannel`, `SmsChannel`) | любое уведомление идёт через любой канал; новый канал не меняет уведомлений |
+| `composite` | `OrderPosition`: `Piece`, `Kit` | вложенный комплект отвечает как изделие; вложить комплект в себя нельзя |
+| `decorator` | `PriceList`, `Discounted`, `WithShipping` | порядок обёрток меняет цену |
+| `facade` | `OrderDesk`; внутри пакета `Stock`, `Cashier`, `CourierBook` | один вызов, отмена резерва при отказе оплаты; снаружи виден только фасад |
+| `flyweight` | `Billet`, `MaterialShelf` | один объект на материал, в том числе при одновременных запросах |
+| `interpreter` | `Item`, `Rule`, `RuleParser` | приоритет `and` и `or`, скобки; текст → дерево → текст |
+| `iterator` | `OrderArchive`, `Page` | страница загружается, только когда нужна |
+| `mediator` | `Foreman`, `Smith` | наковальня переходит следующему, кузнецы не знают друг о друге |
+| `memento` | `BladeDesign` | возврат к снимку; снимок не показывает содержимого |
+| `visitor` | `WorkStep`, `MinutesVisitor`, `WorkPlan` | посетитель и `switch` дают одно и то же; новый подтип ломает компиляцию обоих (тест запускает `javac`) |
+| `workerthread` | `ForgeCrew` | полная очередь отказывает; закрытие доделывает принятое; ошибка не стоит потока |
+| `proactor` | `EchoServer`, `Connection` | один поток обслуживает 20 открытых соединений |

@@ -9,6 +9,9 @@ $env:JAVA_HOME = (Get-ChildItem "C:\Program Files\Eclipse Adoptium" -Directory |
 # Сборка и тесты
 .\mvnw.cmd -f 01-modern-java/pom.xml verify
 
+# Модули Java 25 без JDK 27: правило enforcer требует 27 из-за next, его надо снять
+.\mvnw.cmd -f 01-modern-java/pom.xml -pl features,patterns -am verify "-Denforcer.skip=true"
+
 # Форматирование — только на JDK 25 (palantir-java-format не работает на JDK 27); любой установленный JDK 25
 $jdk27 = $env:JAVA_HOME
 $env:JAVA_HOME = (Get-ChildItem "C:\Program Files\Eclipse Adoptium" -Directory | Where-Object Name -like "jdk-25*" | Select-Object -First 1).FullName

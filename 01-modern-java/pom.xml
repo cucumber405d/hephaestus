@@ -26,6 +26,7 @@
 
     <modules>
         <module>features</module>
+        <module>patterns</module>
         <module>next</module>
     </modules>
 

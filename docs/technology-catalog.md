@@ -202,9 +202,9 @@
 
 | Технология | Прио | Зачем |
 |---|---|---|
-| Markdown в `docs/`, **arc42**-структура | ★ | Стандарт в Германии |
+| Markdown в `docs/`, **arc42**-структура (`docs/arc42`) | ★ | Стандарт в Германии |
 | **ADR** (Architecture Decision Records, MADR) | ★ | Фиксация решений |
-| **C4 model** + Structurizr DSL / PlantUML / Mermaid | ★ | Диаграммы как код |
+| **C4 model** + Structurizr DSL (`docs/architecture/workspace.dsl`) / PlantUML / Mermaid | ★ | Диаграммы как код |
 | OpenAPI / AsyncAPI → сгенерированная документация | ◆ | |
 | **Backstage**: каталог, Software Templates (golden path), TechDocs, плагин Kubernetes | ◆ | Портал Hephaestus: заказ App через PR (27) |
 

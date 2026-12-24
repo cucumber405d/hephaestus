@@ -409,6 +409,9 @@ ext:
           - docs/adr/0000-use-madr.md
           - docs/adr/README.md
           - docs/adr/template.md
+          - docs/adr/scripts/adr_check.py
+          - docs/architecture/workspace.dsl
+          - docs/arc42/README.md
           - LICENSE
           - platform/apps/values.yaml
           - .github/workflows/03-containers-ci.yml
@@ -448,6 +451,18 @@ ext:
           - features/src/main/java/**/java17/PaymentResult.java
           - features/src/main/java/**/java21/PaymentHandler.java
           - features/src/main/java/**/java21/SupplierFanOut.java
+          - patterns/src/main/java/**/prototype/BladeSpec.java
+          - patterns/src/main/java/**/bridge/Notice.java
+          - patterns/src/main/java/**/composite/Kit.java
+          - patterns/src/main/java/**/decorator/Discounted.java
+          - patterns/src/main/java/**/facade/OrderDesk.java
+          - patterns/src/main/java/**/interpreter/Rule.java
+          - patterns/src/main/java/**/iterator/OrderArchive.java
+          - patterns/src/main/java/**/mediator/Foreman.java
+          - patterns/src/main/java/**/memento/BladeDesign.java
+          - patterns/src/main/java/**/visitor/WorkPlan.java
+          - patterns/src/main/java/**/workerthread/ForgeCrew.java
+          - patterns/src/main/java/**/proactor/Connection.java
         into: modules/ROOT/examples/01
     - scan:
         dir: 02-rest-service
