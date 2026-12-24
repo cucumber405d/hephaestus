@@ -63,7 +63,8 @@ jobs:
           for s in 06-service-communication 07-security 08-resilience 09-events-kafka 10-outbox-saga 11-observability \
               13-modular-monolith 14-contracts-grpc 15-cdc-debezium 16-cqrs-event-sourcing \
               17-workflow-orchestration 18-fast-startup 19-service-mesh 20-progressive-delivery \
-              21-supply-chain-secrets 25-crossplane 26-knative 27-backstage; do
+              21-supply-chain-secrets 25-crossplane 26-knative 27-backstage \
+              30-polyglot-persistence; do
             ./mvnw -B -ntp -q -f 28-bdd-e2e/pom.xml verify -Pbdd -Dsubproject=$s -Dcucumber.execution.dry-run=true \
                 || exit 1
             echo "ok    $s: dry run"

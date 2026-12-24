@@ -1,5 +1,6 @@
-# 30-polyglot-persistence: verify (unit tests and the stores' contract on real PostgreSQL, MongoDB and Valkey). No images
-# are published: nothing on the platform runs these services.
+# 30-polyglot-persistence: verify (unit tests and the stores' contract on real databases) and checks (scripts, fixtures)
+# -> e2e in Docker Compose: bash and Gherkin on one stack, the failure drills, both duels on 5 000 items. The duels only
+# have to finish: times of a shared runner decide nothing. No images are published: nothing on the platform runs them.
 name: 30-polyglot-persistence
 
 on:
@@ -15,6 +16,7 @@ on:
       - "mvnw.cmd"
       - ".gitattributes"
       - ".github/workflows/build-subproject.yml"
+      - "28-bdd-e2e/**"
       - ".github/workflows/30-polyglot-persistence.yml"
   pull_request:
     paths:
@@ -27,6 +29,7 @@ on:
       - "mvnw.cmd"
       - ".gitattributes"
       - ".github/workflows/build-subproject.yml"
+      - "28-bdd-e2e/**"
       - ".github/workflows/30-polyglot-persistence.yml"
   workflow_dispatch:
 
@@ -43,3 +46,103 @@ jobs:
     uses: ./.github/workflows/build-subproject.yml
     with:
       subproject: 30-polyglot-persistence
+
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      # Windows checkouts (core.fileMode=false) lose the executable bit silently: check what git records
+      - name: Scripts are executable in git
+        run: |
+          bad=$(git ls-files -s 30-polyglot-persistence/scripts | awk '$1 != "100755" && $4 !~ /\/lib\.sh$/ && $4 ~ /\.(sh|py)$/ {print $4}')
+          [ -z "$bad" ] || { echo "not executable in git: $bad"; exit 1; }
+
+      - name: ShellCheck
+        run: |
+          cd 30-polyglot-persistence
+          shellcheck -x -e SC1091 scripts/*.sh scripts/test/*.sh
+
+      - name: Generator and duel report fixtures
+        run: |
+          30-polyglot-persistence/scripts/test/generate-fixture.sh
+          30-polyglot-persistence/scripts/test/duel-report-fixture.sh
+
+      - name: Compose file is valid, memory limits stay within 6.5 GB
+        run: |
+          docker compose -f 30-polyglot-persistence/compose.yaml --profile all config --format json > /tmp/30.json
+          python3 -c '
+          import json
+          limits = {n: int(s["mem_limit"]) for n, s in json.load(open("/tmp/30.json"))["services"].items()}
+          print(limits, sum(limits.values()) / 2**20, "MiB")
+          assert sum(limits.values()) <= 6.5 * 2**30'
+
+  e2e:
+    needs: [verify, checks]
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: ./.github/actions/docker-hub-mirror
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - uses: ./.github/actions/maven-cache
+        with:
+          subproject: 30-polyglot-persistence
+
+      - name: End to end
+        env:
+          KEEP_STACK: "true"
+        run: 30-polyglot-persistence/scripts/e2e.sh
+
+      # the dependencies of 28 (saved by the 28 workflow; restore only)
+      - uses: ./.github/actions/maven-cache
+        with:
+          subproject: 28-bdd-e2e
+
+      - name: End-to-end test (Gherkin, 28-bdd-e2e), on the same stack
+        run: 28-bdd-e2e/scripts/run.sh 30-polyglot-persistence
+
+      - name: Failure drills
+        env:
+          SKIP_BUILD: "true"
+        run: 30-polyglot-persistence/scripts/drills.sh all
+
+      - name: Both duels run to a verdict (5 000 items; the times decide nothing here)
+        env:
+          SKIP_BUILD: "true"
+          RUNS: "1"
+          WARMUP: "5"
+          MEASURE: "10"
+        run: |
+          30-polyglot-persistence/scripts/duel.sh cards 5000
+          30-polyglot-persistence/scripts/duel.sh search 5000
+
+      - name: Diagnostics
+        if: failure()
+        run: |
+          free -m
+          docker ps -a
+          docker compose -p hephaestus-30 logs --tail=200 || true
+
+      - name: Reports
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: 30-polyglot-persistence-runs
+          path: |
+            28-bdd-e2e/target/cucumber/
+            30-polyglot-persistence/target/*.txt
+            30-polyglot-persistence/target/*.log
+            30-polyglot-persistence/target/duel-*/
+          if-no-files-found: ignore
+
+      - name: Stop the stack
+        if: always()
+        run: docker compose -p hephaestus-30 down -v || true

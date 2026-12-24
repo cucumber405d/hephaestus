@@ -10,7 +10,7 @@ bash и `curl`. Шаги — общий модуль на Java: HTTP (REST Assur
 28-bdd-e2e  BddRunner (JUnit Platform Suite + Cucumber)
           │   steps/http · wait · compose · kube        техника
           │   steps/domain   Order-, Saga-, Supply-,       «Мастерская»
-          │                  Notification-, SecuritySteps
+          │                  Notification-, Security-, ShopSteps …
           │   steps/platform Mesh-, Knative-, TelemetrySteps платформа
           ▼
 окружение подпроекта — поднимают его скрипты: stack-up.sh (Compose) / deploy-local.sh (kind)
@@ -20,8 +20,8 @@ bash и `curl`. Шаги — общий модуль на Java: HTTP (REST Assur
 ретраи, DLT, consumer и share group), **10** (сага, outbox), **11** (трассы, метрики, логи), **13** (Strangler Fig), **14** (gRPC, Avro), **15**
 (Debezium), **16** (журнал событий), **17** (оркестрация workflow), **18** (каталог в четырёх вариантах запуска),
 **19** (Istio ambient), **20** (canary, blue-green, burn-rate alert — частично), **21** (секреты из OpenBao, TLS,
-допуск образов — частично), **25** (Crossplane), **26** (Knative), **27** (Backstage). Bash-путь
-остаётся; в CI оба пути идут один за другим на одном окружении и оба должны быть зелёными.
+допуск образов — частично), **25** (Crossplane), **26** (Knative), **27** (Backstage), **30** (карточки, корзина,
+поиск). Bash-путь остаётся; в CI оба пути идут один за другим на одном окружении и оба должны быть зелёными.
 
 - Запуск: [docs/start.md](docs/start.md)
 - Устройство: [docs/architecture.md](docs/architecture.md)

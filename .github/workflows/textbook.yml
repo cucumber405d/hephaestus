@@ -50,6 +50,7 @@ on:
       - "25-crossplane/**"
       - "28-bdd-e2e/**"
       - "29-backup-dr/**"
+      - "30-polyglot-persistence/**"
       - "22-quality-gates/**"
       - ".github/workflows/textbook.yml"
   pull_request:
@@ -95,6 +96,7 @@ on:
       - "25-crossplane/**"
       - "28-bdd-e2e/**"
       - "29-backup-dr/**"
+      - "30-polyglot-persistence/**"
       - "22-quality-gates/**"
       - ".github/workflows/textbook.yml"
   workflow_dispatch:
