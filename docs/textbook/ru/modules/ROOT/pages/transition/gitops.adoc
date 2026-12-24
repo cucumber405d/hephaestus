@@ -69,7 +69,7 @@ include::example$repo/platform/apps/templates/_helpers.tpl[lines=1..27]
 
 [source,bash]
 ----
-include::example$repo/platform/bootstrap.sh[lines=30..75]
+include::example$repo/platform/bootstrap.sh[lines=30..80]
 ----
 
 Дальше всё делает Argo CD, включая обновление самого себя (<<go-self>>). Повторный запуск скрипта Helm уже не
