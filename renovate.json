@@ -88,10 +88,11 @@
       "description": "Tool versions pinned in workflow env, marked by '# renovate:' comments",
       "customType": "regex",
       "managerFilePatterns": [
-        "/^\\.github/workflows/.+\\.ya?ml$/"
+        "/^\\.github/workflows/.+\\.ya?ml$/",
+        "/^\\.devcontainer/Dockerfile$/"
       ],
       "matchStrings": [
-        "#\\s*renovate: datasource=(?<datasource>\\S+)(?: registryUrl=(?<registryUrl>\\S+))? depName=(?<depName>\\S+)\\n\\s*\\w+: \"?(?<currentValue>[^\"\\s]+)\"?"
+        "#\\s*renovate: datasource=(?<datasource>\\S+)(?: registryUrl=(?<registryUrl>\\S+))? depName=(?<depName>\\S+)\\n\\s*(?:ARG )?\\w+(?:: |=)\"?(?<currentValue>[^\"\\s]+)\"?"
       ]
     }
   ]

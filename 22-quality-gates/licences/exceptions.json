@@ -1,0 +1,28 @@
+{
+  "exceptions": [
+    {
+      "component": "org.bouncycastle:bcprov-jdk18on",
+      "declared": "Bouncy Castle Licence",
+      "licence": "MIT",
+      "reason": "META-INF/LICENSE.md in the JAR 1.85.2 is headed 'MIT License' and has its text"
+    },
+    {
+      "component": "org.antlr:ST4",
+      "declared": "BSD-4-Clause",
+      "licence": "BSD-3-Clause",
+      "reason": "The POM says only 'The BSD License' and the CycloneDX plugin turns that into BSD-4-Clause; LICENSE.txt in github.com/antlr/stringtemplate4 has three clauses, no advertising clause"
+    },
+    {
+      "component": "org.antlr:antlr-runtime",
+      "declared": "BSD licence",
+      "licence": "BSD-3-Clause",
+      "reason": "The POM does not say which BSD; the source headers in github.com/antlr/antlr3 (runtime/Java) have three clauses"
+    },
+    {
+      "component": "com.tngtech.archunit:archunit",
+      "declared": "Apache-2.0 OR BSD-4-Clause",
+      "licence": "Apache-2.0 AND BSD-3-Clause",
+      "reason": "Not a choice: ArchUnit is Apache-2.0 and carries a copy of ASM, whose text in the JAR (thirdparty/org/objectweb/asm/asm.license) has three clauses; the POM says only 'BSD'"
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+# promtool test rules: what the SLO rules record for a service that never failed, that stood idle, and that fails.
+# slo-fixture.sh writes the rules to /r/rules.yaml first.
+rule_files: [/r/rules.yaml]
+evaluation_interval: 15s
+tests:
+  - name: Only good answers - there is no series of errors at all, and the budget is untouched
+    interval: 15s
+    input_series:
+      - series: 'istio_requests_total{reporter="waypoint",destination_service_namespace="hephaestus-20",destination_service_name="inventory",response_code="200"}'
+        values: "0+150x240"
+    promql_expr_test:
+      - expr: sum(slo:sli_error:ratio_rate1m{sloth_service="inventory"})
+        eval_time: 30m
+        exp_samples: [{labels: "{}", value: 0}]
+      - expr: sum(slo:period_error_budget_remaining:ratio{sloth_service="inventory"})
+        eval_time: 30m
+        exp_samples: [{labels: "{}", value: 1}]
+  - name: An idle hour between good ones leaves no NaN behind
+    interval: 15s
+    input_series:
+      - series: 'istio_requests_total{reporter="waypoint",destination_service_namespace="hephaestus-20",destination_service_name="inventory",response_code="200"}'
+        values: "0+150x120 18000+0x240 18000+150x240"
+      - series: 'istio_requests_total{reporter="waypoint",destination_service_namespace="hephaestus-20",destination_service_name="inventory",response_code="503"}'
+        values: "0+0x600"
+    promql_expr_test:
+      - expr: sum(slo:sli_error:ratio_rate5m{sloth_service="inventory"})
+        eval_time: 80m
+        exp_samples: []
+      - expr: sum(slo:period_error_budget_remaining:ratio{sloth_service="inventory"})
+        eval_time: 2h20m
+        exp_samples: [{labels: "{}", value: 1}]
+  - name: Thirty percent of errors fire the page alert, and it names its runbook
+    interval: 15s
+    input_series:
+      - series: 'istio_requests_total{reporter="waypoint",destination_service_namespace="hephaestus-20",destination_service_name="inventory",response_code="200"}'
+        values: "0+105x80"
+      - series: 'istio_requests_total{reporter="waypoint",destination_service_namespace="hephaestus-20",destination_service_name="inventory",response_code="503"}'
+        values: "0+45x80"
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="InventoryAvailability",sloth_severity="page",alertstate="firing"})
+        eval_time: 10m
+        exp_samples: [{labels: "{}", value: 1}]

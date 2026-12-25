@@ -53,6 +53,15 @@ on:
       - "30-polyglot-persistence/**"
       - "31-ai-advisor/**"
       - "docs/adr/**"
+      - "docs/product/**"
+      - "docs/runbooks/**"
+      - "docs/domain.md"
+      - "docs/follow-ups.md"
+      - "repository/**"
+      - "release-please-config.json"
+      - ".devcontainer/**"
+      - ".github/ISSUE_TEMPLATE/**"
+      - ".github/workflows/book-release.yml"
       - "docs/architecture/workspace.dsl"
       - "docs/arc42/README.md"
       - "22-quality-gates/**"
@@ -103,6 +112,15 @@ on:
       - "30-polyglot-persistence/**"
       - "31-ai-advisor/**"
       - "docs/adr/**"
+      - "docs/product/**"
+      - "docs/runbooks/**"
+      - "docs/domain.md"
+      - "docs/follow-ups.md"
+      - "repository/**"
+      - "release-please-config.json"
+      - ".devcontainer/**"
+      - ".github/ISSUE_TEMPLATE/**"
+      - ".github/workflows/book-release.yml"
       - "docs/architecture/workspace.dsl"
       - "docs/arc42/README.md"
       - "22-quality-gates/**"
@@ -134,7 +152,7 @@ jobs:
           e=docs/textbook/build/site/hephaestus/ru/_exports
           parts=$(ls "$e"/part-*.pdf | wc -l)
           echo "parts: $parts"; ls -l "$e"
-          [ "$parts" -eq 10 ] && [ -s "$e/index.pdf" ]
+          [ "$parts" -eq 11 ] && [ -s "$e/index.pdf" ]
 
       - name: Stop Kroki
         if: always()

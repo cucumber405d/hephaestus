@@ -14,15 +14,18 @@ spec:
     - name: requests-availability
       objective: 99.5
       description: Inventory answers without a 5xx (every Service of Inventory, stable and canary together).
+      # "or vector(0)": before the first 5xx there is no such series, and nothing divided by something is nothing, not 0.
+      # "> 0": without traffic 0/0 would be NaN, and one NaN spoils the budget of the whole day. No traffic, no sample.
       sli:
         events:
-          errorQuery: sum(rate(istio_requests_total{reporter="waypoint",destination_service_namespace="hephaestus-20",destination_service_name=~"inventory|inventory-stable|inventory-canary",response_code=~"5.."}[{{.window}}]))
-          totalQuery: sum(rate(istio_requests_total{reporter="waypoint",destination_service_namespace="hephaestus-20",destination_service_name=~"inventory|inventory-stable|inventory-canary"}[{{.window}}]))
+          errorQuery: sum(rate(istio_requests_total{reporter="waypoint",destination_service_namespace="hephaestus-20",destination_service_name=~"inventory|inventory-stable|inventory-canary",response_code=~"5.."}[{{.window}}])) or vector(0)
+          totalQuery: sum(rate(istio_requests_total{reporter="waypoint",destination_service_namespace="hephaestus-20",destination_service_name=~"inventory|inventory-stable|inventory-canary"}[{{.window}}])) > 0
       alerting:
         name: InventoryAvailability
         labels:
           team: hephaestus
         annotations:
+          runbook_url: https://github.com/cucumber405d/hephaestus/blob/main/docs/runbooks/inventory-availability.md
           summary: Inventory is burning its availability error budget
         pageAlert:
           labels:

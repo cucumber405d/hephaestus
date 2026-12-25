@@ -1,0 +1,10 @@
+{
+  "prices": {
+    "note": "An invented cloud: the order of magnitude is right, no provider charges exactly this",
+    "cpu_hour": 0.04, "gib_hour": 0.005, "storage_gib_month": 0.10
+  },
+  "day": {
+    "quiet": {"hours": 21, "orders_per_second": 2, "replicas": "min"},
+    "peak": {"hours": 3, "orders_per_second": 50, "replicas": "max"}
+  }
+}

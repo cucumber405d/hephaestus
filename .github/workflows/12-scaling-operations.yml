@@ -65,6 +65,9 @@ jobs:
           bash 12-scaling-operations/scripts/test/reconcile-fixture.sh
           bash 12-scaling-operations/scripts/test/drain-node-fixture.sh
           bash 12-scaling-operations/scripts/test/group-lags-fixture.sh
+          python3 -c "import yaml" 2>/dev/null || pip install pyyaml
+          python3 12-scaling-operations/scripts/test/cost_test.py
+          python3 12-scaling-operations/scripts/cost.py
 
   e2e:
     needs: verify

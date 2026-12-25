@@ -89,6 +89,31 @@ class GatewayBffIT {
                 .hasValueSatisfying(location -> assertThat(location).endsWith("/oauth2/authorization/keycloak"));
     }
 
+    /** A refused call must not cost memory in Redis: 300 of them used to leave 300 sessions of 30 minutes. */
+    @Test
+    void anonymousCallsLeaveNoSessionBehind() {
+        var before = TestRedis.sessions();
+
+        assertThat(new Browser().get(uri("/api/orders/42")).statusCode()).isEqualTo(401);
+        // With the Accept header of a page as well: an API path is never worth coming back to
+        assertThat(new Browser().navigate(uri("/api/orders/42")).statusCode()).isEqualTo(401);
+        assertThat(new Browser().get(uri("/me")).statusCode()).isEqualTo(401);
+
+        assertThat(TestRedis.sessions()).isEqualTo(before);
+    }
+
+    /** The other side of the same setting: the page a user asked for before the login is the one they get after it. */
+    @Test
+    void afterTheLoginTheBrowserReturnsToThePageItAskedFor() {
+        var browser = new Browser();
+        assertThat(browser.navigate(uri("/me?tab=orders")).statusCode()).isEqualTo(302);
+
+        var callback = finishLogin(browser, startLogin(browser), "alice-sub", "alice");
+
+        assertThat(callback.headers().firstValue("Location"))
+                .hasValueSatisfying(location -> assertThat(location).contains("/me?tab=orders"));
+    }
+
     @Test
     void healthIsOpenForProbes() {
         assertThat(new Browser().get(uri("/actuator/health/liveness")).statusCode())

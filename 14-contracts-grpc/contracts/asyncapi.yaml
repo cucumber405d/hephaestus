@@ -3,7 +3,7 @@
 asyncapi: 3.0.0
 info:
   title: Hephaestus Workshop — Ordering and Forge
-  version: 1.2.0
+  version: 1.2.0 # x-release-please-version
   description: Custom work orders from Ordering to Forge and their outcomes back. Key = customer order id.
 servers:
   local:

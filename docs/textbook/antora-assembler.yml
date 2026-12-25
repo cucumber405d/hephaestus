@@ -7,7 +7,7 @@ assembly:
   insert_start_page: false
 build:
   # No Bundler in the image: the gems are installed globally
-  command: asciidoctor-pdf -r asciidoctor-kroki
+  command: asciidoctor-pdf -r asciidoctor-kroki -r ./extensions/svg-text.rb
   dir: ./build/assembler
   publish: true
 asciidoc:

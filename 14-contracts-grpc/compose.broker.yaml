@@ -1,0 +1,21 @@
+# A Pact Broker for scripts/can-i-deploy.sh: which version of which service was verified against which, and what runs
+# where. SQLite inside the container: the broker is thrown away after the demonstration; a real one needs PostgreSQL.
+#   docker compose -f 14-contracts-grpc/compose.broker.yaml -p hephaestus-14-broker up -d --wait
+# Port: http://localhost:18086 (UI: the network of services, the matrix of verifications).
+services:
+  pact-broker:
+    image: pactfoundation/pact-broker:3.3.1-pactbroker2.125.0
+    environment:
+      PACT_BROKER_DATABASE_ADAPTER: sqlite
+      PACT_BROKER_DATABASE_NAME: /tmp/pact_broker.sqlite
+      PACT_BROKER_PORT: "9292"
+      PACT_BROKER_BASE_URL: http://localhost:18086 http://pact-broker:9292
+      PACT_BROKER_LOG_LEVEL: WARN
+    mem_limit: 512m
+    ports:
+      - "127.0.0.1:18086:9292"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:9292/diagnostic/status/heartbeat"]
+      interval: 3s
+      timeout: 5s
+      retries: 40

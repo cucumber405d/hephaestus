@@ -40,6 +40,8 @@ services:
   # The pipeline's step, not the services': register the Avro schemas with the BACKWARD rule, then exit
   schema-init:
     image: curlimages/curl:8.11.1
+    environment:
+      CONTRACTS_VERSION: 1.2.0 # x-release-please-version
     volumes:
       - ./scripts/register-schemas.sh:/register-schemas.sh:ro
       - ./contracts/src/main/avro:/avro:ro
@@ -50,7 +52,7 @@ services:
         sleep 2; done;
         curl -sf http://apicurio:8080/apis/registry/v3/system/info > /dev/null
         || { echo "registry not up after 120 s" >&2; exit 1; };
-        /bin/sh /register-schemas.sh http://apicurio:8080 /avro 1.2.0
+        /bin/sh /register-schemas.sh http://apicurio:8080 /avro $$CONTRACTS_VERSION
     depends_on:
       - apicurio
 

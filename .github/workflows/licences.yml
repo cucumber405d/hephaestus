@@ -1,0 +1,53 @@
+# Licences of the Maven dependencies against the allow list (ADR-0048): fixtures first (seconds), then an SBOM of every
+# subproject with a pom.xml. About 3 min with a filled Maven cache, 8 min without.
+name: licences
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "**/pom.xml"
+      - "22-quality-gates/licences/**"
+      - ".github/actions/maven-cache/**"
+      - ".github/workflows/licences.yml"
+  pull_request:
+    paths:
+      - "**/pom.xml"
+      - "22-quality-gates/licences/**"
+      - ".github/actions/maven-cache/**"
+      - ".github/workflows/licences.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  licences:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: The policy refuses what it must (GPL, AGPL, SSPL, unknown)
+        run: 22-quality-gates/licences/fixture-test.sh
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - uses: ./.github/actions/maven-cache
+        with:
+          subproject: "*"   # the POMs of all of them make the key
+          save: "true"
+
+      # The guard of 22 (cache_plugins_check.py) asks this of every job that saves the cache
+      - name: Plugins of the root POM into the saved cache
+        run: ./mvnw -B -ntp -N dependency:resolve-plugins
+
+      - name: Licences of every Maven subproject
+        run: 22-quality-gates/licences/licences.sh
