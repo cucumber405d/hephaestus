@@ -24,7 +24,6 @@ public final class Supervisor {
         this.maxRounds = maxRounds;
     }
 
-    // tag::have[]
     /** An unapproved result is a case for a human, not an answer. */
     public Reviewed haveWritten(String task) {
         var text = worker.answer("Task: " + task);
@@ -40,5 +39,4 @@ public final class Supervisor {
             text = worker.answer("Task: " + task + "\nYour text: " + text + "\nRemark: " + verdict);
         }
     }
-    // end::have[]
 }

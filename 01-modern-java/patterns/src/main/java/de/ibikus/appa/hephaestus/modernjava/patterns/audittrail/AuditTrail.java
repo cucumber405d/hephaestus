@@ -46,7 +46,6 @@ public final class AuditTrail {
         return List.copyOf(entries);
     }
 
-    // tag::verify[]
     /** The number of the first entry that does not fit; empty when the chain holds. */
     public static OptionalLong firstBroken(List<Entry> entries) {
         var previous = START;
@@ -67,7 +66,6 @@ public final class AuditTrail {
         return firstBroken(entries).isEmpty()
                 && entries.stream().anyMatch(entry -> entry.hash().equals(head));
     }
-    // end::verify[]
 
     static Entry entry(long number, Instant at, String actor, String action, String subject, String previous) {
         var hash = sha256(List.of(String.valueOf(number), at.toString(), actor, action, subject, previous));

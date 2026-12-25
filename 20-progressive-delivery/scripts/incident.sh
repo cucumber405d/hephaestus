@@ -17,6 +17,8 @@ case "$MODE" in
     game) CAUSES=("${CAUSES[RANDOM % 3]}") ;;
     *) echo "usage: scripts/incident.sh auto <release|pod|database|all> | game" >&2; exit 2 ;;
 esac
+k get rollout inventory >/dev/null 2>&1 \
+    || fail "20 is not on this cluster: platform/bootstrap.sh delivery, then 20-progressive-delivery/scripts/deploy-local.sh"
 OUT="target/incidents/$(date +%Y%m%d-%H%M%S)"
 RAW="$OUT/raw.csv"
 mkdir -p "$OUT"

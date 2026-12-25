@@ -31,7 +31,6 @@ public final class PlanningAgent {
         this.maxPlans = maxPlans;
     }
 
-    // tag::pursue[]
     public Report pursue(String goal) {
         var done = new ArrayList<Done>();
         var trouble = "none";
@@ -47,7 +46,6 @@ public final class PlanningAgent {
         }
         return new Report(false, List.copyOf(done));
     }
-    // end::pursue[]
 
     /** Asked before the first step: half a plan is worse than none. */
     private Optional<String> objection(List<Step> plan) {

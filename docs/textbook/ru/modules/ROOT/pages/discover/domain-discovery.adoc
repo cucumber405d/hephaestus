@@ -36,7 +36,7 @@ link:{gh-blob}/docs/product/event-storming.md[лист] составлен по 
 
 [mermaid]
 ----
-%%{init: {"htmlLabels": false, "flowchart": {"htmlLabels": false, "wrappingWidth": 1000}, "themeVariables": {"edgeLabelBackground": "#f4f4f4"}, "fontFamily": "Noto Sans, sans-serif"}}%%
+%%{init: {"htmlLabels": false, "flowchart": {"htmlLabels": false, "wrappingWidth": 1000}, "themeVariables": {"edgeLabelBackground": "#f4f4f4"}, "fontFamily": "Noto Sans Mono, monospace"}}%%
 flowchart LR
     classDef event fill:#ffb347,stroke:#b36b00,color:#000
     classDef command fill:#9ec9ff,stroke:#2b6cb0,color:#000

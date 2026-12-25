@@ -28,4 +28,5 @@ xref:reference/subprojects.adoc[указателя подпроектов]: в �
 
 Рамка «В {hephaestus}» в начале главы называет подпроекты и решения, на которых построен её рассказ. Чего в репозитории
 ещё нет, отмечено рамкой «Пока нет в {hephaestus}». Где остались такие пробелы, видно в таблице глав
-(раздел xref:intro/lifecycle-map.adoc#lifecycle-map-table[0.4.5]).
+(раздел xref:intro/lifecycle-map.adoc#lifecycle-map-table[0.4.5]). Рамка «Сознательно нет в {hephaestus}» значит другое: это
+решение, и рядом стоит его причина.

@@ -29,7 +29,6 @@ public final class Graph<S> {
         this.maxSteps = maxSteps;
     }
 
-    // tag::run[]
     public S run(Checkpoint<S> from, Consumer<Checkpoint<S>> journal) {
         var current = from;
         for (int step = 0; !current.next().equals(END); step++) {
@@ -46,5 +45,4 @@ public final class Graph<S> {
         }
         return current.state();
     }
-    // end::run[]
 }

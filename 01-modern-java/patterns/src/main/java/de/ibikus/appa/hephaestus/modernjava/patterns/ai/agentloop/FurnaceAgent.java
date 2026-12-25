@@ -26,7 +26,6 @@ public final class FurnaceAgent {
         this.maxSteps = maxSteps;
     }
 
-    // tag::pursue[]
     public Outcome pursue(Goal goal) {
         var steps = new ArrayList<String>();
         int celsius = furnace.celsius();
@@ -38,7 +37,6 @@ public final class FurnaceAgent {
         }
         return new Outcome(goal.reachedAt(celsius), celsius, List.copyOf(steps));
     }
-    // end::pursue[]
 
     private String act(String wish, int celsius) {
         switch (wish) {

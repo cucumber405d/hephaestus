@@ -27,7 +27,6 @@ public final class ThoughtTree {
         this.depth = depth;
     }
 
-    // tag::solve[]
     /** The best path found; it is shorter than the depth when nobody knows how to go on. */
     public List<String> solve(String task) {
         var open = List.of(new Branch(List.of(), 0));
@@ -43,7 +42,6 @@ public final class ThoughtTree {
         }
         return open.getFirst().steps();
     }
-    // end::solve[]
 
     private Stream<Branch> grow(String task, Branch branch) {
         var proposals =

@@ -30,7 +30,7 @@ link:{gh-blob}/docs/adr/0019-journal-as-outbox.md[ADR-0019].
 [plantuml,alt="Сторона записи и сторона чтения forge-service: команда грузит поток, решает и дописывает события; проекции и отправитель читают журнал"]
 ----
 @startuml
-skinparam defaultFontName "Noto Sans"
+skinparam defaultFontName "Noto Sans Mono"
 left to right direction
 skinparam componentStyle rectangle
 actor "Клиент" as C

@@ -75,7 +75,7 @@ Material for MkDocs, самый очевидный вариант для Markdow
 
 [mermaid]
 ....
-%%{init: {"htmlLabels": false, "flowchart": {"htmlLabels": false, "wrappingWidth": 1000}, "themeVariables": {"edgeLabelBackground": "#f4f4f4"}, "fontFamily": "Noto Sans, sans-serif"}}%%
+%%{init: {"htmlLabels": false, "flowchart": {"htmlLabels": false, "wrappingWidth": 1000}, "themeVariables": {"edgeLabelBackground": "#f4f4f4"}, "fontFamily": "Noto Sans Mono, monospace"}}%%
 flowchart LR
   repo["Репозиторий:<br/>главы, код подпроектов"] --> collector["Collector:<br/>файлы с метками → examples"]
   collector --> antora["Antora +<br/>Asciidoctor"]
@@ -316,6 +316,11 @@ SVG (`<foreignObject>`); браузер это показывает, а SVG-дв
 в PDF таких шрифтов нет, движок подставлял встроенный Helvetica без кириллицы — латиница видна, русские буквы
 превращаются в квадратики, а строки съезжают (ширины букв другие). Поэтому в той же строке `fontFamily: "Noto Sans"`,
 а тема PDF регистрирует Noto Sans из образа. Отсюда правило книги — обязательная первая строка диаграммы (<<tb-diagrams>>).
+
+Третью часть нашёл не инструмент, а взгляд: PDF впервые пролистали страница за страницей. Подпись из одного слова выглядела
+хорошо, а из трёх превращалась в кляксу. Mermaid кладёт каждое слово в отдельный `<tspan>`, и SVG-движок центрирует слова по
+одному, одно поверх другого. Сборка при этом была зелёной. Теперь `extensions/svg-text.rb` склеивает слова перед отрисовкой, а
+урок остался: *результат, который читают глазами, глазами и проверяют*.
 
 [[tb-kroki]]
 === 0.2.7.3 Расширение не той линейки

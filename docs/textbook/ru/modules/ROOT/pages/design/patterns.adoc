@@ -3,8 +3,8 @@
 
 В книге паттерны появляются по одному, в главах, где они нужны. Эта глава собирает их вместе: сначала перечень по
 группам, затем краткое описание каждого паттерна, ссылка на Википедию и место, где он работает в {hephaestus}.
-Паттерн, которого в коде пока нет, отмечен плашкой «Пока нет в {hephaestus}» с подсказкой, где он мог бы
-появиться: глава растёт вместе с проектом.
+Из 147 паттернов такое место есть у 140, иногда в другой форме, и тогда сказано, в какой. Остальные семь отмечены плашкой «Сознательно нет в {hephaestus}»: это
+решения, и плашка называет причину.
 
 Ссылка ведёт на статью русской Википедии, если она есть; иначе — на английскую статью или на статью о более общем
 понятии, и это написано в тексте ссылки.
@@ -65,10 +65,10 @@
 | <<pattern-layered,Многоуровневая архитектура>> | {sp-13}
 | <<pattern-client-server,Клиент — сервер>> | все сервисы
 | <<pattern-microservices,Микросервисы>> | {sp-06}–{sp-17}
-| <<pattern-soa,Сервис-ориентированная архитектура>> | пока нет
+| <<pattern-soa,Сервис-ориентированная архитектура>> | сознательно нет
 | <<pattern-eda,Событийная архитектура>> | {sp-09}, {sp-10}, {sp-14}
 | <<pattern-hexagonal,Гексагональная архитектура>> | {sp-02} и следующие
-| <<pattern-clean,Чистая архитектура>> | пока нет
+| <<pattern-clean,Чистая архитектура>> | {sp-02}, как гексагональная
 | <<pattern-cqrs,CQRS>> | {sp-16}
 | <<pattern-event-sourcing,Event sourcing>> | {sp-16}
 | <<pattern-ddd,DDD>> | {sp-13}, {sp-16}
@@ -76,8 +76,8 @@
 | <<pattern-blackboard,Доска>> | {sp-01}
 | <<pattern-pipe-filter,Каналы и фильтры>> | {sp-01}
 | <<pattern-broker,Брокер>> | {sp-05}, {sp-09}
-| <<pattern-space-based,Пространственная архитектура>> | пока нет
-| <<pattern-reactive,Реактивная архитектура>> | пока нет
+| <<pattern-space-based,Пространственная архитектура>> | сознательно нет
+| <<pattern-reactive,Реактивная архитектура>> | {sp-08}, {sp-09}, {sp-12}
 
 .19+| Распределённые системы
 | <<pattern-api-gateway,API Gateway>> | {sp-05}, {sp-06}, {sp-07}
@@ -87,7 +87,7 @@
 | <<pattern-bulkhead,Переборка>> | {sp-08}
 | <<pattern-rate-limiter,Ограничитель частоты>> | {sp-08}
 | <<pattern-sidecar,Sidecar>> | {sp-26}, {sp-29}
-| <<pattern-ambassador,Ambassador>> | пока нет
+| <<pattern-ambassador,Ambassador>> | {sp-19}, в другой форме
 | <<pattern-strangler,Strangler Fig>> | {sp-13}
 | <<pattern-saga,Сага>> | {sp-10}, {sp-17}
 | <<pattern-cqrs,CQRS>> | {sp-16}
@@ -96,7 +96,7 @@
 | <<pattern-outbox,Очередь сообщений и outbox>> | {sp-10}, {sp-14}, {sp-15}
 | <<pattern-cache-aside,Cache-Aside>> | {sp-08}
 | <<pattern-partitioning,Шардирование и партиционирование>> | {sp-09}, {sp-10}, {sp-12}
-| <<pattern-leader-election,Выбор лидера>> | пока нет
+| <<pattern-leader-election,Выбор лидера>> | {sp-01}
 | <<pattern-bff,API Composition и Backend for Frontend>> | {sp-07}
 | <<pattern-idempotency-key,Ключ идемпотентности>> | {sp-02}
 
@@ -140,7 +140,7 @@
 | <<pattern-authn,Аутентификация и авторизация>> | {sp-07}
 | <<pattern-jwt,Токены JWT>> | {sp-07}
 | <<pattern-security-chain,Шлюз с цепочкой фильтров безопасности>> | {sp-07}
-| <<pattern-audit-trail,Журнал аудита>> | пока нет
+| <<pattern-audit-trail,Журнал аудита>> | {sp-01}
 | <<pattern-session,Безопасное управление сессиями>> | {sp-07}
 | <<pattern-defense-in-depth,Эшелонированная защита>> | {sp-07}, {sp-19}, {sp-21}
 | <<pattern-cia,Конфиденциальность, целостность, доступность>> | глава xref:design/threat-modeling.adoc[2.7]
@@ -168,7 +168,7 @@
 | <<pattern-cot,Цепочка рассуждений>> | {sp-31}
 | <<pattern-self-consistency,Самосогласованность>> | {sp-31}
 | <<pattern-react,ReAct>> | {sp-31}
-| <<pattern-tot,Дерево рассуждений>> | пока нет
+| <<pattern-tot,Дерево рассуждений>> | {sp-01}
 | <<pattern-reflection,Самопроверка>> | {sp-31}
 | <<pattern-rag,RAG>> | {sp-31}
 | <<pattern-context-compression,Сжатие контекста>> | {sp-31}
@@ -176,44 +176,44 @@
 | <<pattern-structured-output,Структурированный ответ>> | {sp-31}
 
 .10+| LLM и агенты: агенты
-| <<pattern-sense-think-act,Цикл восприятия и действия>> | пока нет
-| <<pattern-goal-agent,Агент с целью>> | пока нет
-| <<pattern-reflection-loop,Цикл обратной связи>> | пока нет
+| <<pattern-sense-think-act,Цикл восприятия и действия>> | {sp-01}
+| <<pattern-goal-agent,Агент с целью>> | {sp-01}
+| <<pattern-reflection-loop,Цикл обратной связи>> | {sp-31}
 | <<pattern-tool-agent,Агент с инструментами>> | {sp-31}
-| <<pattern-planner-executor,Планировщик и исполнитель>> | пока нет
-| <<pattern-supervisor,Надзирающий агент>> | пока нет
-| <<pattern-multi-agent,Совместная работа агентов>> | пока нет
-| <<pattern-memory-agent,Агент с памятью>> | пока нет
-| <<pattern-adaptive-feedback,Адаптивная обратная связь>> | пока нет
-| <<pattern-self-improving,Самоулучшающаяся система>> | пока нет
+| <<pattern-planner-executor,Планировщик и исполнитель>> | {sp-01}
+| <<pattern-supervisor,Надзирающий агент>> | {sp-01}
+| <<pattern-multi-agent,Совместная работа агентов>> | {sp-01}
+| <<pattern-memory-agent,Агент с памятью>> | {sp-01}
+| <<pattern-adaptive-feedback,Адаптивная обратная связь>> | {sp-01}
+| <<pattern-self-improving,Самоулучшающаяся система>> | сознательно нет
 
 .6+| LLM и агенты: поиск и знания
 | <<pattern-vector-store,Векторное хранилище>> | {sp-31}
 | <<pattern-hybrid-search,Гибридный поиск>> | {sp-31}
-| <<pattern-knowledge-graph,Граф знаний>> | пока нет
+| <<pattern-knowledge-graph,Граф знаний>> | сознательно нет
 | <<pattern-prompt-chaining,Цепочка промптов>> | {sp-31}
 | <<pattern-query-routing,Маршрутизация запросов>> | {sp-31}
 | <<pattern-chunking,Нарезка документов>> | {sp-31}
 
 .6+| LLM и агенты: оркестрация и конвейеры
-| <<pattern-llm-orchestrator,Оркестратор LLM>> | пока нет
-| <<pattern-graph-execution,Цепочки и графы выполнения>> | пока нет
+| <<pattern-llm-orchestrator,Оркестратор LLM>> | {sp-31}
+| <<pattern-graph-execution,Цепочки и графы выполнения>> | {sp-01}
 | <<pattern-guardrails,Ограждения>> | {sp-31}
-| <<pattern-llm-caching,Кэширование промптов>> | пока нет
+| <<pattern-llm-caching,Кэширование промптов>> | {sp-01}
 | <<pattern-token-budget,Бюджет токенов>> | {sp-31}
 | <<pattern-llm-eval,Мониторинг и оценка>> | {sp-31}
 
 .3+| LLM и агенты: человек в контуре
 | <<pattern-approval,Подтверждение и правка>> | {sp-31}
 | <<pattern-feedback,Сбор оценок>> | {sp-31}
-| <<pattern-rlhf,RLHF>> | пока нет
+| <<pattern-rlhf,RLHF>> | сознательно нет
 
 .5+| LLM и агенты: гибридные архитектуры
 | <<pattern-rag-pipeline,RAG-конвейер>> | {sp-31}
-| <<pattern-copilot,Помощник с инструментами>> | пока нет
-| <<pattern-knowledge-service,Сервис знаний>> | пока нет
+| <<pattern-copilot,Помощник с инструментами>> | сознательно нет
+| <<pattern-knowledge-service,Сервис знаний>> | {sp-31}
 | <<pattern-memory-store,Хранилище контекста>> | {sp-31}
-| <<pattern-adaptive-agents,Адаптивная система агентов>> | пока нет
+| <<pattern-adaptive-agents,Адаптивная система агентов>> | сознательно нет
 
 |===
 
@@ -431,9 +431,9 @@ include::example$01/patterns/src/main/java/de/ibikus/appa/hephaestus/modernjava/
 *link:++https://ru.wikipedia.org/wiki/Сервис-ориентированная_архитектура++[Сервис-ориентированная архитектура]* (*_Service-Oriented Architecture, SOA_*) — крупные сервисы предприятия, связанные общей шиной и общими контрактами; предшественник микросервисов.
 
 [IMPORTANT]
-.Пока нет в {hephaestus}
+.Сознательно нет в {hephaestus}
 ====
-Сравнение SOA и микросервисов (шина против «умных конечных точек») — кандидат в главу 2.4.
+Общей шины предприятия здесь нет и не будет. Шина SOA сама преобразует сообщения, выбирает получателя и хранит правила, поэтому каждое изменение проходит через неё и через команду, которая за неё отвечает. Мысль о сервисах с явным контрактом {hephaestus} сохраняет: контракты {sp-14} лежат в одном месте и проверяются. Но Kafka только хранит и раздаёт сообщения, а преобразования и правила живут в самих сервисах: старый XML поставщика разбирает адаптер кузницы ({sp-13}).
 ====
 
 [[pattern-eda,(]]
@@ -449,11 +449,9 @@ include::example$01/patterns/src/main/java/de/ibikus/appa/hephaestus/modernjava/
 [[pattern-clean,Чистая архитектура]]
 *Чистая архитектура* (*_Clean Architecture, Onion Architecture_*), link:++https://ru.wikipedia.org/wiki/Мартин,_Роберт_(инженер)++[Википедия: статья о Роберте Мартине, авторе подхода] — кольца вокруг доменной модели: зависимости направлены только внутрь, сущности в центре, фреймворки снаружи. Родственница гексагональной.
 
-[IMPORTANT]
-.Пока нет в {hephaestus}
-====
-Отличия от гексагональной архитектуры {sp-02} (явные кольца сущностей и сценариев) — кандидат в главу 4.2.
-====
+Отдельного примера нет: его главное правило уже выполняет {sp-02}. Зависимости направлены только внутрь, домен знает лишь JDK и аннотации JSpecify, и это проверяет link:{gh-blob}/02-rest-service/catalog/src/test/java/de/ibikus/appa/hephaestus/restservice/catalog/HexagonalArchitectureTest.java[`HexagonalArchitectureTest`]. Кольца узнаются по пакетам: `domain` — сущности, `application` — сценарии, `adapter` — всё внешнее (глава xref:build/spring-service.adoc#spring-hexagon[4.2.3]).
+
+Различие в подробностях. Гексагональная архитектура говорит, где проходит граница, а чистая ещё и расписывает кольца внутри неё. В строгом виде у каждого сценария свой класс, ответ уходит через свой порт к презентеру, а фреймворк не проникает и в кольцо сценариев. В {sp-02} проще: link:{gh-blob}/02-rest-service/catalog/src/main/java/de/ibikus/appa/hephaestus/restservice/catalog/application/service/ItemService.java[`ItemService`] собирает все действия с изделием, возвращает доменный объект и носит аннотации Spring `@Service` и `@Transactional`. Второй сервис ради этих отличий повторил бы первый.
 
 [[pattern-cqrs,link:++https://ru.wikipedia.org/wiki/CQRS++]]
 *link:++https://ru.wikipedia.org/wiki/CQRS++[CQRS]* (*_Command Query Responsibility Segregation_*) — модель для записи и модели для чтения разделены.
@@ -498,19 +496,17 @@ include::example$01/patterns/src/main/java/de/ibikus/appa/hephaestus/modernjava/
 *Пространственная архитектура* (*_Space-Based Architecture_*), link:++https://en.wikipedia.org/wiki/Space-based_architecture++[Википедия, англ.] — данные и обработка разнесены по узлам с общей распределённой памятью вместо центральной базы; против пиковой нагрузки.
 
 [IMPORTANT]
-.Пока нет в {hephaestus}
+.Сознательно нет в {hephaestus}
 ====
-Кандидат — распродажа из {sp-12} на распределённом кэше данных (Hazelcast, Apache Ignite).
+Распродажу {sp-12} держит очередь: заказ принят и записан, а участники разбирают поток в своём темпе. Пространственная архитектура хранила бы рабочие данные в памяти узлов и писала в базу потом. Тогда остаток на складе какое-то время существует только в памяти, и при потере узла сверка, которая в {sp-12} считает каждый принятый заказ, могла бы не сойтись. Такая цена оправдана, когда базе не под силу сама запись. База {sp-12} под нагрузкой однажды упала, но от памяти на лишние соединения, и помог бюджет соединений (глава xref:operate/scaling.adoc#sc2-database[6.2.5]). Распределённая память (Hazelcast, Apache Ignite) — это ещё один кластер, за которым надо следить.
 ====
 
 [[pattern-reactive,(]]
 *link:++https://ru.wikipedia.org/wiki/Реактивное_программирование++[Реактивная архитектура]* (*_Reactive Architecture_*) — система отзывчива, устойчива и эластична за счёт асинхронных сообщений и обратного давления (*_backpressure_*).
 
-[IMPORTANT]
-.Пока нет в {hephaestus}
-====
-В {hephaestus} сознательно выбраны виртуальные потоки вместо реактивного стека; сравнение на WebFlux — кандидат.
-====
+Свойства такой системы в {hephaestus} есть, хотя реактивного стека нет. Отзывчивость при чужом сбое даёт {sp-08}: предохранитель отвечает сразу, а не ждёт. Эластичность — {sp-12}: KEDA добавляет потребителей по отставанию. Асинхронные сообщения — {sp-09} и {sp-10}. Обратное давление получается само: потребитель Kafka забирает записи, когда готов, а в {sp-01} link:{gh-blob}/01-modern-java/patterns/src/main/java/de/ibikus/appa/hephaestus/modernjava/patterns/pipesfilters/Pipeline.java[`Pipeline`] притормаживает начало ограниченной очередью.
+
+WebFlux и Project Reactor не используются, это решение link:{gh-blob}/docs/superpowers/specs/2026-11-05-hephaestus-root-design.md[корневой спецификации]: в Spring MVC на виртуальных потоках ожидание тоже не занимает поток операционной системы, а код остаётся обычным, с понятным стеком вызовов. Чего так не получить — потока данных, в котором получатель через сеть просит следующие _n_ элементов. Для этого и нужен реактивный стек.
 
 [[patterns-distributed]]
 == 2.8.5 Паттерны распределённых систем
@@ -555,11 +551,9 @@ include::example$01/patterns/src/main/java/de/ibikus/appa/hephaestus/modernjava/
 [[pattern-ambassador,Ambassador]]
 *Ambassador* (*_Ambassador_*), link:++https://en.wikipedia.org/wiki/Service_mesh++[Википедия: статья о service mesh, англ.] — sidecar-посредник для исходящих вызовов: повторы, таймауты и маршрутизация к внешнему сервису вне кода приложения.
 
-[IMPORTANT]
-.Пока нет в {hephaestus}
-====
-Кандидат — вызов поставщика из {sp-08} через посредника-прокси вместо Resilience4j.
-====
+Задачу паттерна решает {sp-19}, но в другой форме. Повторы, таймаут и веса для вызовов склада записаны в link:{gh-blob}/19-service-mesh/scripts/route.sh[маршруте сети], выполняет их waypoint — прокси Envoy, а Ordering о них не знает. На кратких сбоях это дало link:{gh-blob}/19-service-mesh/docs/learning-notes.md[почти то же], что Resilience4j в самом коде: 2,3 % ошибок против 2,8 %.
+
+От ambassador waypoint отличается местом. Он один на весь namespace и стоит перед сервисом склада, а не в поде того, кто вызывает. Queue-proxy из {sp-26} стоит в поде, но смотрит в другую сторону: он принимает входящие запросы, и это sidecar, а не ambassador. Отдельного посредника в поде в {hephaestus} не будет: он повторил бы настройки waypoint и добавил контейнер к каждой реплике. Он уместен там, где сервисной сети нет, а код вызывающего менять нельзя.
 
 [[pattern-strangler,Strangler Fig]]
 *Strangler Fig* (*_Strangler Fig_*), link:++https://en.wikipedia.org/wiki/Strangler_fig_pattern++[Википедия, англ.] — старую систему заменяют по частям: новая перехватывает функцию за функцией, пока старая не станет не нужна.
@@ -598,11 +592,13 @@ include::example$01/patterns/src/main/java/de/ibikus/appa/hephaestus/modernjava/
 [[pattern-leader-election,(]]
 *link:++https://ru.wikipedia.org/wiki/Алгоритм_выбора_лидера++[Выбор лидера]* (*_Leader Election_*) — из нескольких одинаковых экземпляров один выбирается главным, например чтобы планировщик работал в одной копии.
 
-[IMPORTANT]
-.Пока нет в {hephaestus}
-====
-Кандидат — `@Scheduled`-задачи при нескольких репликах ({sp-12}): Lease в Kubernetes или ShedLock.
-====
+{sp-01}: link:{gh-blob}/01-modern-java/patterns/src/main/java/de/ibikus/appa/hephaestus/modernjava/patterns/leaderelection/Candidate.java[`Candidate`] хочет стать главным. *Аренда* (*_lease_*) — запись о том, кто главный и до какого времени. Пока она действует, остальные ждут, а главный её продлевает. Замолчал он — по истечении срока аренду берёт другой. Всё держится на одном обещании хранилища: записать, только если с момента чтения никто ничего не менял. Из двоих, увидевших свободную аренду, выиграет один.
+
+Аренда не спасает от одного случая. Главный проверил её, надолго замер, скажем, на сборке мусора, и проснулся, когда выбран уже другой. Сам он об этом не знает. Поэтому при смене главного растёт номер, *ограждающий токен* (*_fencing token_*), и его проверяет тот, кому приказывают: link:{gh-blob}/01-modern-java/patterns/src/main/java/de/ibikus/appa/hephaestus/modernjava/patterns/leaderelection/SupplierOrders.java[`SupplierOrders`] отказывает старому номеру. link:{gh-blob}/01-modern-java/patterns/src/test/java/de/ibikus/appa/hephaestus/modernjava/patterns/leaderelection/CandidateTest.java[Тест] показывает и такой сон, и двадцать кандидатов одновременно, из которых выбран ровно один. Хранилище в примере — память процесса, а часы подставные: доказано правило, а не поведение настоящей базы. Там аренда — строка таблицы и `update` с условием на прежний номер и срок.
+
+В Kubernetes для этого есть объект `Lease`; одновременную запись отсекает `resourceVersion`. Ограждающего токена там нет: https://pkg.go.dev/k8s.io/client-go/tools/leaderelection[описание client-go] прямо говорит, что единственность главного не гарантируется. Чарт CloudNativePG, который ставит {sp-05}, запускает оператор с флагом `--leader-elect`, хотя реплика у него одна. Чарт Argo Rollouts добавляет этот флаг, только когда реплик больше одной, а link:{gh-blob}/platform/apps/templates/argo-rollouts.yaml[у нас] она одна.
+
+Сервисы {hephaestus} обычно обходятся без главного: в {sp-10} реплики делят просроченные саги через `for update skip locked`, а в {sp-16} проекцию ведёт тот, кто запер строку с её отметкой. Замок в базе проще аренды, пока вся работа — в той же базе. Но есть и незащищённое место: link:{gh-blob}/16-cqrs-event-sourcing/forge-service/src/main/java/de/ibikus/appa/hephaestus/es/forge/adapter/in/schedule/SupplyRetryScheduler.java[`SupplyRetryScheduler`] из {sp-16} заказывает материал у поставщика по HTTP. Вторая реплика могла бы заказать его ещё раз. Сейчас реплика там одна, но и при выкатке старый под недолго живёт рядом с новым.
 
 [[pattern-bff,API Composition и Backend for Frontend]]
 *API Composition и Backend for Frontend* (*_API Composition, BFF_*), link:++https://ru.wikipedia.org/wiki/Микросервисная_архитектура++[Википедия: статья о микросервисах] — BFF — серверная часть под конкретного клиента; API Composition — ответ, собранный из вызовов нескольких сервисов.
@@ -834,11 +830,9 @@ include::example$01/patterns/src/main/java/de/ibikus/appa/hephaestus/modernjava/
 [[pattern-audit-trail,(]]
 *link:++https://ru.wikipedia.org/wiki/Аудиторский_след++[Журнал аудита]* (*_Audit Trail_*) — неизменяемая запись, кто, что и когда сделал, — для расследований и проверок.
 
-[IMPORTANT]
-.Пока нет в {hephaestus}
-====
-Хранилище событий {sp-16} — готовая основа: журнал аудита с пользователем в каждом событии — кандидат.
-====
+Ближе всего к нему журнал {sp-16}: link:{gh-blob}/16-cqrs-event-sourcing/forge-service/src/main/resources/db/migration/V3__event_store.sql[триггер] запрещает менять и удалять события. Но это история заказа, а не аудит. Имя кузнеца есть только у события «работа начата», и сервис берёт его из параметра запроса, не проверяя вход; кто закончил работу, журнал не знает.
+
+{sp-01} показывает недостающее. В link:{gh-blob}/01-modern-java/patterns/src/main/java/de/ibikus/appa/hephaestus/modernjava/patterns/audittrail/AuditTrail.java[`AuditTrail`] каждая запись называет, кто, что и когда сделал, и хранит хеш предыдущей. Изменить, вынуть или переставить запись незаметно нельзя: цепочка рвётся, и проверка называет номер. У цепочки два слепых пятна, и link:{gh-blob}/01-modern-java/patterns/src/test/java/de/ibikus/appa/hephaestus/modernjava/patterns/audittrail/AuditTrailTest.java[тест] их показывает: отрезанный конец и цепочка, целиком пересчитанная заново. Их выдаёт только последний хеш, сохранённый там, куда автор журнала не достаёт. Имя должно приходить из проверенного токена, как в {sp-07}; эта часть в примере лишь названа.
 
 [[pattern-session,(]]
 *link:++https://ru.wikipedia.org/wiki/Сеанс_(информатика)++[Безопасное управление сессиями]* (*_Secure Session Management_*) — сессия живёт на сервере, браузер держит только защищённую cookie (`HttpOnly`, `Secure`, `SameSite`), сессия истекает и отзывается.
@@ -934,7 +928,10 @@ link:{gh-blob}/01-modern-java/patterns/src/test/java/de/ibikus/appa/hephaestus/m
 [[patterns-ai]]
 == 2.8.11 Паттерны для LLM и агентов
 
-Паттерны приложений на больших языковых моделях (link:++https://ru.wikipedia.org/wiki/Большая_языковая_модель++[LLM]). Их показывает {sp-31}, помощник мастерской; как он устроен целиком — xref:build/ai-service.adoc[глава 4.11]. Плашки остались у того, что небольшому помощнику не нужно.
+Паттерны приложений на больших языковых моделях (link:++https://ru.wikipedia.org/wiki/Большая_языковая_модель++[LLM]). Их показывает {sp-31}, помощник мастерской; как он устроен целиком — xref:build/ai-service.adoc[глава 4.11]. То, что небольшому помощнику не нужно, вынесено в маленькие примеры {sp-01}.
+
+[[pattern-llm-script,модель по сценарию]]
+В этих примерах *модель по сценарию* (*_scripted model_*): за интерфейсом link:{gh-blob}/01-modern-java/patterns/src/main/java/de/ibikus/appa/hephaestus/modernjava/patterns/ai/Model.java[`Model`] стоит link:{gh-blob}/01-modern-java/patterns/src/test/java/de/ibikus/appa/hephaestus/modernjava/patterns/ai/ScriptedModel.java[подделка], которая произносит заранее написанные ответы. Так можно доказать поведение кода вокруг модели: кого он спрашивает, что проверяет, когда останавливается. О качестве ответов такой тест не говорит ничего. Качество измеряют на настоящей модели, как это сделано в {sp-31}.
 
 === 2.8.11.1 Промпты
 
@@ -966,11 +963,9 @@ link:{gh-blob}/01-modern-java/patterns/src/test/java/de/ibikus/appa/hephaestus/m
 [[pattern-tot,link:++https://ru.wikipedia.org/wiki/Промпт-инженерия++]]
 *link:++https://ru.wikipedia.org/wiki/Промпт-инженерия++[Дерево рассуждений]* (*_Tree-of-Thought_*) — модель перебирает ветви рассуждений и отсекает неудачные, как поиск по дереву.
 
-[IMPORTANT]
-.Пока нет в {hephaestus}
-====
-Для одного помощника мастерской это было бы украшением.
-====
+{sp-01}: link:{gh-blob}/01-modern-java/patterns/src/main/java/de/ibikus/appa/hephaestus/modernjava/patterns/ai/thoughttree/ThoughtTree.java[`ThoughtTree`] ищет лучом. Одна модель предлагает следующие шаги, другая оценивает каждый путь, и дальше думают только над лучшими. Модель <<pattern-llm-script,по сценарию>>. link:{gh-blob}/01-modern-java/patterns/src/test/java/de/ibikus/appa/hephaestus/modernjava/patterns/ai/thoughttree/ThoughtTreeTest.java[Тест] доказывает пользу второй ветви: «закалить сразу» выглядит лучшим началом и ведёт в тупик, а жадный поиск с одной ветвью в него попадает. Он же считает цену: девять вызовов ради ответа в два шага.
+
+Окупается ли это на настоящей модели, пример не говорит. В {sp-31} дерева нет: там не окупились и более простые приёмы (<<build/ai-service.adoc#ai-results>>).
 
 [[pattern-reflection,link:++https://ru.wikipedia.org/wiki/Промпт-инженерия++]]
 *link:++https://ru.wikipedia.org/wiki/Промпт-инженерия++[Самопроверка]* (*_Reflection, Self-Reflection_*) — модель критикует собственный ответ и исправляет его.
@@ -1002,29 +997,19 @@ link:{gh-blob}/01-modern-java/patterns/src/test/java/de/ibikus/appa/hephaestus/m
 [[pattern-sense-think-act,(]]
 *link:++https://ru.wikipedia.org/wiki/Интеллектуальный_агент++[Цикл восприятия и действия]* (*_Perception-Action Loop, Sense–Think–Act_*) — агент наблюдает, решает и действует, и так по кругу.
 
-[IMPORTANT]
-.Пока нет в {hephaestus}
-====
-Для одного помощника мастерской это было бы украшением.
-====
+{sp-01}: link:{gh-blob}/01-modern-java/patterns/src/main/java/de/ibikus/appa/hephaestus/modernjava/patterns/ai/agentloop/FurnaceAgent.java[`FurnaceAgent`] греет печь. Он смотрит на термометр, спрашивает модель, что сделать — нагреть, охладить или подождать, — делает это и смотрит снова.
+
+Модель <<pattern-llm-script,по сценарию>>. Доказан цикл: каждый шаг исходит из нового измерения, предел печи модель нарушить не может, а число шагов ограничено. Как хорошо настоящая модель управляла бы печью, отсюда не узнать. В {sp-31} круг короче: `OllamaBrain.lookUp` смотрит через инструменты, но ничего не меняет.
 
 [[pattern-goal-agent,(]]
 *link:++https://ru.wikipedia.org/wiki/Интеллектуальный_агент++[Агент с целью]* (*_Goal-Oriented Agent_*) — агент получает цель, а не инструкции, и сам выбирает шаги.
 
-[IMPORTANT]
-.Пока нет в {hephaestus}
-====
-Для одного помощника мастерской это было бы украшением.
-====
+Тот же link:{gh-blob}/01-modern-java/patterns/src/main/java/de/ibikus/appa/hephaestus/modernjava/patterns/ai/agentloop/FurnaceAgent.java[`FurnaceAgent`] из {sp-01} получает только link:{gh-blob}/01-modern-java/patterns/src/main/java/de/ibikus/appa/hephaestus/modernjava/patterns/ai/agentloop/Goal.java[цель] — «от 810 до 830 градусов». Другая цель даёт другие шаги, хотя в агенте ничего не изменилось. Достигнута ли цель, решает термометр: модель, которая объявляет «готово», link:{gh-blob}/01-modern-java/patterns/src/test/java/de/ibikus/appa/hephaestus/modernjava/patterns/ai/agentloop/FurnaceAgentTest.java[в тесте] не останавливает цикл и не засчитывает себе успех. Модель <<pattern-llm-script,по сценарию>>.
 
 [[pattern-reflection-loop,(]]
 *link:++https://ru.wikipedia.org/wiki/Интеллектуальный_агент++[Цикл обратной связи]* (*_Reflection Loop_*) — результат шага оценивается, и план корректируется.
 
-[IMPORTANT]
-.Пока нет в {hephaestus}
-====
-Для одного помощника мастерской это было бы украшением.
-====
+{sp-31}: link:{gh-blob}/31-ai-advisor/advisor/src/main/java/de/ibikus/appa/hephaestus/advisor/assistant/application/service/AskService.java[AskService] проверяет черновик ответа, и если link:{gh-blob}/31-ai-advisor/advisor/src/main/java/de/ibikus/appa/hephaestus/advisor/assistant/domain/AnswerCheck.java[AnswerCheck] нашёл выдуманный источник или сумму, модель получает список ошибок и пишет ответ ещё раз. Оценивает здесь код, а не модель, и круг всего один: второй неудачный черновик становится отказом. Цикл, в котором оценивает другая модель и кругов может быть больше, — <<pattern-supervisor,надзирающий агент>>.
 
 [[pattern-tool-agent,(]]
 *link:++https://ru.wikipedia.org/wiki/Программный_агент++[Агент с инструментами]* (*_Tool-Using Agent_*) — модель вызывает внешние API и функции, а не только пишет текст.
@@ -1034,55 +1019,43 @@ link:{gh-blob}/01-modern-java/patterns/src/test/java/de/ibikus/appa/hephaestus/m
 [[pattern-planner-executor,(]]
 *link:++https://ru.wikipedia.org/wiki/Автоматическое_планирование_и_диспетчеризация++[Планировщик и исполнитель]* (*_Planner–Executor_*) — одна модель строит план, другая выполняет его шаги.
 
-[IMPORTANT]
-.Пока нет в {hephaestus}
-====
-Для одного помощника мастерской это было бы украшением.
-====
+{sp-01}: link:{gh-blob}/01-modern-java/patterns/src/main/java/de/ibikus/appa/hephaestus/modernjava/patterns/ai/planner/PlanningAgent.java[`PlanningAgent`] просит у модели весь план сразу и раздаёт шаги исполнителям; исполнитель — другая модель, инструмент или простой метод. План можно проверить до первого шага, и в этом его преимущество перед решениями на ходу: если в нём назван неизвестный исполнитель, не выполняется ничего. Сорвался шаг — планировщик пишет новый план и знает, что уже сделано. Модель <<pattern-llm-script,по сценарию>>. link:{gh-blob}/01-modern-java/patterns/src/test/java/de/ibikus/appa/hephaestus/modernjava/patterns/ai/planner/PlanningAgentTest.java[Тесты] доказывают порядок, проверку и перепланирование, но не то, что планы хороши.
+
+Состояние живёт в памяти процесса. План на часы и дни — задача для движка из {sp-17}.
 
 [[pattern-supervisor,(]]
 *link:++https://ru.wikipedia.org/wiki/Многоагентная_система++[Надзирающий агент]* (*_Supervisor / Critic Agent_*) — отдельный агент проверяет и направляет работу других.
 
-[IMPORTANT]
-.Пока нет в {hephaestus}
-====
-Для одного помощника мастерской это было бы украшением.
-====
+{sp-01}: в link:{gh-blob}/01-modern-java/patterns/src/main/java/de/ibikus/appa/hephaestus/modernjava/patterns/ai/supervisor/Supervisor.java[`Supervisor`] один агент пишет, другой читает и либо соглашается, либо возвращает текст с замечанием. После последнего круга несогласие остаётся в ответе: такой текст — дело человека.
+
+Модель <<pattern-llm-script,по сценарию>>. Доказано, что без ясного согласия текст не считается одобренным («OK, но вес неверен» — не согласие) и что вечно недовольный критик не займёт исполнителя навсегда. Прав ли критик, тест не знает. В {sp-31} модель проверяла собственный ответ, и это link:{gh-blob}/31-ai-advisor/docs/eval-results.md[не помогло].
 
 [[pattern-multi-agent,(]]
 *link:++https://ru.wikipedia.org/wiki/Многоагентная_система++[Совместная работа агентов]* (*_Multi-Agent Collaboration_*) — несколько агентов с разными ролями решают задачу вместе.
 
-[IMPORTANT]
-.Пока нет в {hephaestus}
-====
-Для одного помощника мастерской это было бы украшением.
-====
+{sp-01}: в link:{gh-blob}/01-modern-java/patterns/src/main/java/de/ibikus/appa/hephaestus/modernjava/patterns/ai/crew/Crew.java[`Crew`] мастер делит вопрос, каждый специалист отвечает на свою часть, мастер складывает ответ. Специалисты работают одновременно и видят только свою часть. Кто не ответил или был выдуман мастером, назван в ответе недостающим. Модель <<pattern-llm-script,по сценарию>>. link:{gh-blob}/01-modern-java/patterns/src/test/java/de/ibikus/appa/hephaestus/modernjava/patterns/ai/crew/CrewTest.java[Тест] доказывает разделение, одновременность и поведение при сбое.
+
+Здесь пример и кончается: агенты живут в одном процессе. Самостоятельным агентам нужны протокол, права и учёт для каждого, а помощнику мастерской хватает одного.
 
 [[pattern-memory-agent,(]]
 *link:++https://ru.wikipedia.org/wiki/Интеллектуальный_агент++[Агент с памятью]* (*_Memory-Augmented Agent_*) — агент хранит долговременную память между сессиями и подтягивает нужное.
 
-[IMPORTANT]
-.Пока нет в {hephaestus}
-====
-Для одного помощника мастерской это было бы украшением.
-====
+В {sp-31} память кончается вместе с разговором. {sp-01} показывает долгую: в конце сеанса модель называет, что стоит запомнить, link:{gh-blob}/01-modern-java/patterns/src/main/java/de/ibikus/appa/hephaestus/modernjava/patterns/ai/agentmemory/LongTermMemory.java[`LongTermMemory`] хранит это по клиентам, а link:{gh-blob}/01-modern-java/patterns/src/main/java/de/ibikus/appa/hephaestus/modernjava/patterns/ai/agentmemory/RememberingAgent.java[`RememberingAgent`] кладёт в следующий промпт не больше трёх фактов, близких к вопросу. Модель <<pattern-llm-script,по сценарию>>. link:{gh-blob}/01-modern-java/patterns/src/test/java/de/ibikus/appa/hephaestus/modernjava/patterns/ai/agentmemory/RememberingAgentTest.java[Тесты] доказывают, что новый сеанс знает найденное в прошлом, что исправление вытесняет старый факт, что чужого клиент не увидит и что забыть можно всё сразу.
+
+Близость считается по общим словам, хранилище — память процесса. Настоящему нужны векторы, база и ответ на вопрос, согласен ли клиент, чтобы его помнили.
 
 [[pattern-adaptive-feedback,(]]
 *link:++https://ru.wikipedia.org/wiki/Обучение_с_подкреплением++[Адаптивная обратная связь]* (*_Adaptive Feedback_*) — поведение агента подстраивается по сигналам успеха и неудачи.
 
-[IMPORTANT]
-.Пока нет в {hephaestus}
-====
-Для одного помощника мастерской это было бы украшением.
-====
+{sp-31} собирает оценки, но сам по ним ничего не меняет. {sp-01} замыкает круг: link:{gh-blob}/01-modern-java/patterns/src/main/java/de/ibikus/appa/hephaestus/modernjava/patterns/ai/feedback/PromptChooser.java[`PromptChooser`] выбирает между вариантами промпта по доле полезных ответов и добавляет очки тому, что мало пробовали (правило UCB1). Лучший вариант достаётся всё большему числу клиентов, но и другой не забыт: несколько плохих оценок могли быть случайностью. link:{gh-blob}/01-modern-java/patterns/src/test/java/de/ibikus/appa/hephaestus/modernjava/patterns/ai/feedback/PromptChooserTest.java[В тесте] нет модели, есть клиенты с известными предпочтениями; доказан выбор, а не то, что оценкам людей можно верить.
 
 [[pattern-self-improving,Самоулучшающаяся система]]
 *Самоулучшающаяся система* (*_Self-Improving System, Meta-learning_*), link:++https://en.wikipedia.org/wiki/Meta-learning_(computer_science)++[Википедия, англ.] — система учится учиться: улучшает собственные промпты, инструменты или стратегию.
 
 [IMPORTANT]
-.Пока нет в {hephaestus}
+.Сознательно нет в {hephaestus}
 ====
-Для одного помощника мастерской это было бы украшением.
+Соблазн понятен: пусть модель правит промпт, а оценка решает, стало ли лучше. Но у {sp-31} всего 40 вопросов, и они уже раз помогли найти ошибки, поэтому второй замер там link:{gh-blob}/31-ai-advisor/docs/eval-results.md[назван мягче первого]. Программа, которая сама подбирает промпт под эти же 40 вопросов, выучит их, а не ремесло. Сначала нужен большой набор вопросов, которых она не видит. До тех пор промпты меняют люди и записывают, что получилось.
 ====
 
 === 2.8.11.3 Поиск и знания
@@ -1101,9 +1074,9 @@ link:{gh-blob}/01-modern-java/patterns/src/test/java/de/ibikus/appa/hephaestus/m
 *link:++https://ru.wikipedia.org/wiki/Граф_знаний++[Граф знаний]* (*_Knowledge Graph Integration_*) — факты как граф сущностей и связей, из которого модель берёт точные ответы.
 
 [IMPORTANT]
-.Пока нет в {hephaestus}
+.Сознательно нет в {hephaestus}
 ====
-Для одного помощника мастерской это было бы украшением.
+Граф окупается, когда ответ лежит в нескольких шагах: какие клиенты купили изделия из стали той плавки, что оказалась с браком. Покупатель {sp-31} спрашивает о другом: об одном изделии или об одном разделе справочника. Точный ответ о цене и остатке уже дают таблицы через инструмент `findItems`. Граф стал бы второй копией тех же данных, которую надо держать в согласии с первой.
 ====
 
 [[pattern-prompt-chaining,link:++https://ru.wikipedia.org/wiki/Промпт-инженерия++]]
@@ -1126,20 +1099,14 @@ link:{gh-blob}/01-modern-java/patterns/src/test/java/de/ibikus/appa/hephaestus/m
 [[pattern-llm-orchestrator,link:++https://ru.wikipedia.org/wiki/LangChain++]]
 *link:++https://ru.wikipedia.org/wiki/LangChain++[Оркестратор LLM]* (*_LLM Orchestrator, Router / Controller_*) — координатор решает, какие модели, инструменты и шаги вызвать.
 
-[IMPORTANT]
-.Пока нет в {hephaestus}
-====
-Для одного помощника мастерской это было бы украшением.
-====
+{sp-31}: координатор — link:{gh-blob}/31-ai-advisor/advisor/src/main/java/de/ibikus/appa/hephaestus/advisor/assistant/application/service/AskService.java[AskService]. Он спрашивает модель, о чём вопрос, и по ответу зовёт поиск, инструменты или сразу отказывает, затем просит ответ, проверяет его и при нужде отправляет на исправление. Сами шаги записаны в коде, модель выбирает только ветвь, поэтому путь каждого вопроса можно прочесть и проверить. Выбора между моделями нет: отвечает одна, её link:{gh-blob}/31-ai-advisor/docs/eval-results.md[назначил замер].
 
 [[pattern-graph-execution,link:++https://ru.wikipedia.org/wiki/LangChain++]]
 *link:++https://ru.wikipedia.org/wiki/LangChain++[Цепочки и графы выполнения]* (*_Chain / Graph Execution_*) — шаги приложения на LLM описываются цепочкой или графом (LangChain, LangGraph).
 
-[IMPORTANT]
-.Пока нет в {hephaestus}
-====
-Для одного помощника мастерской это было бы украшением.
-====
+{sp-01}: link:{gh-blob}/01-modern-java/patterns/src/main/java/de/ibikus/appa/hephaestus/modernjava/patterns/ai/graph/Graph.java[`Graph`] — такой граф на один экран. Узел меняет состояние, ребро смотрит на состояние и называет следующий узел.
+
+После каждого узла записывается отметка. link:{gh-blob}/01-modern-java/patterns/src/test/java/de/ibikus/appa/hephaestus/modernjava/patterns/ai/graph/GraphTest.java[Тест] обрывает работу на последнем шаге и продолжает её с отметки: модель второй раз не спрашивают. Модель <<pattern-llm-script,по сценарию>>. Библиотеки добавляют к этому хранение, параллельные ветви и рисунок графа. Если нужна надёжность, а не рисунок, то же делает движок процессов из {sp-17}.
 
 [[pattern-guardrails,(]]
 *link:++https://ru.wikipedia.org/wiki/Валидация_данных++[Ограждения]* (*_Guardrails, Output Validation_*) — вход и выход модели проверяются правилами до того, как попадут дальше.
@@ -1149,11 +1116,9 @@ link:{gh-blob}/01-modern-java/patterns/src/test/java/de/ibikus/appa/hephaestus/m
 [[pattern-llm-caching,link:++https://ru.wikipedia.org/wiki/Кэш++]]
 *link:++https://ru.wikipedia.org/wiki/Кэш++[Кэширование промптов]* (*_Prompt Cache, Token Cache_*) — повторяющиеся части промпта и ответы кэшируются, чтобы не платить дважды.
 
-[IMPORTANT]
-.Пока нет в {hephaestus}
-====
-Для одного помощника мастерской это было бы украшением.
-====
+{sp-01}: link:{gh-blob}/01-modern-java/patterns/src/main/java/de/ibikus/appa/hephaestus/modernjava/patterns/ai/answercache/AnswerCache.java[`AnswerCache`] отдаёт прежний ответ на вопрос с тем же смыслом. «Тот же смысл» — порог сходства двух векторов, и в этом опасность: вопросы о цене ANVIL-01 и ANVIL-02 почти одинаковы, а ответы разные. Поэтому всё, где есть цифра, должно совпасть буквально, а новая версия справочника обесценивает старые ответы. Модель и векторы в link:{gh-blob}/01-modern-java/patterns/src/test/java/de/ibikus/appa/hephaestus/modernjava/patterns/ai/answercache/AnswerCacheTest.java[тесте] написаны руками: доказаны правила кэша, а не то, какой порог верен для настоящей модели.
+
+В {sp-31} ответы не кэшируются, а с ценой и остатком это было бы и опасно: они верны только сейчас. Кэшируются там векторы справочника: страница с прежним хешем второй раз через модель не проходит. Кэш начала промпта на стороне поставщика модели — другое дело: он экономит время и деньги, не меняя ответа, и здесь не показан.
 
 [[pattern-token-budget,Бюджет токенов]]
 *Бюджет токенов* (*_Rate-Limiter, Token Budgeter_*), link:++https://en.wikipedia.org/wiki/Rate_limiting++[Википедия, англ.] — расход токенов и частота вызовов ограничиваются по пользователю и задаче.
@@ -1181,9 +1146,9 @@ link:{gh-blob}/01-modern-java/patterns/src/test/java/de/ibikus/appa/hephaestus/m
 *link:++https://ru.wikipedia.org/wiki/Обучение_с_подкреплением_на_основе_отзывов_людей++[RLHF]* (*_Reinforcement Learning from Human Feedback_*) — модель дообучается по предпочтениям людей.
 
 [IMPORTANT]
-.Пока нет в {hephaestus}
+.Сознательно нет в {hephaestus}
 ====
-Обучение моделей вне задач {hephaestus}; паттерн указан для полноты группы.
+Здесь модель берут готовой. Для RLHF нужны тысячи сравнений «этот ответ лучше того», обучение второй модели, которая предсказывает оценку, и видеокарты на всё это. Оценки, которые собирает {sp-31}, хранятся для человека: по ним можно поправить промпт, справочник или проверку. Это дешевле, и это можно отменить.
 ====
 
 === 2.8.11.6 Гибридные архитектуры
@@ -1197,19 +1162,15 @@ link:{gh-blob}/01-modern-java/patterns/src/test/java/de/ibikus/appa/hephaestus/m
 *link:++https://ru.wikipedia.org/wiki/GitHub_Copilot++[Помощник с инструментами]* (*_Agent-Orchestrator + Toolchain, Copilot Architecture_*) — агент-оркестратор и набор инструментов вокруг рабочего места пользователя.
 
 [IMPORTANT]
-.Пока нет в {hephaestus}
+.Сознательно нет в {hephaestus}
 ====
-Для одного помощника мастерской это было бы украшением.
+Такой помощник живёт на рабочем месте — в редакторе или в почте — и видит то же, что его хозяин. {sp-31} отвечает покупателю по HTTP, рабочего места у него нет, а писать ради паттерна редактор или расширение к нему {hephaestus} не будет: это проект о сервисах. Внутренняя часть такой архитектуры в {sp-31} есть: <<pattern-llm-orchestrator,оркестратор>>, <<pattern-tool-agent,инструменты>> и <<pattern-approval,подтверждение человеком>>.
 ====
 
 [[pattern-knowledge-service,(]]
 *link:++https://ru.wikipedia.org/wiki/Большая_языковая_модель++[Сервис знаний]* (*_Knowledge-Service Layer_*) — отдельный сервис с API, через который остальные сервисы обращаются к LLM (Spring AI, LangServe).
 
-[IMPORTANT]
-.Пока нет в {hephaestus}
-====
-Для одного помощника мастерской это было бы украшением.
-====
+{sp-31}: `advisor` и есть такой сервис. Снаружи у него обычный HTTP: link:{gh-blob}/31-ai-advisor/advisor/src/main/java/de/ibikus/appa/hephaestus/advisor/assistant/adapter/in/web/ChatController.java[вопрос] и link:{gh-blob}/31-ai-advisor/advisor/src/main/java/de/ibikus/appa/hephaestus/advisor/assistant/adapter/in/web/HandbookController.java[поиск по справочнику]. Промпты, модель, лимит токенов и проверка ответа остаются внутри, а Spring AI не виден даже собственному ядру сервиса: модель спрятана за портом link:{gh-blob}/31-ai-advisor/advisor/src/main/java/de/ibikus/appa/hephaestus/advisor/assistant/application/port/out/Brain.java[Brain]. Граница такая: спрашивает его пока только покупатель. Других сервисов-клиентов в {hephaestus} нет, поэтому нет и прав и лимитов для каждого из них.
 
 [[pattern-memory-store,(]]
 *link:++https://ru.wikipedia.org/wiki/Интеллектуальный_агент++[Хранилище контекста]* (*_Context Manager / Memory Store_*) — память диалогов и состояние агентов в отдельном хранилище.
@@ -1220,9 +1181,9 @@ link:{gh-blob}/01-modern-java/patterns/src/test/java/de/ibikus/appa/hephaestus/m
 *link:++https://ru.wikipedia.org/wiki/Многоагентная_система++[Адаптивная система агентов]* (*_Adaptive System of Agents_*) — автономные агенты, которые распределяют задачи между собой.
 
 [IMPORTANT]
-.Пока нет в {hephaestus}
+.Сознательно нет в {hephaestus}
 ====
-Для одного помощника мастерской это было бы украшением.
+Агенты, которые сами делят работу, нужны, когда их много и заранее не известно, кто свободен и что умеет. В мастерской один помощник, а роли в <<pattern-multi-agent,совместной работе>> известны заранее, и их раздаёт мастер. Пример с моделью по сценарию показал бы лишь торг за задания. Главного — справится ли такая система, когда никто не отвечает за целое, — он бы не доказал.
 ====
 
 [[patterns-sources]]
@@ -1264,3 +1225,9 @@ link:{gh-blob}/01-modern-java/patterns/src/test/java/de/ibikus/appa/hephaestus/m
 * Почему {hephaestus} предпочитает фейки мокам? — <<pattern-test-double>>
 * Когда мать объектов пора менять на строителя тестовых данных? — <<pattern-object-mother>>, <<pattern-test-builder>>
 * Чем RAG отличается от ответа модели по памяти? — <<pattern-rag>>
+* Почему аренды мало, чтобы главный был один, и кто проверяет ограждающий токен? — <<pattern-leader-election>>
+* Какие две подделки цепочка хешей не заметит? — <<pattern-audit-trail>>
+* Что доказывает тест с моделью по сценарию, а что нет? — <<pattern-llm-script>>
+* Кто решает, что агент достиг цели, и почему не модель? — <<pattern-goal-agent>>
+* Чем план, составленный заранее, лучше решений на ходу? — <<pattern-planner-executor>>
+* Почему кэшу ответов мало сходства векторов? — <<pattern-llm-caching>>

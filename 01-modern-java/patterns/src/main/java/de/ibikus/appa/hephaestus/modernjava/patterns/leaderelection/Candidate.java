@@ -23,7 +23,6 @@ public final class Candidate {
         this.clock = clock;
     }
 
-    // tag::lead[]
     /** Takes or renews the lease. The token goes with everything the leader does; empty means: somebody else leads. */
     public OptionalLong tryToLead() {
         var now = clock.instant();
@@ -39,7 +38,6 @@ public final class Candidate {
                 ? OptionalLong.of(token)
                 : OptionalLong.empty();
     }
-    // end::lead[]
 
     /** An orderly shutdown: the others need not wait for the end of the term. */
     public void resign() {

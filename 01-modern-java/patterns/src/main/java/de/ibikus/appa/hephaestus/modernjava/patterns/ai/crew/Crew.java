@@ -29,7 +29,6 @@ public final class Crew {
         this.specialists = Map.copyOf(specialists);
     }
 
-    // tag::answer[]
     public Answer answer(String question) throws InterruptedException {
         var parts = read(foreman.answer("Divide among %s, one 'role: question' a line: %s"
                 .formatted(specialists.keySet().stream().sorted().toList(), question)));
@@ -50,7 +49,6 @@ public final class Crew {
                 "Question: %s\nFound: %s\nMissing: %s\nPut it together:".formatted(question, found, missing));
         return new Answer(text, List.copyOf(missing));
     }
-    // end::answer[]
 
     private Callable<String> work(Part part) {
         return () -> {

@@ -27,7 +27,6 @@ public final class PromptChooser {
         variants.forEach(variant -> scores.put(variant, new Score()));
     }
 
-    // tag::next[]
     public String next() {
         return scores.entrySet().stream()
                 .max(Comparator.comparingDouble(entry -> promise(entry.getValue())))
@@ -41,7 +40,6 @@ public final class PromptChooser {
                 ? Double.POSITIVE_INFINITY
                 : (double) score.helpful / score.rated + Math.sqrt(2 * Math.log(ratings) / score.rated);
     }
-    // end::next[]
 
     public void rate(String variant, boolean helpful) {
         var score = scores.get(variant);

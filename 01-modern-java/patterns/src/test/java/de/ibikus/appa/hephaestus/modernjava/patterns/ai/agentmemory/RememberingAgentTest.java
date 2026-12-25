@@ -47,13 +47,13 @@ class RememberingAgentTest {
 
     @Test
     void onlyWhatHasToDoWithTheQuestionIsRecalledTheClosestFirst() {
-        memory.remember("Anna", "wood", "a handle of oak");
+        memory.remember("Anna", "axe", "a handle of oak");
         memory.remember("Anna", "knife", "blade of 20 cm, handle of ash");
         memory.remember("Anna", "delivery", "only in the evening, for the bell is broken");
 
         var question = "What handle for the knife?";
         assertThat(memory.recall("Anna", question, 5))
-                .containsExactly("knife: blade of 20 cm, handle of ash", "wood: a handle of oak");
+                .containsExactly("knife: blade of 20 cm, handle of ash", "axe: a handle of oak");
         assertThat(memory.recall("Anna", question, 1)).containsExactly("knife: blade of 20 cm, handle of ash");
     }
 

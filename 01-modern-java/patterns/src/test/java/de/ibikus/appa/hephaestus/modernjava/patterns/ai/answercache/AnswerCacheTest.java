@@ -17,12 +17,16 @@ class AnswerCacheTest {
     private static final String DELIVERY = "How long does delivery take?";
     private static final String PARAPHRASE = "When will my parcel arrive?";
     private static final String HARDENING = "What is hardening?";
+    private static final String EXPRESS = "Is express possible?";
+    private static final String URGENT = "I need it soon, can you deliver?";
     private static final String PRICE_1 = "Price of ANVIL-01?";
     private static final String PRICE_2 = "Price of ANVIL-02?";
     private static final Map<String, double[]> VECTORS = Map.of(
             DELIVERY, new double[] {3, 0},
             PARAPHRASE, new double[] {4, 1}, // cosine 0.97
             HARDENING, new double[] {0, 1},
+            EXPRESS, new double[] {1, 1}, // cosine 0.71 to DELIVERY
+            URGENT, new double[] {2, 1}, // 0.89 to DELIVERY, 0.95 to EXPRESS
             PRICE_1, new double[] {1, 1},
             PRICE_2, new double[] {1, 1});
 
@@ -70,13 +74,20 @@ class AnswerCacheTest {
 
     @Test
     void ofSeveralNeighboursTheNearestAnswers() {
-        var cache = cache(0.99);
+        var cache = cache(0.8);
         cache.answer(DELIVERY, "v1");
-        cache.answer(PARAPHRASE, "v1");
+        cache.answer(EXPRESS, "v1");
 
-        assertThat(new String[] {cache.answer(DELIVERY, "v1"), cache.answer(PARAPHRASE, "v1")})
-                .containsExactly("first", "second");
+        assertThat(cache.answer(URGENT, "v1")).isEqualTo("second");
         assertThat(model.prompts()).hasSize(2);
+    }
+
+    @Test
+    void aThresholdOfOneStillKnowsTheVeryQuestion() {
+        var cache = cache(1);
+        cache.answer(DELIVERY, "v1");
+
+        assertThat(cache.answer(DELIVERY, "v1")).isEqualTo("first");
     }
 
     @Test

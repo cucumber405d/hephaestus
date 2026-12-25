@@ -84,7 +84,7 @@ xref:build/service-communication.adoc#comm-sync[4.3.2]).
 [plantuml,alt="Состояния предохранителя: CLOSED, OPEN, HALF_OPEN и переходы между ними с числами из 08"]
 ----
 @startuml
-skinparam defaultFontName "Noto Sans"
+skinparam defaultFontName "Noto Sans Mono"
 hide empty description
 [*] --> CLOSED
 CLOSED : вызовы идут к соседу,\nотказы считаются в окне

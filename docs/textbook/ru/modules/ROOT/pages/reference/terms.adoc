@@ -3,7 +3,7 @@
 :description: Все термины книги с английским оригиналом и разделом, где дано определение.
 
 Как термин называется по-русски, как в оригинале и в каком разделе он объяснён. Если разделов несколько, первым
-стоит тот, что раньше в книге. Терминов в указателе: 538. Его собирает скрипт из текста глав, поэтому он не
+стоит тот, что раньше в книге. Терминов в указателе: 541. Его собирает скрипт из текста глав, поэтому он не
 отстаёт от книги.
 
 .А
@@ -24,6 +24,7 @@
 | Алерт | alert | xref:deliver/observability.adoc#obs-alert[7.1.9]
 | Анализ достижимости | reachability analysis | xref:build/fast-startup.adoc#fs-native[4.7.4]
 | Анализатор | analyzer | xref:design/storage-choice.adoc#store-search[2.6.8.4]
+| Аренда | lease | xref:design/patterns.adoc#patterns-distributed[2.8.5]
 | Архитектура как код | architecture as code | xref:design/architecture-as-code.adoc[2.1]
 | Архитектурный стиль | architectural style | xref:design/architecture-styles.adoc#styles-what[2.4.1]
 | Асинхронное взаимодействие | asynchronous communication | xref:build/service-communication.adoc#comm-what[4.3.1]
@@ -243,6 +244,7 @@
 | Модель | model | xref:design/architecture-as-code.adoc#aac-structurizr[2.1.2]
 | Модель акторов | Actor Model | xref:design/patterns.adoc#patterns-concurrency[2.8.7]
 | Модель жизненного цикла продукта и услуги | Product and Service Lifecycle Model | xref:intro/lifecycle-map.adoc[0.4.2.2]
+| Модель по сценарию | scripted model | xref:design/patterns.adoc#patterns-ai[2.8.11]
 | Модель предметной области | domain model | xref:intro/domain.adoc#domain-language[0.3.1]
 | Модель представления | Presentation Model | xref:design/patterns.adoc#patterns-ui[2.8.8]
 | Модель угроз | threat model | xref:design/threat-modeling.adoc#tm-what[2.7.1]
@@ -291,6 +293,7 @@
 | Общий план | generic plan | xref:design/storage-choice.adoc#store-price[2.6.8.7]
 | Общий поддомен | generic | xref:design/strategic-ddd.adoc#ddd-subdomains[2.3.1]
 | Объектное хранилище | object storage | xref:operate/backup-dr.adoc#dr-store[6.4.6.1]
+| Ограждающий токен | fencing token | xref:design/patterns.adoc#patterns-distributed[2.8.5]
 | Ограждения | Guardrails, Output Validation | xref:design/patterns.adoc[2.8.11.4]
 | Ограниченный контекст | bounded context | xref:intro/domain.adoc#domain-contexts[0.3.3], xref:design/strategic-ddd.adoc#ddd-contexts[2.3.2]
 | Ограничитель частоты запросов | rate limiter | xref:design/patterns.adoc#patterns-distributed[2.8.5], xref:build/reliability.adoc#rel-bulkhead[4.4.5], xref:transition/ci.adoc#ci-cache[5.1.5]
