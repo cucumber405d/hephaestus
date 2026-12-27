@@ -16,11 +16,14 @@ docker compose -p hephaestus-07 -f 07-security/compose.yaml down -v
 
 | Пользователь | Пароль | Роль | Может |
 |---|---|---|---|
-| alice | alice | customer | смотреть склад, создавать и читать **свои** заказы |
-| bob | bob | smith | смотреть склад; заказы — нет (403), чужие — 404 |
-| admin | admin | admin | смотреть склад и **любой** заказ; создавать — нет |
+| alice | `alice-local-learning-only` | customer | смотреть склад, создавать и читать **свои** заказы |
+| bob | `bob-local-learning-only` | smith | смотреть склад; заказы — нет (403), чужие — 404 |
+| admin | `admin-local-learning-only` | admin | смотреть склад и **любой** заказ; создавать — нет |
 
-1. Браузер: <http://localhost:8080/me> → форма Keycloak (`localhost:8180`) → alice/alice → `{"subject":…,"name":"alice"}`.
+Пять неверных паролей подряд — пользователь заблокирован на минуту, дальше дольше, но не больше 15 минут. Форма при этом
+отвечает как на неверный пароль. Снять блокировку: админка Keycloak → realm `hephaestus` → Users → пользователь.
+
+1. Браузер: <http://localhost:8080/me> → форма Keycloak (`localhost:8180`) → alice и её пароль → `{"subject":…,"name":"alice"}`.
 2. <http://localhost:8080/api/stock/ANVIL-01> — склад через Gateway с токеном alice.
 3. POST из консоли браузера (DevTools на `localhost:8080`):
    ```js
@@ -37,7 +40,7 @@ Gateway должен быть на порту **8080**: этот redirect URI з
 Токен «как у скрипта» (клиент `shop-cli`, только для тестов, password grant) — посмотреть содержимое на jwt.io
 или `cut -d. -f2 | base64 -d`:
 ```bash
-curl -s -d grant_type=password -d client_id=shop-cli -d username=alice -d password=alice \
+curl -s -d grant_type=password -d client_id=shop-cli -d username=alice -d password=alice-local-learning-only \
   http://localhost:8180/realms/hephaestus/protocol/openid-connect/token
 ```
 
@@ -53,6 +56,9 @@ curl -s -d grant_type=password -d client_id=shop-cli -d username=alice -d passwo
    kubectl -n argocd get application security
    kubectl -n keycloak get keycloakrealmimports
    ```
-   Браузер: <http://secure-shop.localtest.me/me> → вход на `keycloak.localtest.me` → alice/alice.
+   Браузер: <http://secure-shop.localtest.me/me> → вход на `keycloak.localtest.me` → alice и её пароль.
+
+   Realm импортируется **один раз**: в кластере, где он уже есть, правила для паролей и новые пароли сами не появятся.
+   Удалите realm `hephaestus` в админке Keycloak и ресурс `KeycloakRealmImport` — Argo CD создаст их заново.
 
 Секреты клиентов и пароли пользователей лежат в Git **намеренно** — одноразовые значения учебного стенда.

@@ -57,6 +57,8 @@ class GatewayBffIT {
     @AfterEach
     void rightIssuerAgain() {
         KEYCLOAK.issueAs(null);
+        KEYCLOAK.signWithAnotherKey(false);
+        KEYCLOAK.issueInThePast(Duration.ZERO);
     }
 
     @Value("${local.server.port}")
@@ -163,6 +165,24 @@ class GatewayBffIT {
                 .hasValueSatisfying(c -> assertThat(c.isHttpOnly()).isTrue());
     }
 
+    /** ASVS V7.2.3: at least 128 random bits. A UUID of version 4, the default of Spring Session, has 122. */
+    @Test
+    void theSessionIdHasAtLeast128RandomBits() {
+        var ids = new java.util.HashSet<String>();
+        for (int i = 0; i < 20; i++) {
+            var browser = new Browser();
+            startLogin(browser);
+            ids.add(browser.cookie("SESSION").orElseThrow());
+        }
+
+        assertThat(ids).hasSize(20).allSatisfy(cookie -> {
+            // The cookie is the Base64 of the session id, the id is the Base64 (URL) of the random bytes
+            var id = new String(Base64.getDecoder().decode(cookie), StandardCharsets.US_ASCII);
+            assertThat(id).matches("[A-Za-z0-9_-]{43}");
+            assertThat(Base64.getUrlDecoder().decode(id)).hasSize(32);
+        });
+    }
+
     @Test
     void idTokenFromAnotherIssuerIsRejected() {
         KEYCLOAK.issueAs("http://evil.example/realms/hephaestus");
@@ -172,6 +192,70 @@ class GatewayBffIT {
         assertThat(callback.headers().firstValue("Location"))
                 .hasValueSatisfying(location -> assertThat(location).contains("error"));
         assertThat(browser.get(uri("/api/orders/42")).statusCode()).isEqualTo(401);
+    }
+
+    /** ASVS V9.1.1: the key id is right, the signature is not. */
+    @Test
+    void idTokenSignedWithAnotherKeyIsRejected() {
+        KEYCLOAK.signWithAnotherKey(true);
+        assertLoginIsRefused();
+    }
+
+    /** ASVS V9.2.1: expired longer ago than the allowed clock skew. */
+    @Test
+    void expiredIdTokenIsRejected() {
+        KEYCLOAK.issueInThePast(Duration.ofMinutes(10));
+        assertLoginIsRefused();
+    }
+
+    private void assertLoginIsRefused() {
+        var browser = new Browser();
+        var callback = finishLogin(browser, startLogin(browser), "mallory-sub", "mallory");
+
+        assertThat(callback.headers().firstValue("Location"))
+                .hasValueSatisfying(location -> assertThat(location).contains("error"));
+        assertThat(browser.get(uri("/api/orders/42")).statusCode()).isEqualTo(401);
+    }
+
+    /** ASVS V7.2.4: the session id from before the login (session fixation) is worth nothing afterwards. */
+    @Test
+    void loginChangesTheSessionId() {
+        var browser = new Browser();
+        var authorization = startLogin(browser);
+        var before = browser.cookie("SESSION").orElseThrow();
+
+        finishLogin(browser, authorization, "alice-sub", "alice");
+
+        assertThat(browser.cookie("SESSION"))
+                .hasValueSatisfying(
+                        after -> assertThat(after).isNotEqualTo(before).hasSameSizeAs(before));
+        assertThat(statusWithSession(before)).isEqualTo(401);
+    }
+
+    /** ASVS V7.4.1: a copy of the cookie kept from before the logout is refused, not only forgotten by the browser. */
+    @Test
+    void aCopiedSessionCookieIsWorthlessAfterTheLogout() {
+        var browser = login("alice-sub", "alice");
+        browser.get(uri("/me"));
+        var copy = browser.cookie("SESSION").orElseThrow();
+        assertThat(statusWithSession(copy)).isEqualTo(200);
+
+        browser.post(uri("/logout"), "", true);
+
+        assertThat(statusWithSession(copy)).isEqualTo(401);
+    }
+
+    private int statusWithSession(String session) {
+        try (var client = java.net.http.HttpClient.newHttpClient()) {
+            return client.send(
+                            java.net.http.HttpRequest.newBuilder(uri("/api/orders/42"))
+                                    .header("Cookie", "SESSION=" + session)
+                                    .build(),
+                            HttpResponse.BodyHandlers.discarding())
+                    .statusCode();
+        } catch (java.io.IOException | InterruptedException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     // --- API through the gateway

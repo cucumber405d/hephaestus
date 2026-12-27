@@ -118,7 +118,7 @@ spec:
       targetPort: http
 ---
 # Infrastructure entry (Envoy, platform Gateway API) -> application entry (Spring Cloud Gateway) -> services.
-# http://secure-shop-21.localtest.me (log in at /oauth2/authorization/keycloak, e.g. alice/alice)
+# http://secure-shop-21.localtest.me (log in at /oauth2/authorization/keycloak as alice, password in OpenBao)
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:

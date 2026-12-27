@@ -43,6 +43,17 @@ final class Browser {
         return send(request);
     }
 
+    /**
+     * An HTML form, as the login page of Keycloak sends it. Its cookies are "Secure"; browsers send them to localhost
+     * without TLS too (a trustworthy origin), java.net does not.
+     */
+    HttpResponse<String> submit(URI uri, String form) {
+        cookies.getCookieStore().getCookies().forEach(cookie -> cookie.setSecure(false));
+        return send(HttpRequest.newBuilder(uri)
+                .header("Content-Type", "application/x-www-form-urlencoded")
+                .POST(HttpRequest.BodyPublishers.ofString(form)));
+    }
+
     Optional<String> cookie(String name) {
         return cookies.getCookieStore().getCookies().stream()
                 .filter(cookie -> cookie.getName().equals(name))

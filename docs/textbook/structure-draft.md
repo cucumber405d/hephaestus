@@ -48,7 +48,8 @@ Deliver, Support) плюс сквозное улучшение. Нумераци
   - 2.5.6 Чего пока нет: Pact Broker, can-i-deploy, openapi-diff [нет]
 - 2.6 Данные: схемы, миграции (Flyway), outbox, CDC, event sourcing [есть] (10, 15, 16)
   - 2.6.8 Какое хранилище выбрать: JSONB, MongoDB, Valkey, OpenSearch [есть] (30)
-- 2.7 Безопасность на этапе дизайна: модель угроз (STRIDE), OWASP ASVS [есть] (docs/security)
+- 2.7 Безопасность на этапе дизайна: модель угроз (STRIDE), OWASP ASVS [есть] (docs/security, 02, 07)
+- 2.9.8 Десять главных угроз Cloud Native: OWASP CNAS Top 10 [есть] (04, 07, 11, 12, 13, 19–22, 27)
 
 ## 3 Acquire — чем строим
 - 3.1 Стек и платформа: Java 25, Spring Boot 4, Maven, Docker, kind [есть] (01–04)

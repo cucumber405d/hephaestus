@@ -78,12 +78,15 @@ link:{w-xss}[XSS] — внедрённый на страницу чужой ск
 
 [source,java]
 ----
-include::example$07/gateway/src/main/java/de/ibikus/appa/hephaestus/security/gateway/SecurityConfiguration.java[lines=46..73]
+include::example$07/gateway/src/main/java/de/ibikus/appa/hephaestus/security/gateway/SecurityConfiguration.java[lines=57..85]
 ----
 
 * *Вход — `oauth2Login`*, поток Authorization Code с PKCE, конфиденциальный клиент `shop-gateway`.
 * *API без сессии отвечает `401`*, а не редиректом на вход: программа, вызывающая API, перейти на форму входа не
   может. Браузер, открывающий страницу, получает редирект.
+* *Запоминается только страница* — `requestCache`. Чтобы вернуть пользователя туда, куда он шёл, Spring Security
+  кладёт отвергнутый запрос в сессию. По умолчанию так делалось и для API: 300 запросов без входа оставили в Redis
+  300 сессий. Это нашла модель угроз (глава xref:design/threat-modeling.adoc#tm-found[2.7.4.2]).
 * *Выход локальный*: `POST /logout` закрывает сессию шлюза, а единая сессия Keycloak остаётся.
 
 Маршруты шлюза делают две вещи — подставляют токен и убирают cookie:
@@ -98,7 +101,10 @@ include::example$07/gateway/src/main/resources/application.yaml[lines=59..69]
 сессии: она нужна только шлюзу и дальше уходить не должна.
 
 Цена BFF — сессия на сервере. Чтобы сессия не держала шлюз в одной реплике, она лежит в Redis (Spring Session) —
-это разобрано в главе xref:design/cloud-native.adoc#cn-processes[2.9.3.6].
+это разобрано в главе xref:design/cloud-native.adoc#cn-processes[2.9.3.6]. У хранилища сессий есть свой вопрос:
+что делать, когда память кончилась? Отказывать в новых записях нельзя: Spring Session пишет при каждом запросе, и ошибку
+получат те, кто уже работает. Поэтому выбрано *вытеснение давно не использованных* (*_least recently used_*, LRU): уходит
+сессия, к которой дольше всех не обращались. Доступ к Redis закрыт паролем: внутри лежат токены.
 
 [[sec-pkce]]
 == 4.6.4 Вход: Authorization Code и PKCE
@@ -140,14 +146,18 @@ PKCE придумывали для *публичных* клиентов без 
 
 [source,json]
 ----
-include::example$07/keycloak/hephaestus-realm.json[lines=60..90]
+include::example$07/keycloak/hephaestus-realm.json[lines=67..97]
 ----
+
+Пароль проверяет сам Keycloak, и правила для него тоже лежат в realm. Сначала их не было: годился пароль из трёх букв, а
+подбирать его можно было сколько угодно. Теперь пароль не короче 15 знаков, а после пяти промахов вход закрыт на минуту,
+дальше дольше, но не больше 15 минут. `KeycloakRealmIT` проверяет это на настоящем Keycloak.
 
 Тест шлюза проверяет PKCE целиком: SHA-256 от verifier в запросе токена совпал с challenge из редиректа:
 
 [source,java]
 ----
-include::example$07/gateway/src/test/java/de/ibikus/appa/hephaestus/security/gateway/GatewayBffIT.java[lines=100..125]
+include::example$07/gateway/src/test/java/de/ibikus/appa/hephaestus/security/gateway/GatewayBffIT.java[lines=127..152]
 ----
 
 [[sec-csrf]]
@@ -166,7 +176,7 @@ cookie и BFF.
 
 [source,java]
 ----
-include::example$07/gateway/src/test/java/de/ibikus/appa/hephaestus/security/gateway/GatewayBffIT.java[lines=169..179]
+include::example$07/gateway/src/test/java/de/ibikus/appa/hephaestus/security/gateway/GatewayBffIT.java[lines=278..288]
 ----
 
 Ресурсные серверы CSRF отключают: к ним приходит Bearer-токен, а не cookie.
@@ -231,7 +241,7 @@ include::example$07/ordering/src/main/java/de/ibikus/appa/hephaestus/security/or
 
 [source,java]
 ----
-include::example$07/ordering/src/main/java/de/ibikus/appa/hephaestus/security/ordering/application/service/OrderService.java[lines=83..88]
+include::example$07/ordering/src/main/java/de/ibikus/appa/hephaestus/security/ordering/application/service/OrderService.java[lines=94..99]
 ----
 
 * *Чужой заказ — `404`, а не `403`.* Ответ `403` подтвердил бы, что заказ с таким номером существует, и номера
@@ -312,6 +322,7 @@ xref:operate/secrets-certs.adoc[6.3].
 * Чем OpenID Connect отличается от OAuth2? Куда отправляют ID-токен? — <<sec-oauth>>
 * Почему токены не хранят в браузере, и что даёт BFF? — <<sec-bff>>
 * Что делают фильтры `TokenRelay=` и `RemoveRequestHeader=Cookie`? — <<sec-bff>>
+* Почему хранилище сессий при нехватке памяти вытесняет старые, а не отказывает новым? — <<sec-bff>>
 * Как работает PKCE, и зачем он клиенту с секретом? — <<sec-pkce>>
 * Почему BFF нужна защита от CSRF, а ресурсному серверу — нет? — <<sec-csrf>>
 * Что проверяет ресурсный сервер в JWT? Зачем проверять `aud`? — <<sec-jwt>>

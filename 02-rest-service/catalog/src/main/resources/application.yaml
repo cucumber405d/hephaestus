@@ -25,6 +25,10 @@ spring:
     compose:
       enabled: false
 
+catalog:
+  # The largest item the contract allows takes about 14 KB when every character is escaped (RequestBodyLimitFilter)
+  max-request-body: 64KB
+
 springdoc:
   # Swagger UI shows the hand-written contract; documentation generated from code is switched off
   # (this also switches off springdoc as a whole - SwaggerUiConfiguration brings the UI back)

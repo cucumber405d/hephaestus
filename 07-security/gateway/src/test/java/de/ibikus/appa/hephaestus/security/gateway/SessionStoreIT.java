@@ -23,12 +23,14 @@ import org.testcontainers.containers.GenericContainer;
 import org.yaml.snakeyaml.Yaml;
 
 /**
- * Anybody may start a login, and every start needs a session (state, nonce, PKCE verifier). So the store can be filled
- * from outside, and what happens then is a decision: Redis runs here with the arguments of k8s/redis.yaml, only with
- * less memory, and a flood of started logins meets a user who is at work.
+ * The store with the users' tokens, run and reached as in k8s/redis.yaml and k8s/gateway.yaml.
+ *
+ * <p>Anybody may start a login, and every start needs a session (state, nonce, PKCE verifier). So the store can be filled
+ * from outside, and what happens then is a decision: here Redis gets less memory, and a flood of started logins meets a
+ * user who is at work.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-class SessionStoreLimitIT {
+class SessionStoreIT {
 
     /** Room for about 850 sessions (some 3.5 kB each): small enough to fill quickly, large enough that "least recently" means seconds. */
     private static final int HEADROOM_BYTES = 3_000_000;
@@ -38,9 +40,13 @@ class SessionStoreLimitIT {
 
     static final StubBackend ORDERING = new StubBackend("ordering");
     static final StubKeycloak KEYCLOAK = new StubKeycloak();
+    private static final String PASSWORD = "a-password-for-this-test";
+
     static final GenericContainer<?> REDIS = new GenericContainer<>("redis:8-alpine")
             .withExposedPorts(6379)
-            .withCommand(concat(List.of("redis-server"), kubernetesArguments()).toArray(String[]::new));
+            .withCommand(concat(List.of("redis-server"), kubernetesArguments()).stream()
+                    .map(SessionStoreIT::withPassword)
+                    .toArray(String[]::new));
 
     @DynamicPropertySource
     static void wiring(DynamicPropertyRegistry registry) {
@@ -51,7 +57,11 @@ class SessionStoreLimitIT {
         registry.add("OAUTH2_TOKEN_URI", () -> KEYCLOAK.url() + "/token");
         registry.add("OAUTH2_JWK_SET_URI", () -> KEYCLOAK.url() + "/certs");
         registry.add("SHOP_GATEWAY_CLIENT_SECRET", () -> "test-secret");
-        registry.add("REDIS_URL", () -> "redis://" + REDIS.getHost() + ":" + REDIS.getMappedPort(6379));
+        registry.add(
+                "REDIS_URL",
+                () -> withPassword((String) environment(container("../k8s/gateway.yaml"), "REDIS_URL")
+                                .get("value"))
+                        .replace("@redis:6379", "@" + REDIS.getHost() + ":" + REDIS.getMappedPort(6379)));
     }
 
     @AfterAll
@@ -63,6 +73,20 @@ class SessionStoreLimitIT {
 
     @Value("${local.server.port}")
     int port;
+
+    /** A NetworkPolicy keeps other pods away; if it does not work, the sessions and the tokens are still not open. */
+    @Test
+    void redisAnswersOnlyWithThePassword() throws Exception {
+        assertThat(REDIS.execInContainer("redis-cli", "DBSIZE").getStdout()).contains("NOAUTH");
+        assertThat(login().get(uri("/api/orders/42")).statusCode())
+                .as("the gateway knows the password")
+                .isEqualTo(200);
+        assertThat(environment(container("../k8s/redis.yaml"), "REDIS_PASSWORD").get("valueFrom"))
+                .as("both pods read the same Secret")
+                .isNotNull()
+                .isEqualTo(environment(container("../k8s/gateway.yaml"), "REDIS_PASSWORD")
+                        .get("valueFrom"));
+    }
 
     @Test
     void redisStopsGrowingBeforeTheContainerLimitInKubernetesAndCompose() {
@@ -127,7 +151,8 @@ class SessionStoreLimitIT {
 
     private static String redis(String... arguments) throws Exception {
         var answer = REDIS.execInContainer(
-                concat(List.of("redis-cli"), List.of(arguments)).toArray(String[]::new));
+                concat(List.of("redis-cli", "--no-auth-warning", "-a", PASSWORD), List.of(arguments))
+                        .toArray(String[]::new));
         return answer.getStdout();
     }
 
@@ -152,23 +177,37 @@ class SessionStoreLimitIT {
     // --- the manifests
 
     private static List<String> kubernetesArguments() {
-        return strings(redisContainer().get("args"));
+        return strings(container("../k8s/redis.yaml").get("args"));
     }
 
     private static String kubernetesMemoryLimit() {
-        return (String)
-                map(map(redisContainer().get("resources")).get("limits")).get("memory");
+        return (String) map(map(container("../k8s/redis.yaml").get("resources")).get("limits"))
+                .get("memory");
     }
 
-    private static Map<String, Object> redisContainer() {
-        for (var document : new Yaml().loadAll(read("../k8s/redis.yaml"))) {
+    /** Kubernetes puts the value of the environment variable there. */
+    private static String withPassword(String value) {
+        return value.replace("$(REDIS_PASSWORD)", PASSWORD);
+    }
+
+    private static Map<String, Object> environment(Map<String, Object> container, String name) {
+        return ((List<?>) container.getOrDefault("env", List.of()))
+                .stream()
+                        .map(SessionStoreIT::map)
+                        .filter(variable -> name.equals(variable.get("name")))
+                        .findFirst()
+                        .orElse(Map.of());
+    }
+
+    private static Map<String, Object> container(String file) {
+        for (var document : new Yaml().loadAll(read(file))) {
             var manifest = map(document);
             if ("Deployment".equals(manifest.get("kind"))) {
                 var pod = map(map(map(manifest.get("spec")).get("template")).get("spec"));
                 return map(((List<?>) pod.get("containers")).getFirst());
             }
         }
-        throw new IllegalStateException("no Deployment in k8s/redis.yaml");
+        throw new IllegalStateException("no Deployment in " + file);
     }
 
     private static List<String> composeArguments() {

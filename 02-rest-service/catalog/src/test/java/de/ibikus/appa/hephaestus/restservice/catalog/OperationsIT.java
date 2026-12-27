@@ -3,6 +3,7 @@ package de.ibikus.appa.hephaestus.restservice.catalog;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import de.ibikus.appa.hephaestus.restservice.catalog.adapter.out.persistence.IdempotencyCleanup;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -57,6 +58,14 @@ class OperationsIT {
                 .bodyJson()
                 .extractingPath("$.url")
                 .isEqualTo("/catalog-api.yaml");
+    }
+
+    /** Without it a browser may guess the type of an answer, for example HTML in the text of a product. */
+    @Test
+    void everyAnswerForbidsTypeSniffing() {
+        for (var path : List.of("/api/items", "/api/items/unknown", "/catalog-api.yaml", "/swagger-ui/index.html")) {
+            assertThat(mvc.get().uri(path)).as(path).hasHeader("X-Content-Type-Options", "nosniff");
+        }
     }
 
     @Test

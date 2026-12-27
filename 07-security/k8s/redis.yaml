@@ -1,6 +1,17 @@
 # The gateway's session store (Spring Session): with it any gateway replica serves any user (Twelve-Factor VI).
 # Sessions only, no persistence: a Redis restart logs users out, nothing else is lost. Only the gateway may reach it
-# (network-policies.yaml).
+# (network-policies.yaml), and only with the password: the tokens of the users are in here, one fence is not enough.
+# The value is committed on purpose, like oauth2-secrets.yaml: a throw-away value for the local learning cluster.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: redis
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+type: Opaque
+stringData:
+  password: redis-password-local-only
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -32,7 +43,20 @@ spec:
           # a limit below the container's. What then: with noeviction every write is refused, and Spring Session writes on every
           # request, so users at work get errors too. allkeys-lru drops the session unused for longest: an abandoned login
           # rather than a user at work. The price: a user idle for long may have to log in again (watch evicted_keys).
-          args: ["--save", "", "--appendonly", "no", "--maxmemory", "96mb", "--maxmemory-policy", "allkeys-lru"]
+          args: ["--save", "", "--appendonly", "no", "--maxmemory", "96mb", "--maxmemory-policy", "allkeys-lru",
+                 "--requirepass", "$(REDIS_PASSWORD)"]
+          env:
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: redis
+                  key: password
+            # The password for redis-cli in the probe
+            - name: REDISCLI_AUTH
+              valueFrom:
+                secretKeyRef:
+                  name: redis
+                  key: password
           ports:
             - name: redis
               containerPort: 6379
@@ -44,7 +68,8 @@ spec:
               memory: 128Mi
           readinessProbe:
             exec:
-              command: ["redis-cli", "ping"]
+              # redis-cli ends with 0 also when the answer is NOAUTH
+              command: ["sh", "-c", "redis-cli ping | grep -q PONG"]
             periodSeconds: 5
           securityContext:
             allowPrivilegeEscalation: false

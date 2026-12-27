@@ -25,7 +25,7 @@ sequenceDiagram
     B->>G: GET /oauth2/authorization/keycloak
     Note over G: state, nonce, code_verifier → в сессию<br/>code_challenge = BASE64URL(SHA256(verifier))
     G-->>B: 302 K/auth?client_id=shop-gateway&code_challenge=…&code_challenge_method=S256
-    B->>K: форма логина, alice/alice
+    B->>K: форма логина, alice и её пароль
     K-->>B: 302 G/login/oauth2/code/keycloak?code=…&state=…
     B->>G: GET …?code&state
     G->>K: POST /token code + code_verifier + client secret (внутренний адрес)

@@ -69,7 +69,7 @@ public class SecuritySteps {
         Response back = browser.remember(browser.request()
                 .contentType(ContentType.URLENC)
                 .formParam("username", user)
-                .formParam("password", user)
+                .formParam("password", passwordOf(user))
                 .formParam("credentialId", "")
                 .post(action.group(1).replace("&amp;", "&")));
         String toGateway = back.header("Location");
@@ -170,7 +170,7 @@ public class SecuritySteps {
                         "-d",
                         "username=" + user,
                         "-d",
-                        "password=" + user));
+                        "password=" + passwordOf(user)));
     }
 
     @Given("Ordering's service token from the client credentials grant")
@@ -219,6 +219,11 @@ public class SecuritySteps {
 
     private RequestSpecification csrf(String user, RequestSpecification spec) {
         return spec.header("X-XSRF-TOKEN", browser(user).cookie("XSRF-TOKEN"));
+    }
+
+    /** The demo passwords of 07-security/keycloak/hephaestus-realm.json. */
+    private static String passwordOf(String user) {
+        return user + "-local-learning-only";
     }
 
     private Browser browser(String user) {

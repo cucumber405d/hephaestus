@@ -45,6 +45,8 @@ final class StubKeycloak implements AutoCloseable {
     private volatile Login nextLogin;
     private volatile boolean tokenEndpointHangs;
     private volatile String issuerOverride;
+    private volatile boolean foreignKey;
+    private volatile Duration age = Duration.ZERO;
     private volatile TokenRequest lastTokenRequest;
 
     StubKeycloak() {
@@ -85,6 +87,16 @@ final class StubKeycloak implements AutoCloseable {
         issuerOverride = issuer;
     }
 
+    /** Sign the next ID tokens with a key that is not in the published key set (but has its key id). */
+    void signWithAnotherKey(boolean another) {
+        foreignKey = another;
+    }
+
+    /** Issue the next ID tokens as if they had been made that long ago (they live five minutes). */
+    void issueInThePast(Duration ago) {
+        age = ago;
+    }
+
     TokenRequest lastTokenRequest() {
         return lastTokenRequest;
     }
@@ -119,7 +131,7 @@ final class StubKeycloak implements AutoCloseable {
     }
 
     private String idToken(Login login) {
-        var now = Instant.now();
+        var now = Instant.now().minus(age);
         var claims = new JWTClaimsSet.Builder()
                 .issuer(issuerOverride != null ? issuerOverride : issuer())
                 .subject(login.subject())
@@ -133,7 +145,8 @@ final class StubKeycloak implements AutoCloseable {
         var jwt = new SignedJWT(
                 new JWSHeader.Builder(JWSAlgorithm.RS256).keyID(key.getKeyID()).build(), claims);
         try {
-            jwt.sign(new RSASSASigner(key));
+            jwt.sign(new RSASSASigner(
+                    foreignKey ? new RSAKeyGenerator(2048).keyID(key.getKeyID()).generate() : key));
         } catch (JOSEException e) {
             throw new IllegalStateException(e);
         }

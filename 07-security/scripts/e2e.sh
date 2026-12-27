@@ -37,6 +37,8 @@ incluster() { docker run --rm --network "${PROJECT}_default" "$CURL_IMAGE" -s "$
 # --- the browser: one cookie jar per user (gateway session + Keycloak SSO cookies)
 jar() { echo "/tmp/07-e2e-$1.jar"; }
 as() { local user=$1; shift; curl -s -b "$(jar "$user")" -c "$(jar "$user")" "$@"; }
+# the demo passwords of keycloak/hephaestus-realm.json
+password_of() { echo "$1-local-learning-only"; }
 xsrf() { awk '$6 == "XSRF-TOKEN" { print $7 }' "$(jar "$1")"; }
 # POST an order as the user, with the CSRF header unless the third argument is "no-csrf"; prints the headers
 order() {
@@ -59,7 +61,7 @@ login() {
     [ -n "$form_action" ] || fail "login $user: no login form at Keycloak"
     # 3. The user types the password; Keycloak sends the browser back to the gateway with a code
     back_to_gateway=$(as "$user" -o /dev/null -w '%{redirect_url}' \
-        --data-urlencode "username=$user" --data-urlencode "password=$user" --data-urlencode "credentialId=" \
+        --data-urlencode "username=$user" --data-urlencode "password=$(password_of "$user")" --data-urlencode "credentialId=" \
         "$form_action")
     case "$back_to_gateway" in "$BASE"/login/oauth2/code/keycloak\?*) ;; *) fail "login $user: Keycloak did not send the browser back: $back_to_gateway" ;; esac
     # 4. The gateway redeems the code (with the verifier) and starts the session
@@ -149,7 +151,7 @@ reservation='{"orderId":"00000000-0000-4000-8000-0000000000e2","lines":[{"sku":"
 [ "$(incluster -o /dev/null -w '%{http_code}' http://inventory:8080/api/stock/ANVIL-01)" = "401" ] \
     || fail "Inventory without token must be 401"
 ok "Inventory without token: 401"
-alice_token=$(incluster -d grant_type=password -d client_id=shop-cli -d username=alice -d password=alice \
+alice_token=$(incluster -d grant_type=password -d client_id=shop-cli -d username=alice -d "password=$(password_of alice)" \
     "$token_endpoint" | access_token)
 [ -n "$alice_token" ] || fail "no token for alice from shop-cli"
 reserved=$(incluster -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $alice_token" \

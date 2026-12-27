@@ -59,7 +59,7 @@ include::example$02/catalog/src/main/resources/application.yaml[lines=1..9]
 
 [source,yaml]
 ----
-include::example$02/catalog/src/main/resources/application.yaml[lines=36..49]
+include::example$02/catalog/src/main/resources/application.yaml[lines=40..53]
 ----
 
 * `server.shutdown: graceful` — при остановке сервис перестаёт брать новые запросы и доделывает начатые. Время на

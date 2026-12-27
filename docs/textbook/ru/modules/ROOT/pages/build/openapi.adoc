@@ -43,7 +43,7 @@ link:{gh-blob}/02-rest-service/requests.http[`requests.http`]. {sp-27}: конт
 
 [source,yaml]
 ----
-include::example$02/catalog/src/main/resources/static/catalog-api.yaml[lines=1..17]
+include::example$02/catalog/src/main/resources/static/catalog-api.yaml[lines=1..18]
 ----
 
 Операция создания изделия показывает почти всё, что умеет OpenAPI: обязательный заголовок с ограничениями,
@@ -51,7 +51,7 @@ include::example$02/catalog/src/main/resources/static/catalog-api.yaml[lines=1..
 
 [source,yaml]
 ----
-include::example$02/catalog/src/main/resources/static/catalog-api.yaml[lines=152..192]
+include::example$02/catalog/src/main/resources/static/catalog-api.yaml[lines=155..197]
 ----
 
 Типовые ответы `BadRequest`, `Conflict` и `UnprocessableContent` описаны один раз и все отдают Problem Details
@@ -60,7 +60,7 @@ include::example$02/catalog/src/main/resources/static/catalog-api.yaml[lines=152
 
 [source,yaml]
 ----
-include::example$02/catalog/src/main/resources/static/catalog-api.yaml[lines=343..357]
+include::example$02/catalog/src/main/resources/static/catalog-api.yaml[lines=352..366]
 ----
 
 Шаблон `^\d{1,10}(\.\d{1,2})?$` повторяет ограничения домена (`Money`, глава
@@ -137,7 +137,7 @@ include::example$02/catalog/src/test/java/de/ibikus/appa/hephaestus/restservice/
 
 [source,java]
 ----
-include::example$02/catalog/src/test/java/de/ibikus/appa/hephaestus/restservice/catalog/CatalogScenarioIT.java[lines=32..48]
+include::example$02/catalog/src/test/java/de/ibikus/appa/hephaestus/restservice/catalog/CatalogScenarioIT.java[lines=33..49]
 ----
 
 Тест проверен мутацией: если контроллер ответит `200` вместо `201`, валидатор падает сам — «Response status 200
@@ -152,7 +152,7 @@ springdoc по умолчанию строит документ по контр�
 
 [source,yaml]
 ----
-include::example$02/catalog/src/main/resources/application.yaml[lines=28..34]
+include::example$02/catalog/src/main/resources/application.yaml[lines=32..38]
 ----
 
 Здесь подводный камень, на котором UI однажды пропал. `springdoc.api-docs.enabled=false` выключает всю автоконфигурацию
@@ -170,7 +170,7 @@ include::example$02/catalog/src/main/java/de/ibikus/appa/hephaestus/restservice/
 
 [source,java]
 ----
-include::example$02/catalog/src/test/java/de/ibikus/appa/hephaestus/restservice/catalog/OperationsIT.java[lines=46..60]
+include::example$02/catalog/src/test/java/de/ibikus/appa/hephaestus/restservice/catalog/OperationsIT.java[lines=47..61]
 ----
 
 Как пользоваться: запустить сервис с профилем `local` (глава xref:build/spring-service.adoc#spring-config[4.2.2]),

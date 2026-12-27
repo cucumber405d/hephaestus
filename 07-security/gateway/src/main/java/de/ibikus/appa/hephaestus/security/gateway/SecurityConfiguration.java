@@ -1,6 +1,8 @@
 package de.ibikus.appa.hephaestus.security.gateway;
 
 import jakarta.servlet.DispatcherType;
+import java.security.SecureRandom;
+import java.util.Base64;
 import java.util.Set;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -35,6 +37,7 @@ import org.springframework.security.web.servlet.util.matcher.PathPatternRequestM
 import org.springframework.security.web.util.matcher.AndRequestMatcher;
 import org.springframework.security.web.util.matcher.MediaTypeRequestMatcher;
 import org.springframework.security.web.util.matcher.NegatedRequestMatcher;
+import org.springframework.session.SessionIdGenerator;
 
 /**
  * The Gateway is a Backend for Frontend (BFF): the browser only ever holds an HttpOnly session cookie, the tokens stay
@@ -100,6 +103,21 @@ class SecurityConfiguration {
         var client = new RestClientAuthorizationCodeTokenResponseClient();
         client.setRestClient(KeycloakHttp.tokenClient());
         return client;
+    }
+
+    /**
+     * Whoever guesses a session id is that user. Spring Session makes a UUID of version 4 with 122 random bits; the
+     * usual minimum is 128 (OWASP ASVS V7.2.3). This is 256 bits of {@link SecureRandom}, also after the login.
+     */
+    @Bean
+    SessionIdGenerator sessionIds() {
+        var random = new SecureRandom();
+        var base64 = Base64.getUrlEncoder().withoutPadding();
+        return () -> {
+            var bytes = new byte[32];
+            random.nextBytes(bytes);
+            return base64.encodeToString(bytes);
+        };
     }
 
     /** The tokens of a logged-in user live in their HTTP session, nowhere in the browser. */

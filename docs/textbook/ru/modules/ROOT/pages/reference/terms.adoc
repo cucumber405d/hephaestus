@@ -3,7 +3,7 @@
 :description: Все термины книги с английским оригиналом и разделом, где дано определение.
 
 Как термин называется по-русски, как в оригинале и в каком разделе он объяснён. Если разделов несколько, первым
-стоит тот, что раньше в книге. Терминов в указателе: 541. Его собирает скрипт из текста глав, поэтому он не
+стоит тот, что раньше в книге. Терминов в указателе: 552. Его собирает скрипт из текста глав, поэтому он не
 отстаёт от книги.
 
 .А
@@ -78,6 +78,7 @@
 | Выброс больного пода | outlier detection | xref:operate/platform.adoc#pl-routes[6.1.14]
 | Выполнение запросов | service request management | xref:support/service-desk.adoc[8.4]
 | Выпуск (релиз) | release | xref:design/cloud-native.adoc#cn-build[2.9.3.5], xref:transition/releases.adoc[5.4], xref:transition/rollout-strategies.adoc[5.7]
+| Вытеснение давно не использованных | least recently used | xref:build/app-security.adoc#sec-bff[4.6.3]
 | Вытягивание (pull) | pull | xref:transition/gitops.adoc#go-pull[5.6.1]
 | Выходной порт | driven ports | xref:build/spring-service.adoc#spring-hexagon[4.2.3]
 | Вышестоящий контекст, поставщик модели | upstream | xref:intro/domain.adoc#domain-map[0.3.4], xref:design/strategic-ddd.adoc#ddd-map[2.3.3]
@@ -173,6 +174,7 @@
 | Инструмент модели | tools | xref:build/ai-service.adoc#ai-tools[4.11.3]
 | Интерпретатор | Interpreter | xref:design/patterns.adoc[2.8.3.3]
 | Инцидент | incident | xref:support/incidents.adoc[8.1]
+| Инъекция | injection | xref:design/owasp-cloud-native.adoc#cnas-2[2.9.8.3]
 | Исполнители инцидента | operations | xref:support/incidents.adoc#inc-roles[8.1.3]
 | Исполняемый jar | executable jar | xref:build/spring-service.adoc#spring-what[4.2.1]
 | История событий | event history | xref:build/reliability.adoc#rel-temporal[4.4.11]
@@ -198,6 +200,7 @@
 | Команда | Command | xref:design/patterns.adoc[2.8.3.3]
 | Компенсирующая транзакция | Compensating Transaction | xref:design/patterns.adoc#patterns-security[2.8.9], xref:build/reliability.adoc#rel-saga[4.4.8]
 | Компонент (уровень C4) | components | xref:design/architecture-as-code.adoc#aac-c4[2.1.1]
+| Компоненты с известными уязвимостями | using components with known vulnerabilities | xref:design/owasp-cloud-native.adoc#cnas-7[2.9.8.8]
 | Компоновщик | Composite | xref:design/patterns.adoc[2.8.3.2]
 | Конвейер | Pipeline | xref:design/patterns.adoc#patterns-concurrency[2.8.7]
 | Конечная точка сообщений | Message Endpoint | xref:design/patterns.adoc#patterns-eip[2.8.6]
@@ -266,12 +269,15 @@
 | Надзирающий агент | Supervisor / Critic Agent | xref:design/patterns.adoc[2.8.11.2]
 | Нарезка документов | Document Chunking Strategy | xref:design/patterns.adoc[2.8.11.3]
 | Не-цели | non-goals | xref:discover/business-goals.adoc#bg-vision[1.1.1]
+| Небезопасная конфигурация | insecure cloud, container or orchestration configuration | xref:design/owasp-cloud-native.adoc#cnas-1[2.9.8.2]
+| Небезопасное хранение секретов | insecure secrets storage | xref:design/owasp-cloud-native.adoc#cnas-5[2.9.8.6]
 | Неизменяемость | immutable | xref:operate/backup-dr.adoc#dr-replica[6.4.1.1]
 | Непрерывная архивация | continuous archiving | xref:operate/backup-dr.adoc#dr-cnpg[6.4.6]
 | Несколько источников | multi-source | xref:transition/gitops.adoc#go-self[5.6.5]
 | Нестабильность пакета | instability | xref:improve/dora.adoc#dora-metrics[9.1.1]
 | Нестабильный шаг | flaky step | xref:transition/ci.adoc#ci-composite[5.1.6]
 | Несущий поток | carrier threads | xref:build/modern-java.adoc#java-concurrency[4.1.3]
+| Нет квот на вычислительные ресурсы | inadequate 'compute' resource quota limits | xref:design/owasp-cloud-native.adoc#cnas-9[2.9.8.10]
 | Нефункциональные требования | non-functional | xref:discover/requirements.adoc[1.3]
 | Нижестоящий контекст, потребитель | downstream | xref:intro/domain.adoc#domain-map[0.3.4], xref:design/strategic-ddd.adoc#ddd-map[2.3.3]
 | Номер поля | field number | xref:design/api-and-contracts.adoc[2.5.2.1]
@@ -317,6 +323,7 @@
 | Оценка | estimation | xref:discover/backlog.adoc#bl-priority[1.4.2]
 | Оценка | evaluation | xref:build/ai-service.adoc#ai-tests[4.11.7]
 | Очередь сообщений и outbox | Message Queue, Transactional Outbox | xref:design/data.adoc#data-outbox[2.6.3], xref:design/patterns.adoc#patterns-distributed[2.8.5]
+| Ошибки аутентификации и авторизации | improper authentication & authorization | xref:design/owasp-cloud-native.adoc#cnas-3[2.9.8.4]
 |===
 
 .П
@@ -336,6 +343,7 @@
 | Платформа | platform | xref:acquire/stack.adoc#stack-what[3.1.1]
 | Платформенный API | platform API | xref:transition/iac.adoc#iac-crossplane[5.5.2]
 | Платформенный поток | platform thread | xref:build/modern-java.adoc#java-concurrency[4.1.3]
+| Плохой учёт активов | improper assets management | xref:design/owasp-cloud-native.adoc#cnas-8[2.9.8.9]
 | Повтор | retry | xref:build/reliability.adoc#rel-retry[4.4.3]
 | Повтор и запасной ответ | Retry, Fallback | xref:design/patterns.adoc#patterns-distributed[2.8.5]
 | Повтор с растущей паузой | Retry with Backoff | xref:design/patterns.adoc#patterns-security[2.8.9]
@@ -456,7 +464,10 @@
 | Синхронное взаимодействие | synchronous communication | xref:build/service-communication.adoc#comm-what[4.3.1]
 | Сквозной тест | end-to-end test | xref:build/testing.adoc#test-levels[4.8.1.1]
 | Скорость сжигания бюджета | burn rate | xref:deliver/slo.adoc#slo-burnrate[7.2.4]
+| Слабые журналы и мониторинг | ineffective logging & monitoring | xref:design/owasp-cloud-native.adoc#cnas-10[2.9.8.11]
+| Слабые места конвейера и цепочки поставок | CI/CD pipeline & software supply chain flaws | xref:design/owasp-cloud-native.adoc#cnas-4[2.9.8.5]
 | Следование инструкциям | Instruction Following | xref:design/patterns.adoc[2.8.11.1]
+| Слишком широкие сетевые политики | over-permissive or insecure network policies | xref:design/owasp-cloud-native.adoc#cnas-6[2.9.8.7]
 | Слияние по местам | reciprocal rank fusion | xref:build/ai-service.adoc#ai-rag[4.11.2]
 | Слой | layers | xref:design/architecture-styles.adoc#styles-what[2.4.1]
 | Слой образа | layer | xref:transition/images.adoc#img-anatomy[5.2.1]
