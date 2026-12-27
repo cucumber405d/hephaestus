@@ -15,7 +15,8 @@ services:
     ports:
       - "127.0.0.1:18086:9292"
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:9292/diagnostic/status/heartbeat"]
+      # 127.0.0.1, not localhost: Puma listens on IPv4 only, and localhost can be ::1 in the container
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:9292/diagnostic/status/heartbeat"]
       interval: 3s
       timeout: 5s
       retries: 40

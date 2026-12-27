@@ -221,7 +221,7 @@ JSON; у 28 сервисов не была задана фаза останов�
 
 [source,python]
 ----
-include::example$22/scripts/test/twelve_factor_check.py[lines=67..88]
+include::example$22/scripts/test/twelve_factor_check.py[lines=68..89]
 ----
 
 Ещё одно правило — секреты: `Secret` со значениями в Git допустим только из короткого списка исключений, у каждого

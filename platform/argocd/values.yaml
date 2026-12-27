@@ -5,6 +5,12 @@ dex:
 notifications:
   enabled: false
 
+# The chart takes Redis from ecr-public.aws.com, which limits anonymous pulls per address (429 on shared CI runners).
+# The same official image from Docker Hub; in CI the nodes read Docker Hub through mirror.gcr.io (.github/actions/kind-cluster)
+redis:
+  image:
+    repository: docker.io/library/redis
+
 configs:
   params:
     # Plain HTTP: the Gateway in front of it has no TLS locally (TLS and cert-manager come in 21)

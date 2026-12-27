@@ -64,7 +64,11 @@ copy() {   # what a build needs, without build output
     tar --exclude='./*/target' --exclude='./target' -cf - . | tar -xf - -C "$WORK/$NAME"
 }
 
-compose up -d --wait >/dev/null 2>&1 || { compose logs >&2; fail "the broker does not start"; }
+compose up -d --wait > "$LOGS/up.log" 2>&1 || {
+    cat "$LOGS/up.log" >&2; compose logs >&2
+    docker inspect -f '{{json .State.Health}}' "$(compose ps -aq pact-broker)" >&2 || true   # what the health check saw
+    fail "the broker does not start"
+}
 ok "Pact Broker at $BROKER"
 
 echo "==> 1. the first release of both"

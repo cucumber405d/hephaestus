@@ -28,6 +28,7 @@ import yaml
 # Secrets with literal values that are in Git on purpose; the audit lists them as accepted simplifications
 ALLOWED_SECRETS = {
     "07-security/k8s/oauth2-secrets.yaml": "learning cluster: client secrets marked local-only; the way without: 21",
+    "07-security/k8s/redis.yaml": "learning cluster: the session store's password marked local-only; the way without: 21",
     "15-cdc-debezium/k8s/app/secrets.yaml": "learning cluster: the Debezium user's dev password; the way without: 21",
     "21-supply-chain-secrets/k8s/secrets/seed.yaml": "the seed 21 loads into OpenBao to show External Secrets",
     "21-supply-chain-secrets/k8s/secrets/openbao.yaml": "OpenBao dev-mode root token of the demo",

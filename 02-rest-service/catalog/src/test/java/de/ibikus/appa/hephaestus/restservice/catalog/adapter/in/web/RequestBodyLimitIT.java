@@ -63,7 +63,8 @@ class RequestBodyLimitIT {
     @Test
     void theLongestItemOfTheContractFits() throws Exception {
         var category = post("/api/categories", BodyPublishers.ofString(categoryOfSize(100)));
-        var categoryId = category.headers().firstValue("Location").orElseThrow().replaceAll(".*/", "");
+        var location = category.headers().firstValue("Location").orElseThrow();
+        var categoryId = location.substring(location.lastIndexOf('/') + 1);
         var item = """
                 {"name":"%s","description":"%s","price":{"amount":"1","currency":"EUR"},"categoryId":"%s"}""".formatted("\\u0416".repeat(200), "\\u0416".repeat(2000), categoryId);
 

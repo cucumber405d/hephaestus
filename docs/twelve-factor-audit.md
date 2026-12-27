@@ -30,7 +30,7 @@
 
 | Фактор | Упрощение | Почему так | Как без него |
 |---|---|---|---|
-| III | пароли для разработки в Git: `07-security/k8s/oauth2-secrets.yaml`, `15-cdc-debezium/k8s/app/secrets.yaml` (помечены local-only) | учебный кластер на ноутбуке; подпроект показывает свою тему, а не управление секретами | OpenBao и External Secrets — 21 |
+| III | пароли для разработки в Git: `07-security/k8s/oauth2-secrets.yaml`, `07-security/k8s/redis.yaml`, `15-cdc-debezium/k8s/app/secrets.yaml` (помечены local-only) | учебный кластер на ноутбуке; подпроект показывает свою тему, а не управление секретами | OpenBao и External Secrets — 21 |
 | X | один брокер Kafka (`min.insync.replicas: 1`), один экземпляр PostgreSQL на сервис | kind на ноутбуке; три брокера и реплики баз съели бы память | `replicas` у KafkaNodePool и `instances` у CNPG Cluster — те же манифесты |
 | AuthN/AuthZ | сервисы вне 07, 19, 21 без аутентификации | в каждом подпроекте своя тема; безопасность разобрана отдельно | 07: resource server и токены сервисов |
 
