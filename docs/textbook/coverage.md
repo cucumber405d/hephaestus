@@ -41,22 +41,19 @@
 | Клиент Kubernetes на Java (Fabric8) | 6 | 4.8 или 6.1 |
 | Разбор XML без XXE | 4 | 4.6 |
 | Цепочка фильтров Spring Security | 3 | 4.6: код показан, порядок работы не разобран |
-| RBAC и ServiceAccount | 8 | 6.1 |
-| Тома: PVC, StatefulSet | 3 | 6.1 |
-| Размещение подов: affinity, tolerations | 7 | 6.1 |
 
 ## 3. Нет ни в коде, ни в книге
 
 * **Java:** модель памяти и `happens-before`, `Lock`, свои аннотации и их обработка, динамические прокси, JPMS, JMH, локализация.
 * **Spring:** AOP, `@Cacheable` и Caffeine, права на методах (`@PreAuthorize`), Spring Batch, WebSocket и SSE, GraphQL.
 * **Данные:** `EXPLAIN` и чтение плана запроса, секционирование, Kafka Streams.
-* **Kubernetes:** свой оператор на Java, VPA, topology spread.
+* **Kubernetes:** свой оператор на Java, VPA.
 * **Тесты:** проверка свойств (jqwik), фаззинг.
 
 ## Порядок
 
 1. Глава 4.1 и разделы 4.2 и 4.8 из таблицы 2: код уже есть, нужен только текст. Для читателя, который учит Java, это главный пробел.
-2. RBAC, тома и размещение подов в 6.1.
+2. RBAC, тома и размещение подов — сделано, глава 6.1.18.
 3. Первые шесть строк таблицы 1: маленькие правки кода и текст к ним.
 4. Из раздела 3 для собеседований важнее всего модель памяти, прокси и AOP, `EXPLAIN`, права на методах, JMH.
 
@@ -79,7 +76,7 @@
 
 | Очередь | Инструменты |
 |---|---|
-| 1. На них держится платформа | Helm и Kustomize, Istio, Keycloak, CloudNativePG (Kafka готова) |
+| 1. На них держится платформа | Istio, Keycloak, CloudNativePG (готовы Kafka, Kubernetes, Helm) |
 | 2. Наблюдаемость и выкатка | OpenTelemetry, Prometheus, Grafana с Loki и Tempo, Argo Rollouts, KEDA |
 | 3. Безопасность и поставка | OpenBao и External Secrets, cert-manager, Kyverno, Cosign и Trivy, GitHub Actions |
 | 4. Процессы и данные | Temporal, Debezium, Flyway, Valkey, Resilience4j, Testcontainers, Pact |

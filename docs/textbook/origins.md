@@ -39,6 +39,7 @@
 | Docker Compose (Fig) | 2013, куплен в 2014 | Orchard | <https://www.infoq.com/news/2014/07/docker-acquires-orchard> |
 | External Secrets Operator | 2020 | GoDaddy, Container Solutions и другие | <https://blog.container-solutions.com/external-secrets-operator-accepted-into-the-cncf-sandbox> |
 | Flyway | 2010 | Аксель Фонтейн | <https://www.red-gate.com/blog/the-next-chapter-of-flyway/> |
+| Helm | 2015, Helm 4 в 2025 | Deis | <https://helm.sh/blog/helm-turns-ten> |
 | k6 | 2016, открыт в 2017 | Load Impact | <https://grafana.com/blog/grafana-k6-one-year-later-lessons-learned-after-an-acquisition> |
 | Kafka | 2011 | LinkedIn | <https://blog.linkedin.com/2011/01/11/open-source-linkedin-kafka> |
 | Knative | 2018 | Google | <https://www.infoq.com/news/2018/07/knative-kubernetes-serverless> |
@@ -58,7 +59,7 @@
 
 Перед выпуском 1.0 эти даты стоит проверить так же: ADR 2011, ArchUnit 2017, AsyncAPI, Avro 2009, C4, cert-manager 2017,
 CycloneDX 2017, DDD 2003, Dev Containers 2019, DORA 2014, Error Prone 2012, Event Storming 2013, Gateway API 2019/2023,
-Gatling, Git 2005, GitHub Actions 2018, GraalVM 2018, Grafana 2014, gRPC 2015, Helm 2015, Impact Mapping 2012, JUnit 1997,
+Gatling, Git 2005, GitHub Actions 2018, GraalVM 2018, Grafana 2014, gRPC 2015, Impact Mapping 2012, JUnit 1997,
 kind 2018, Kustomize 2018, Lean Canvas 2010, Maven 2004, MCP 2024, MongoDB 2009, OAuth 2.0 2012, OpenSearch 2021, операторы
 2016, OWASP 2001/2003, паттерны 1994, PIT, Redis 2009, сага 1987, SemVer, SPDX 2010, SRE 2003, Structurizr, Terraform 2014,
 двенадцать факторов 2011, Valkey 2024, Vault 2015.

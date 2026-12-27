@@ -441,6 +441,7 @@ ext:
           - .github/workflows/21-supply-chain-secrets.yml
           - platform/bootstrap.sh
           - platform/apps/templates/_helpers.tpl
+          - platform/apps/templates/keda.yaml
           - platform/apps/templates/argocd.yaml
           - platform/apps/values-minimal.yaml
           - platform/argocd/values.yaml

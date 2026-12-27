@@ -1,0 +1,736 @@
+= 6.1.18 Kubernetes изнутри
+:description: Kubernetes для программиста, который с ним не работал: части кластера, путь одного пода от команды до готовности, состояния, одиннадцать опытов в терминале с настоящим выводом, права, тома, размещение и таблица неполадок.
+
+В начале главы xref:operate/platform.adoc[6.1] Kubernetes был управляющим большого дома: вы оставляете записку «здесь
+всегда горят три лампы», а он следит, чтобы так и было. Картинка верная, но программисту её мало. Он набирает
+`kubectl apply`, ждёт минуту, видит `Pending` и не знает, кого спросить. Записку прочли? Лампу купили? Или управляющий
+заболел?
+
+На деле управляющий не один. Это несколько небольших программ, и каждая умеет одно: один ведёт книгу, другой
+сравнивает её с жизнью, третий выбирает комнату, четвёртый ввинчивает лампу. Друг другу они не звонят. Каждый смотрит
+в общую книгу и делает свою часть. Кто это понял, тот по одной строке вывода скажет, на ком всё остановилось.
+
+В этой главе мы познакомимся с каждым, пройдём с одним подом весь путь, а потом поставим маленький кластер на
+собственном компьютере и будем его ломать: выключим сервер, дадим ошибочный образ, выгоним самого управляющего. Всё, что
+напечатано в опытах, — настоящий вывод Kubernetes 1.37.
+
+[[k8s-parts]]
+== 6.1.18.1 Из чего состоит кластер
+
+*Кластер* — это серверы, которые Kubernetes считает одним целым. Каждый сервер называется *узлом* (*_node_*). На
+управляющем узле (*_control plane_*) живут те, кто думает, на рабочих — те, кто делает.
+
+[mermaid]
+....
+%%{init: {"htmlLabels": false, "flowchart": {"htmlLabels": false, "wrappingWidth": 1000}, "themeVariables": {"edgeLabelBackground": "#f4f4f4"}, "fontFamily": "Noto Sans, sans-serif"}}%%
+flowchart LR
+  subgraph cp["Управляющий узел"]
+    cm["Контроллеры"]
+    s["Планировщик"]
+    api["API-сервер"]
+    etcd[("etcd<br/>книга записей")]
+  end
+  subgraph w["Рабочий узел"]
+    k["kubelet"]
+    kp["kube-proxy"]
+    p["Поды"]
+  end
+  you["Вы<br/>kubectl"] --> api
+  cm --> api
+  s --> api
+  api --> etcd
+  api --- k
+  api --- kp
+  k -- "запускает" --> p
+  kp -- "ведёт запросы" --> p
+....
+
+[cols="2,4,4"]
+|===
+| Часть | За что отвечает | Что будет, если она упадёт
+
+| *API-сервер* | единственная дверь: принимает запросы, проверяет права и форму, пишет в книгу | `kubectl` не отвечает; запущенные поды работают
+| *etcd* | хранит все объекты кластера | то же, что без API-сервера; без копии etcd кластер придётся собирать заново
+| *Контроллеры* | каждый сверяет свой вид объектов с жизнью и исправляет разницу | ничего не чинится: упавшие поды не заменят, адреса устареют
+| *Планировщик* | выбирает узел для нового пода | новые поды висят в `Pending`, старые работают
+| *kubelet* | агент на каждом узле: запускает контейнеры, выполняет пробы, докладывает | узел станет `NotReady`, через несколько минут его поды заменят на других
+| *kube-proxy* | на каждом узле держит правила сети, по которым адрес Service ведёт к подам | узел перестанет узнавать о новых адресах
+|===
+
+Посмотрите на схему ещё раз: все линии сходятся у API-сервера. Планировщик не вызывает kubelet, контроллер не вызывает
+планировщика. Каждый читает и пишет объекты, а общаются они через них. Если вы знаете
+xref:build/service-communication.adoc#comm-events[события], вам это знакомо: отправитель не знает получателей.
+
+Отсюда и главное утешение дежурного: *когда управляющий узел лежит, сервисы продолжают отвечать*. Просто никто больше не
+исправит следующую поломку.
+
+[[k8s-path]]
+== 6.1.18.2 Путь одного пода
+
+Вы пишете `kubectl create deployment lamp --replicas=1`, и через секунду лампа горит. За эту секунду книга
+переписывается несколько раз:
+
+[plantuml,alt="Путь одного пода: Deployment, ReplicaSet, под без узла, выбор узла, запуск контейнера, адрес в Service"]
+----
+@startuml
+skinparam defaultFontName "Noto Sans"
+skinparam sequenceMessageAlign center
+actor "Вы" as U
+participant "API-сервер\nи etcd" as A
+participant "Контроллеры" as C
+participant "Планировщик" as S
+participant "kubelet\nна узле" as K
+U -> A: Deployment: одна копия
+A --> U: записано
+C -> A: увидел Deployment,\nсоздал ReplicaSet
+C -> A: увидел ReplicaSet,\nсоздал под без узла
+S -> A: увидел под без узла,\nвписал имя узла
+K -> A: увидел под со своим именем
+K -> K: скачать образ,\nзапустить контейнер,\nвыполнить пробы
+K -> A: Running, Ready
+C -> A: увидел готовый под,\nдобавил его адрес к Service
+@enduml
+----
+
+. *Записать.* API-сервер проверил ваши права и форму объекта и сохранил его. Команда закончилась здесь. «created»
+  значит «записано», а не «работает».
+. *Создать.* Контроллер Deployment завёл *ReplicaSet*, контроллер ReplicaSet завёл под. У пода ещё нет узла, это
+  состояние `Pending`.
+. *Выбрать узел.* Планировщик отбросил узлы, где не хватает места или которые под не принимают, из оставшихся выбрал
+  лучший и вписал его имя в под. Больше он ничего не делает.
+. *Запустить.* kubelet этого узла увидел под со своим именем, скачал образ и запустил контейнер.
+. *Проверить.* Проба readiness прошла, и под стал `Ready`.
+. *Пустить людей.* Контроллер добавил адрес пода к Service. Только теперь к нему пойдут запросы.
+
+Удобное следствие: место остановки видно по состоянию. Нет узла — дело в планировщике. Узел есть, а контейнера нет — в
+образе. Контейнер есть, но под не `Ready`, — в вашей программе.
+
+[[k8s-states]]
+== 6.1.18.3 Как читать состояние
+
+`kubectl get pods` показывает два слова, и отвечают они на разные вопросы. `STATUS` — что с контейнером, `READY` —
+пускают ли к нему запросы.
+
+[cols="3,5,3"]
+|===
+| STATUS | Что это значит | Что спросить дальше
+
+| `Pending` | под записан, но узел не выбран, или образ ещё качается | `kubectl describe pod`, раздел Events
+| `ContainerCreating` | узел есть; готовятся тома, сеть, образ | то же
+| `ImagePullBackOff` | образ не скачался; kubelet пробует снова, всё реже | имя и тег образа, права на реестр
+| `Running`, READY `0/1` | процесс работает, readiness говорит «нет» | ответ пробы и лог
+| `Running`, READY `1/1` | всё хорошо | —
+| `Error`, `CrashLoopBackOff` | процесс выходит, его перезапускают, паузы между попытками растут | `kubectl logs`, потом `--previous`
+| `OOMKilled` | ядро убило процесс: превышен лимит памяти | лимит и настройки кучи
+| `Completed` | процесс закончил с кодом 0; для Job это успех | —
+| `Terminating` | под останавливается или его узел пропал | состояние узла
+|===
+
+*Не путайте перезапуск и замену.* Упал контейнер — kubelet запустит его снова в *том же* поде: имя и адрес прежние,
+растёт `RESTARTS`. Исчез под — контроллер создаст *другой*: новое имя, новый адрес, ноль перезапусков.
+
+[[k8s-try]]
+== 6.1.18.4 Попробовать самому
+
+Нужны Docker, `kind` и `kubectl`; как их поставить, сказано в главе xref:acquire/stack.adoc[3.1.6]. *kind* запускает
+кластер в контейнерах: каждый узел — один контейнер. Поэтому сломать здесь можно всё, компьютеру ничего не будет.
+
+Кластер для опытов отдельный, платформу {hephaestus} он не трогает:
+
+[source,bash]
+----
+cat > house.yaml <<'END'
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+nodes:
+  - role: control-plane
+  - role: worker
+  - role: worker
+END
+kind create cluster --name house --config house.yaml --wait 120s
+kubectl get nodes
+----
+
+[source,text]
+----
+NAME                  STATUS   ROLES           AGE   VERSION
+house-control-plane   Ready    control-plane   39s   v1.37.0
+house-worker          Ready    <none>          24s   v1.37.0
+house-worker2         Ready    <none>          24s   v1.37.0
+----
+
+Имена подов у вас будут другими, время — тоже.
+
+*Опыт 1. Кто что сделал.* Зажжём одну лампу. Программа `whoami` отвечает на любой запрос именем своего пода:
+
+[source,bash]
+----
+kubectl create deployment lamp --image=traefik/whoami:v1.11.0
+kubectl rollout status deployment/lamp
+kubectl get events --sort-by=.metadata.creationTimestamp \
+  -o custom-columns=WHO:.source.component,WHAT:.reason,MESSAGE:.message | grep -v Node
+----
+
+[source,text]
+----
+WHO                     WHAT                MESSAGE
+default-scheduler       Scheduled           Successfully assigned default/lamp-68c649b968-tql6n to house-worker2
+replicaset-controller   SuccessfulCreate    Created pod: lamp-68c649b968-tql6n
+deployment-controller   ScalingReplicaSet   Scaled up replica set lamp-68c649b968 from 0 to 1
+kubelet                 Pulled              Container image "traefik/whoami:v1.11.0" already present on machine…
+kubelet                 Created             Container created
+kubelet                 Started             Container started
+----
+
+Это путь пода из предыдущего раздела, подписанный исполнителями. Первые три строки стоят вразнобой: всё случилось в одну
+секунду, а точнее события здесь не сортируются. Читайте первый столбец. Когда что-то не работает, вопрос «чьей
+строки не хватает?» приводит к ответу быстрее всего.
+
+*Опыт 2. Погасить лампу.* Попросим три и одну удалим:
+
+[source,bash]
+----
+kubectl scale deployment lamp --replicas=3
+kubectl rollout status deployment/lamp
+kubectl delete "$(kubectl get pod -l app=lamp -o name | head -1)"
+sleep 3; kubectl get pods -l app=lamp -o wide
+----
+
+Подов снова три. Один из них на несколько секунд моложе, у него другое имя и другой IP-адрес. Никто его не чинил и не
+перезапускал: на месте старого стоит новый. Поэтому адрес пода нигде не записывают, для этого есть Service.
+
+*Опыт 3. Одно имя на троих.* Дадим лампам общее имя и придём в гости:
+
+[source,bash]
+----
+kubectl expose deployment lamp --port=80
+kubectl run guest --image=busybox:1.37 --restart=Never --command -- sleep 36000
+kubectl wait --for=condition=Ready pod/guest
+sleep 2
+kubectl exec guest -- sh -c 'for i in 1 2 3 4 5 6; do wget -qO- http://lamp | grep Hostname; done'
+kubectl get endpointslice -l kubernetes.io/service-name=lamp
+----
+
+[source,text]
+----
+Hostname: lamp-68c649b968-fzgnp
+Hostname: lamp-68c649b968-tnc86
+Hostname: lamp-68c649b968-fcxsh
+Hostname: lamp-68c649b968-fcxsh
+Hostname: lamp-68c649b968-fcxsh
+Hostname: lamp-68c649b968-fzgnp
+
+NAME         ADDRESSTYPE   PORTS   ENDPOINTS                          AGE
+lamp-9clsk   IPv4          80      10.244.1.2,10.244.2.2,10.244.2.3   11s
+----
+
+Отвечают все трое, но не по очереди: под для каждого соединения выбирается случайно. Список адресов хранит отдельный
+объект, *EndpointSlice*. Если Service «не работает», начинайте с него: пустой список значит, что метки не совпали или ни
+один под не готов.
+
+У случайного выбора есть подвох для Java. Выбирают *соединение*, а не запрос. HTTP-клиент с пулом откроет несколько
+соединений и будет держать их часами, а gRPC откроет одно. Новые поды при этом могут стоять без работы.
+
+*Опыт 4. Вывести больного из строя, не убивая.* Один под ведёт себя странно, и хочется разобраться, пока он жив. Сменим
+ему метку:
+
+[source,bash]
+----
+POD=$(kubectl get pod -l app=lamp -o jsonpath='{.items[0].metadata.name}')
+kubectl label pod "$POD" app=patient --overwrite
+sleep 3; kubectl get pods -L app
+----
+
+[source,text]
+----
+NAME                    READY   STATUS    RESTARTS   AGE   APP
+guest                   1/1     Running   0          11s
+lamp-68c649b968-dc8pg   1/1     Running   0          2s    lamp
+lamp-68c649b968-fcxsh   1/1     Running   0          15s   patient
+lamp-68c649b968-fzgnp   1/1     Running   0          15s   lamp
+lamp-68c649b968-tnc86   1/1     Running   0          14s   lamp
+----
+
+Для Deployment под исчез, и на его место встал новый. Для Service он исчез тоже, запросы к нему не идут. А сам он цел:
+снимайте дамп потоков, читайте файлы, смотрите сколько нужно. Вся связь между объектами держится на метках и ни на чём
+больше. Закончив, удалите его: `kubectl delete pod "$POD"`.
+
+*Опыт 5. Выкатить образ, которого нет.* Опечатка в теге — обычное дело:
+
+[source,bash]
+----
+kubectl set image deployment/lamp whoami=traefik/whoami:v9.9.9
+sleep 25; kubectl get pods -l app=lamp
+kubectl get replicaset
+----
+
+[source,text]
+----
+NAME                    READY   STATUS             RESTARTS   AGE
+lamp-68c649b968-dc8pg   1/1     Running            0          27s
+lamp-68c649b968-fzgnp   1/1     Running            0          40s
+lamp-68c649b968-tnc86   1/1     Running            0          39s
+lamp-749f4cc654-g7h6z   0/1     ImagePullBackOff   0          25s
+
+NAME              DESIRED   CURRENT   READY   AGE
+lamp-68c649b968   3         3         3       40s
+lamp-749f4cc654   1         1         0       25s
+----
+
+Три старые лампы горят. Kubernetes поставил рядом одну новую, не дождался её и дальше не пошёл. ReplicaSet два: у
+старой версии свой, у новой свой. Поэтому и возврат мгновенный: `kubectl rollout undo deployment/lamp` просто меняет
+цифры местами.
+
+Заметьте, что сам Kubernetes назад не откатывается. Выкатка так и стояла бы. Возвращает её человек или инструмент из
+главы xref:transition/rollout-strategies.adoc[5.7].
+
+*Опыт 6. Попросить слишком много.* Потребуем 64 процессора:
+
+[source,bash]
+----
+kubectl create deployment giant --image=traefik/whoami:v1.11.0
+kubectl set resources deployment/giant --requests=cpu=64
+sleep 4; kubectl get pods -l app=giant
+kubectl get events --field-selector reason=FailedScheduling -o custom-columns=MESSAGE:.message
+kubectl delete deployment giant
+----
+
+[source,text]
+----
+NAME                     READY   STATUS    RESTARTS   AGE
+giant-5c86995b75-km8rz   1/1     Running   0          4s
+giant-99b8c8b55-ccmtg    0/1     Pending   0          4s
+
+MESSAGE
+0/3 nodes are available: 1 node(s) had untolerated taint(s), 2 Insufficient cpu. …
+----
+
+Планировщик объясняет отказ по каждому узлу. На двух рабочих не хватает процессоров, а управляющий обычных подов не
+принимает. Считает он только *запросы* (`requests`), а не настоящую нагрузку: серверы могут простаивать, но если их уже
+расписали, места нет.
+
+*Опыт 7. Программа, которая падает.* Забыли адрес базы, и процесс выходит с ошибкой:
+
+[source,bash]
+----
+kubectl create deployment moody --image=busybox:1.37 -- \
+  sh -c 'echo "attempt at $(date +%T)"; sleep 6; echo "no database address, leaving"; exit 1'
+kubectl get pods -l app=moody --watch      # закончить - Ctrl+C
+----
+
+`RESTARTS` растёт, а паузы между попытками становятся длиннее: около десяти секунд, двадцати, сорока, и так до пяти минут.
+В столбце `STATUS` в это время стоит `Error` или `CrashLoopBackOff`. Причину знает только сама программа:
+
+[source,bash]
+----
+kubectl logs deployment/moody
+kubectl logs deployment/moody --previous
+kubectl delete deployment moody
+----
+
+[source,text]
+----
+attempt at 16:56:40
+
+attempt at 16:55:37
+no database address, leaving
+----
+
+Обычный лог принадлежит нынешней попытке, она только началась и ещё ничего не сказала. Прошлая уже всё объяснила, её и
+показывает `--previous`. Попросить его нужно, пока контейнер работает: в паузе между попытками последним уже считается
+упавший, и его лог отдаст команда без ключа.
+
+*Опыт 8. Закрыться на перерыв.* Маленький магазин отвечает своим именем, а готовность зависит от файла `/tmp/open`:
+
+[source,bash]
+----
+cat > shop.yaml <<'END'
+apiVersion: v1
+kind: Service
+metadata:
+  name: shop
+spec:
+  selector:
+    app: shop
+  ports:
+    - port: 80
+      targetPort: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: shop
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: shop
+  template:
+    metadata:
+      labels:
+        app: shop
+    spec:
+      containers:
+        - name: shop
+          image: busybox:1.37
+          command:
+            - sh
+            - -c
+            - mkdir /www; hostname > /www/index.html; touch /tmp/open; exec httpd -f -p 8080 -h /www
+          readinessProbe:
+            exec:
+              command: ["test", "-f", "/tmp/open"]
+            periodSeconds: 2
+            failureThreshold: 1
+END
+kubectl apply -f shop.yaml
+kubectl rollout status deployment/shop
+POD=$(kubectl get pod -l app=shop -o jsonpath='{.items[0].metadata.name}')
+kubectl exec "$POD" -- sh -c 'rm /tmp/open'
+sleep 5; kubectl get pods -l app=shop
+kubectl exec guest -- sh -c 'for i in 1 2 3 4; do wget -qO- http://shop; done'
+----
+
+[source,text]
+----
+NAME                   READY   STATUS    RESTARTS   AGE
+shop-b45559485-7rjts   0/1     Running   0          8s
+shop-b45559485-hf2qv   1/1     Running   0          9s
+
+shop-b45559485-hf2qv
+shop-b45559485-hf2qv
+shop-b45559485-hf2qv
+shop-b45559485-hf2qv
+----
+
+Под работает, `RESTARTS` по-прежнему ноль, но покупателей к нему не водят. Верните файл
+(`kubectl exec "$POD" -- sh -c 'touch /tmp/open'`), и через пару секунд он снова в деле. Этим readiness и отличается от
+liveness: первая закрывает дверь, вторая убивает. Уберите магазин: `kubectl delete -f shop.yaml`.
+
+*Опыт 9. Съесть всю память.* Дадим программе 32 мегабайта, а она захочет больше:
+
+[source,bash]
+----
+cat > greedy.yaml <<'END'
+apiVersion: v1
+kind: Pod
+metadata:
+  name: greedy
+spec:
+  restartPolicy: Never
+  containers:
+    - name: greedy
+      image: busybox:1.37
+      command: ["sh", "-c", "echo start; tail /dev/zero"]
+      resources:
+        limits:
+          memory: 32Mi
+END
+kubectl apply -f greedy.yaml
+sleep 10; kubectl get pod greedy
+kubectl logs greedy
+kubectl delete pod greedy
+----
+
+[source,text]
+----
+NAME     READY   STATUS      RESTARTS   AGE
+greedy   0/1     OOMKilled   0          12s
+start
+----
+
+В логе одно слово `start`, и ни намёка на ошибку: процесс убили снаружи, он не успел ничего сказать. Запомните эту
+тишину. Когда Java-сервис исчезает без стека и без `OutOfMemoryError`, смотрят не в лог, а в статус пода.
+
+*Опыт 10. Выключить сервер.* Узел — это контейнер, и его можно остановить, как настоящий сервер вилкой из розетки:
+
+[source,bash]
+----
+kubectl scale deployment lamp --replicas=4
+kubectl get pods -l app=lamp -o wide
+docker stop -t 1 house-worker2
+kubectl get nodes --watch                  # закончить - Ctrl+C
+----
+
+Теперь наберитесь терпения. Вот что произошло, когда это сделали в 17:53:10:
+
+[cols="1,5"]
+|===
+| Время | Что видно
+
+| 17:53:10 | сервер выключен; кластер ещё ничего не знает, `kubectl` показывает `Ready`
+| 17:54:03 | узел `NotReady`. Его поды вышли из Service, готовых ламп две из четырёх. В списке они всё ещё `Running`
+| 17:59:04 | старые поды `Terminating`, на живом узле горят две новые лампы
+|===
+
+Первые пятьдесят секунд кластер ждёт: вдруг это просто сеть моргнула. Всё это время часть запросов уходит в пустоту, и
+спасают только повторы на стороне клиента (глава xref:build/reliability.adoc[4.4]). Следующие пять минут — тоже не
+лень: под получает от Kubernetes отсрочку в 300 секунд (`tolerationSeconds`), потому что переезд стоит дорого. Если
+столько ждать нельзя, отсрочку в манифесте уменьшают.
+
+А `Running` у подов мёртвого узла — это последнее, что успел сказать его kubelet. Другого свидетеля нет.
+
+Верните сервер: `docker start house-worker2`. Узел снова `Ready`, но все четыре лампы остались на соседе. Kubernetes не
+двигает работающие поды ради красоты. Сами они разойдутся при следующей выкатке, а поторопить можно командой
+`kubectl rollout restart deployment/lamp`.
+
+Проверьте заодно, жив ли гость: `kubectl get pod guest`. Если он жил на выключенном сервере, его больше нет, и никто его не
+вернёт. Мы создали его командой `kubectl run`, без Deployment, а значит, не записали нигде, что он должен быть. Поэтому
+голых подов в рабочих системах не держат.
+
+*Опыт 11. Уволить управляющего.* Напоследок пригласим гостя заново и уберём контроллеры. В kind их манифест лежит файлом на
+управляющем узле:
+
+[source,bash]
+----
+kubectl scale deployment lamp --replicas=3
+kubectl delete pod guest --ignore-not-found --grace-period=1
+kubectl run guest --image=busybox:1.37 --restart=Never --command -- sleep 36000
+sleep 10
+docker exec house-control-plane sh -c 'mv /etc/kubernetes/manifests/kube-controller-manager.yaml /root/'
+sleep 20
+kubectl delete "$(kubectl get pod -l app=lamp -o name | head -1)"
+kubectl get deployment lamp; kubectl get pods -l app=lamp
+kubectl exec guest -- sh -c \
+  'for i in 1 2 3 4 5 6 7 8 9; do wget -T 2 -qO- http://lamp 2>&1 | grep -E "Hostname|wget"; done'
+----
+
+[source,text]
+----
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE
+lamp   3/3     3            3           34s
+
+NAME                    READY   STATUS    RESTARTS   AGE
+lamp-68c649b968-dnfd4   1/1     Running   0          32s
+lamp-68c649b968-tql6n   1/1     Running   0          34s
+
+wget: download timed out
+wget: download timed out
+Hostname: lamp-68c649b968-tql6n
+wget: download timed out
+Hostname: lamp-68c649b968-dnfd4
+Hostname: lamp-68c649b968-tql6n
+wget: download timed out
+Hostname: lamp-68c649b968-tql6n
+Hostname: lamp-68c649b968-tql6n
+----
+
+Подов два, а Deployment уверяет: `3/3`. Он не врёт, он повторяет последнюю запись, а исправить её некому. Адрес
+удалённого пода остался в списке Service по той же причине, и запросы, которым он достался, пропадают.
+
+Верните файл на место:
+
+[source,bash]
+----
+docker exec house-control-plane sh -c 'mv /root/kube-controller-manager.yaml /etc/kubernetes/manifests/'
+sleep 45; kubectl get pods -l app=lamp
+----
+
+Через полминуты ламп снова три. Контроллер не помнил, что пропустил, и не искал пропущенных событий. Он посмотрел, что
+записано и что есть, и убрал разницу. В этом вся сила xref:intro/key-ideas.adoc#idea-reconcile[цикла сверки]: ему не важно, сколько
+он проспал.
+
+Кластер ещё пригодится: в разделах ниже и в главе xref:operate/helm.adoc[6.1.19]. Когда закончите, удалите его: `kind delete cluster --name house`.
+
+[[k8s-rbac]]
+== 6.1.18.5 Кому что можно: RBAC
+
+Программа в поде тоже может обратиться к API-серверу: Argo CD создаёт объекты, Backstage читает их. Под именем кого?
+Под именем *учётной записи сервиса* (*_ServiceAccount_*), она есть у каждого пода. А что ей можно, решает *RBAC*
+(*_role-based access control_*, доступ по ролям). Частей три, и путают их только до первого раза:
+
+* *Role* — список разрешений: какие действия над какими объектами. Чьи это права, в ней не сказано.
+* *RoleBinding* — строка «эту роль получает вот он».
+* *ClusterRole* и *ClusterRoleBinding* — то же для всего кластера, а не для одного namespace.
+
+Запретов в RBAC нет: можно только то, что разрешено. Проверим:
+
+[source,bash]
+----
+kubectl create serviceaccount reader
+kubectl create role look-at-pods --verb=get,list,watch --resource=pods
+kubectl create rolebinding reader-looks --role=look-at-pods --serviceaccount=default:reader
+ME=system:serviceaccount:default:reader
+kubectl auth can-i list pods --as=$ME                    # yes
+kubectl auth can-i delete pods --as=$ME                  # no
+kubectl auth can-i get secrets --as=$ME                  # no
+kubectl auth can-i list pods -n kube-system --as=$ME     # no
+----
+
+Последний ответ важен: роль действует в своём namespace, у соседей она ничего не значит.
+
+В {hephaestus} так читает кластер портал из {sp-27}. Он показывает на странице сервиса его поды, поэтому ему нужны
+`get`, `list` и `watch` и не нужно ничего больше:
+
+[source,yaml]
+----
+include::example$repo/platform/components/backstage/rbac.yaml[lines=2..17]
+----
+
+Два права опаснее, чем кажутся. Кто может создавать поды, тот может подключить к своему поду любой Secret этого
+namespace и прочесть его. А `list secrets` отдаёт не имена, а содержимое. Поэтому обычному сервису, которому API
+кластера не нужен, не дают ролей совсем и выключают ему токен строкой `automountServiceAccountToken: false`.
+
+[[k8s-volumes]]
+== 6.1.18.6 Где живут данные: тома
+
+Файлы контейнера умирают вместе с подом. Что должно выжить, кладут на *том*. Здесь снова разделены «что нужно» и
+«чем это сделано»:
+
+* *PersistentVolumeClaim* (PVC) — заявка: «мне нужен гигабайт».
+* *PersistentVolume* (PV) — настоящий кусок диска, который под неё нашли.
+* *StorageClass* — кто и как его выдаёт: в облаке это сетевой диск, в kind — папка на узле.
+
+Проверим на дневнике. *StatefulSet* даёт поду постоянное имя и свою заявку:
+
+[source,bash]
+----
+cat > diary.yaml <<'END'
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: diary
+spec:
+  serviceName: diary
+  replicas: 1
+  selector:
+    matchLabels:
+      app: diary
+  template:
+    metadata:
+      labels:
+        app: diary
+    spec:
+      containers:
+        - name: diary
+          image: busybox:1.37
+          command: ["sleep", "infinity"]
+          volumeMounts:
+            - name: pages
+              mountPath: /pages
+  volumeClaimTemplates:
+    - metadata:
+        name: pages
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 10Mi
+END
+kubectl apply -f diary.yaml
+sleep 15; kubectl wait --for=condition=Ready pod/diary-0
+kubectl exec diary-0 -- sh -c 'echo "on the volume" > /pages/note; echo "in the container" > /tmp/note'
+kubectl delete pod diary-0 --grace-period=1
+sleep 5; kubectl wait --for=condition=Ready pod/diary-0
+kubectl exec diary-0 -- sh -c 'cat /pages/note /tmp/note'
+kubectl delete statefulset diary
+kubectl get pvc
+----
+
+[source,text]
+----
+on the volume
+cat: can't open '/tmp/note': No such file or directory
+
+NAME            STATUS   VOLUME                                     CAPACITY   ACCESS MODES   …
+pages-diary-0   Bound    pvc-bc0e4fbc-0d29-4ca4-8e42-2013ced3932b   10Mi       RWO            …
+----
+
+Имя вернувшегося пода прежнее, `diary-0`, и том он получил свой. Запись в контейнере пропала, запись на томе цела. И
+последнее: StatefulSet удалён, а заявка осталась. Так задумано, данные не должны исчезать вместе с описанием программы.
+Удаляют их отдельно, `kubectl delete pvc pages-diary-0`, и вот это уже навсегда: у класса по умолчанию вместе с заявкой
+стирается и диск.
+
+`ReadWriteOnce` значит «один узел за раз». Для Deployment с двумя копиями на разных узлах такой том не подойдёт. Обычно
+это знак, что файлам место не на диске, а в хранилище объектов (глава xref:design/storage-choice.adoc[2.6.8]).
+
+И том — не резервная копия. Он переживёт под, но не ошибочный `delete from`. О копиях — глава
+xref:operate/backup-dr.adoc[6.4].
+
+[[k8s-placement]]
+== 6.1.18.7 На какой узел: размещение
+
+Обычно выбор узла оставляют планировщику. Вмешиваются в трёх случаях:
+
+* *Притянуть под к узлу* (*_node affinity_*). Например, базы — туда, где быстрые диски. Бывает мягким, `preferred…`, и
+  жёстким, `required…`: при жёстком под без подходящего узла останется в `Pending`.
+* *Развести копии* (*_topology spread constraints_*). Три копии на одном узле погибнут вместе с ним. Правило
+  `topologySpreadConstraints` просит ставить их на разные узлы или в разные зоны.
+* *Отогнать чужих* (*_taints and tolerations_*). На узел вешают отметку, и остаться на нём может только под с
+  разрешением. Такая отметка стоит на управляющем узле: это её мы видели в опыте 6 как `untolerated taint`.
+
+В {hephaestus} базы и Kafka мягко тянутся к первому рабочему узлу, чтобы второй можно было спокойно выключить на учениях:
+
+[source,yaml]
+----
+include::example$repo/platform/components/kafka/kafka.yaml[lines=16..29]
+----
+
+Узел перед ремонтом освобождают командой `kubectl drain`: она запрещает ставить на него новые поды и вежливо выселяет
+старые. Чтобы при этом не выселили все копии сразу, существует *PodDisruptionBudget*: «не меньше одной должно остаться».
+Он действует только на такие вежливые выселения; от сгоревшего сервера не защитит. Как это выглядит под нагрузкой,
+рассказывает глава xref:operate/scaling.adoc[6.2].
+
+[[k8s-trouble]]
+== 6.1.18.8 Когда что-то не так
+
+Порядок почти всегда один: `kubectl get pods`, затем `kubectl describe pod` и чтение Events снизу, затем `kubectl logs`.
+
+[cols="2,3,3"]
+|===
+| Что видно | Частая причина | Что делать
+
+| `Pending`, `Insufficient cpu` или `memory` | запросы больше свободного места | уменьшить `requests` или добавить узел
+| `Pending`, `unbound … PersistentVolumeClaims` | некому выдать том | `kubectl get pvc`; проверить StorageClass
+| `ImagePullBackOff` | опечатка в теге, закрытый реестр, образ для другой архитектуры | `describe pod`, последняя строка Events
+| `CreateContainerConfigError` | нет ConfigMap или Secret, на который ссылается под | создать его; проверить имя и namespace
+| `CrashLoopBackOff` | программа выходит с ошибкой или её убивает liveness | `logs --previous`; в Events искать `Unhealthy`
+| `OOMKilled` или код 137 без строки в логе | память контейнера больше лимита | поднять лимит или уменьшить кучу; помнить о памяти вне кучи
+| под `Ready`, а Service не отвечает | метки Service и подов не совпали или порт не тот | `kubectl get endpointslice`; сравнить `targetPort`
+| имя сервиса не находится | сервис в другом namespace | писать полнее: `http://inventory.shop`
+| работает, но изменения не видно | изменили ConfigMap, а под его прочёл при старте | `kubectl rollout restart` или хэш в имени (глава xref:operate/platform.adoc#pl-objects[6.1.1])
+| `Forbidden` в логе программы | нет права у ServiceAccount | `kubectl auth can-i … --as=…`
+| под завис в `Terminating` | узел пропал или мешает `finalizer` | проверить узел; `kubectl get pod -o yaml`, поле `finalizers`
+| Events пусты | прошло больше часа, их уже стёрли | повторить поломку или смотреть в журнал наблюдаемости
+|===
+
+[[k8s-choose]]
+== 6.1.18.9 Когда Kubernetes не нужен
+
+Kubernetes отвечает на вопрос «как держать много программ на многих серверах». Если программ пять, а сервер один, вопроса
+нет, а ответ придётся содержать: обновлять кластер несколько раз в год, следить за сертификатами, учить людей.
+
+* *Docker Compose на одном сервере* — для небольшой системы, которой простительно полчаса простоя.
+* *Готовая платформа* (Cloud Run, App Service, Heroku и подобные) — когда нужны масштаб и отказоустойчивость, а
+  людей для кластера нет. Вы отдаёте образ, остальное не ваше дело.
+* *Kubernetes от облака* (EKS, GKE, AKS) — если Kubernetes нужен. Управляющий узел тогда содержит поставщик, а вам
+  остаются ваши поды.
+* *Свой кластер* — когда данные нельзя отдать наружу и есть команда, для которой это основная работа.
+
+Для собеседования полезно уметь сказать обе половины: что Kubernetes даёт и сколько стоит. Вторую половину называют реже.
+
+[[k8s-sources]]
+== 6.1.18.10 Источники
+
+* https://kubernetes.io/docs/concepts/overview/components/[Kubernetes Components] — части кластера.
+* https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/[Pod Lifecycle] — состояния и перезапуски.
+* https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/[Taints and Tolerations] — в том числе
+  отсрочка в 300 секунд при пропаже узла.
+* https://kubernetes.io/docs/reference/access-authn-authz/rbac/[Using RBAC Authorization].
+* https://kubernetes.io/docs/concepts/storage/persistent-volumes/[Persistent Volumes].
+
+[[k8s-questions]]
+== 6.1.18.11 Вопросы для самопроверки
+
+* Что продолжит работать, если управляющий узел выключен, а что нет? — <<k8s-parts>>
+* Кто выбирает узел, а кто запускает контейнер? — <<k8s-path>>
+* Что означает «created» в ответе `kubectl`? — <<k8s-path>>
+* Чем перезапуск контейнера отличается от замены пода? — <<k8s-states>>
+* Как убрать под из-под нагрузки и оставить его живым для разбора? — <<k8s-try>>
+* Почему после выключения сервера поды на нём ещё несколько минут `Running`? — <<k8s-try>>
+* Почему Deployment показывал `3/3`, когда подов было два? — <<k8s-try>>
+* Когда нужен `kubectl logs --previous`? — <<k8s-try>>
+* Чем Role отличается от RoleBinding, и почему право создавать поды опасно? — <<k8s-rbac>>
+* Что останется после удаления StatefulSet? — <<k8s-volumes>>
+* От чего PodDisruptionBudget не защищает? — <<k8s-placement>>
+* Когда вы отговорите команду от Kubernetes? — <<k8s-choose>>
