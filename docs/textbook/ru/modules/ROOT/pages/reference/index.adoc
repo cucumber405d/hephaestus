@@ -1,0 +1,7 @@
+= 10 Указатели
+:assembly-docname: part-10-reference
+
+Главы этой части:
+
+* xref:reference/terms.adoc[]
+* xref:reference/subprojects.adoc[]

@@ -1,10 +1,15 @@
 package de.ibikus.appa.hephaestus.security.gateway;
 
 import jakarta.servlet.DispatcherType;
+import java.security.SecureRandom;
+import java.util.Base64;
+import java.util.Set;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClientManager;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClientProviderBuilder;
@@ -26,7 +31,13 @@ import org.springframework.security.oauth2.jwt.JwtIssuerValidator;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
+import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
+import org.springframework.security.web.savedrequest.RequestCache;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.AndRequestMatcher;
+import org.springframework.security.web.util.matcher.MediaTypeRequestMatcher;
+import org.springframework.security.web.util.matcher.NegatedRequestMatcher;
+import org.springframework.session.SessionIdGenerator;
 
 /**
  * The Gateway is a Backend for Frontend (BFF): the browser only ever holds an HttpOnly session cookie, the tokens stay
@@ -64,6 +75,7 @@ class SecurityConfiguration {
                 .exceptionHandling(exceptions -> exceptions.defaultAuthenticationEntryPointFor(
                         new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED),
                         PathPatternRequestMatcher.withDefaults().matcher("/api/**")))
+                .requestCache(cache -> cache.requestCache(pagesOnly()))
                 // Cookie XSRF-TOKEN (readable by JavaScript), header X-XSRF-TOKEN, raw value accepted
                 .csrf(csrf -> csrf.spa())
                 // Local logout (POST /logout with the CSRF header): ends the gateway session. The Keycloak SSO
@@ -72,10 +84,40 @@ class SecurityConfiguration {
         return http.build();
     }
 
+    /**
+     * The request to return to after the login is kept in the session, so keeping it creates one. By default Spring
+     * Security keeps almost every refused GET, and each anonymous API call cost 30 minutes of memory in Redis. Only a
+     * page is worth returning to: a GET that asks for HTML outside {@code /api/**}. "Accept: *&#47;*" is not a page.
+     */
+    private static RequestCache pagesOnly() {
+        var html = new MediaTypeRequestMatcher(MediaType.TEXT_HTML);
+        html.setIgnoredMediaTypes(Set.of(MediaType.ALL));
+        var paths = PathPatternRequestMatcher.withDefaults();
+        var cache = new HttpSessionRequestCache();
+        cache.setRequestMatcher(new AndRequestMatcher(
+                paths.matcher(HttpMethod.GET, "/**"), html, new NegatedRequestMatcher(paths.matcher("/api/**"))));
+        return cache;
+    }
+
     private static RestClientAuthorizationCodeTokenResponseClient codeExchange() {
         var client = new RestClientAuthorizationCodeTokenResponseClient();
         client.setRestClient(KeycloakHttp.tokenClient());
         return client;
+    }
+
+    /**
+     * Whoever guesses a session id is that user. Spring Session makes a UUID of version 4 with 122 random bits; the
+     * usual minimum is 128 (OWASP ASVS V7.2.3). This is 256 bits of {@link SecureRandom}, also after the login.
+     */
+    @Bean
+    SessionIdGenerator sessionIds() {
+        var random = new SecureRandom();
+        var base64 = Base64.getUrlEncoder().withoutPadding();
+        return () -> {
+            var bytes = new byte[32];
+            random.nextBytes(bytes);
+            return base64.encodeToString(bytes);
+        };
     }
 
     /** The tokens of a logged-in user live in their HTTP session, nowhere in the browser. */

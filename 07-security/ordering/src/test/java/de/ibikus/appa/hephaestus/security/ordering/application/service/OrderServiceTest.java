@@ -176,4 +176,34 @@ class OrderServiceTest {
         assertThat(bobs.id()).isNotEqualTo(alices.id());
         assertThat(bobs.customerId()).isEqualTo("bob-sub");
     }
+
+    /** The order id is a hash (MD5) of customer, key and lines: whoever finds a second preimage still gets nothing. */
+    @Test
+    void aRepeatNeverReturnsTheOrderOfAnotherCustomer() {
+        var lines = List.of(new OrderLine("ANVIL-01", 2));
+        orders.insertOrGet(orderOfBob(OrderService.orderIdFor(ALICE, "key-1", lines)));
+
+        assertThatThrownBy(() -> service.place(ALICE, lines, Optional.of("key-1")))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageNotContaining("bob");
+        assertThat(inventory.reservations()).isEmpty();
+    }
+
+    @Test
+    void aConcurrentRepeatNeverReturnsTheOrderOfAnotherCustomer() {
+        orders.raceNextInsert(order -> orderOfBob(order.id()));
+
+        assertThatThrownBy(() -> service.place(ALICE, List.of(new OrderLine("ANVIL-01", 2)), Optional.of("key-1")))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    private static Order orderOfBob(UUID id) {
+        return new Order(
+                id,
+                "bob-sub",
+                OrderStatus.CONFIRMED,
+                List.of(new OrderLine("ANVIL-01", 2)),
+                UUID.randomUUID(),
+                Instant.parse("2026-11-17T09:00:00Z"));
+    }
 }

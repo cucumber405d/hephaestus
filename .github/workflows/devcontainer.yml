@@ -1,0 +1,43 @@
+# The development container (.devcontainer) builds and keeps its promise: every tool answers, Docker inside runs a
+# container which sees the repository, kind starts a cluster.
+name: devcontainer
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".devcontainer/**"
+      - ".github/workflows/devcontainer.yml"
+  pull_request:
+    paths:
+      - ".devcontainer/**"
+      - ".github/workflows/devcontainer.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # renovate: datasource=npm depName=@devcontainers/cli
+      CLI_VERSION: 0.93.0
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/docker-hub-mirror
+
+      - name: Start the container as an IDE does
+        run: npx --yes "@devcontainers/cli@$CLI_VERSION" up --workspace-folder .
+
+      - name: Every tool answers
+        run: npx --yes "@devcontainers/cli@$CLI_VERSION" exec --workspace-folder . .devcontainer/check.sh
+
+      - name: kind works inside
+        run: >-
+          npx --yes "@devcontainers/cli@$CLI_VERSION" exec --workspace-folder . bash -c
+          'kind create cluster --name check --wait 180s && kubectl get nodes && kind delete cluster --name check'

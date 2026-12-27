@@ -1,0 +1,22 @@
+name: Error in the book / Ошибка в книге
+description: Something in the textbook is wrong, unclear or out of date
+labels: [erratum]
+body:
+  - type: input
+    id: section
+    attributes:
+      label: Section / Раздел
+      description: The number from the heading, for example 4.11.4
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is wrong / Что не так
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: How do you know / Откуда это видно
+      description: A link to the code, to the documentation, or what you ran and got

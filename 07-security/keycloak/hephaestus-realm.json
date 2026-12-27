@@ -3,6 +3,13 @@
   "enabled": true,
   "displayName": "Hephaestus' Workshop",
   "accessTokenLifespan": 300,
+  "bruteForceProtected": true,
+  "permanentLockout": false,
+  "failureFactor": 5,
+  "waitIncrementSeconds": 60,
+  "maxFailureWaitSeconds": 900,
+  "maxDeltaTimeSeconds": 43200,
+  "passwordPolicy": "length(15) and notUsername()",
   "roles": {
     "realm": [
       {
@@ -145,7 +152,7 @@
       "credentials": [
         {
           "type": "password",
-          "value": "alice",
+          "value": "alice-local-learning-only",
           "temporary": false
         }
       ],
@@ -163,7 +170,7 @@
       "credentials": [
         {
           "type": "password",
-          "value": "bob",
+          "value": "bob-local-learning-only",
           "temporary": false
         }
       ],
@@ -181,7 +188,7 @@
       "credentials": [
         {
           "type": "password",
-          "value": "admin",
+          "value": "admin-local-learning-only",
           "temporary": false
         }
       ],

@@ -21,6 +21,13 @@ on:
       - "**/k8s/**"
       - "platform/**"
       - "docs/adr/**"
+      - "docs/metrics/**"
+      - "docs/textbook/**"
+      - "docs/security/**"
+      - "02-rest-service/**"
+      - "07-security/**"
+      - "docs/product/scripts/**"
+      - "docs/runbooks/**"
       - "docs/architecture/**"
       - "**/compose.yaml"
   pull_request:
@@ -36,6 +43,13 @@ on:
       - "**/k8s/**"
       - "platform/**"
       - "docs/adr/**"
+      - "docs/metrics/**"
+      - "docs/textbook/**"
+      - "docs/security/**"
+      - "02-rest-service/**"
+      - "07-security/**"
+      - "docs/product/scripts/**"
+      - "docs/runbooks/**"
       - "docs/architecture/**"
       - "**/compose.yaml"
   workflow_dispatch:
@@ -68,6 +82,24 @@ jobs:
 
       - name: ADR files and their registry agree
         run: docs/adr/scripts/check.sh
+
+      - name: The indexes of the textbook are what its text gives
+        run: docs/textbook/scripts/test/reference-check.sh
+
+      - name: Every alert has its runbook
+        run: |
+          python3 -c "import yaml" 2>/dev/null || pip install pyyaml
+          python3 docs/runbooks/scripts/test/check_test.py
+          docs/runbooks/scripts/check.py
+
+      - name: Threat model and ASVS list name existing code and tests
+        run: docs/security/scripts/check.sh
+
+      - name: DORA script against synthetic GitHub answers
+        run: python3 docs/metrics/scripts/test/test_dora.py
+
+      - name: The formula of the effort estimate
+        run: python3 docs/product/scripts/test/effort_test.py
 
       # A Docker Hub image: through the mirror, as in textbook.yml
       - uses: ./.github/actions/docker-hub-mirror

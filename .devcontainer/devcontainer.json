@@ -1,0 +1,27 @@
+// A development container for the whole repository: VS Code "Reopen in Container", IntelliJ IDEA "Create Dev Container",
+// or: npx @devcontainers/cli up --workspace-folder .
+{
+  "name": "Hephaestus",
+  "build": { "dockerfile": "Dockerfile" },
+  "remoteUser": "dev",
+
+  // Docker runs inside the container and not through the socket of the host: scripts mount "$PWD" into containers, and
+  // the daemon of the host does not know the paths of this one
+  "privileged": true,
+  "mounts": [
+    { "source": "hephaestus-dev-docker", "target": "/var/lib/docker", "type": "volume" },
+    { "source": "hephaestus-dev-m2", "target": "/home/dev/.m2", "type": "volume" }
+  ],
+  "postStartCommand": "sudo .devcontainer/start-docker.sh",
+
+  // The gateway of kind, Swagger UI and the site of the textbook
+  "forwardPorts": [80, 8080, 8090],
+  "hostRequirements": { "cpus": 4, "memory": "8gb" },
+
+  "customizations": {
+    "vscode": {
+      "extensions": ["vscjava.vscode-java-pack", "vmware.vscode-spring-boot", "asciidoctor.asciidoctor-vscode"],
+      "settings": { "java.configuration.updateBuildConfiguration": "interactive", "files.eol": "\n" }
+    }
+  }
+}

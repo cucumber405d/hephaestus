@@ -16,6 +16,16 @@ spec:
     enabled: true
     displayName: Hephaestus' Workshop
     accessTokenLifespan: 300
+    # Guessing (ASVS V6.3.1): after five wrong passwords the user is locked for a minute, then longer, at most 15 min.
+    # Never for good: otherwise anybody could lock anybody out by typing wrong passwords.
+    bruteForceProtected: true
+    permanentLockout: false
+    failureFactor: 5
+    waitIncrementSeconds: 60
+    maxFailureWaitSeconds: 900
+    maxDeltaTimeSeconds: 43200
+    # Length, no rules about digits and signs (ASVS V6.2.1, V6.2.5)
+    passwordPolicy: length(15) and notUsername()
     roles:
       realm:
       - name: customer
@@ -116,7 +126,7 @@ spec:
       lastName: Customer
       credentials:
       - type: password
-        value: alice
+        value: alice-local-learning-only
         temporary: false
       realmRoles:
       - customer
@@ -128,7 +138,7 @@ spec:
       lastName: Smith
       credentials:
       - type: password
-        value: bob
+        value: bob-local-learning-only
         temporary: false
       realmRoles:
       - smith
@@ -140,7 +150,7 @@ spec:
       lastName: Admin
       credentials:
       - type: password
-        value: admin
+        value: admin-local-learning-only
         temporary: false
       realmRoles:
       - admin

@@ -195,6 +195,7 @@ class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
             case 404 -> "not-found";
             case 405 -> "method-not-allowed";
             case 406 -> "not-acceptable";
+            case 413 -> "content-too-large";
             case 415 -> "unsupported-media-type";
             default -> "error";
         };

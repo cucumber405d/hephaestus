@@ -1,0 +1,51 @@
+# A release of the textbook: tag book-v<version>, the PDF of the whole book, one PDF per part and the site as an archive.
+# Started by hand, because a book is ready when its author says so. The text of the release is written before, in
+# docs/textbook/release-notes/<version>.md, and goes through a pull request like everything else.
+name: book-release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version of the book, for example 1.0"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ inputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+
+      # tag::guard[]
+      - name: The version has its notes and no release yet
+        run: |
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]] || { echo "not a version: $VERSION" >&2; exit 1; }
+          [ -s "docs/textbook/release-notes/$VERSION.md" ] || { echo "no docs/textbook/release-notes/$VERSION.md" >&2; exit 1; }
+          ! gh release view "book-v$VERSION" >/dev/null 2>&1 || { echo "book-v$VERSION exists" >&2; exit 1; }
+      # end::guard[]
+
+      - uses: ./.github/actions/docker-hub-mirror
+
+      - name: Build site and PDFs
+        run: docs/textbook/scripts/build.sh --all
+
+      - name: Files of the release
+        run: docs/textbook/scripts/release-files.sh "$VERSION" release
+
+      - name: Publish
+        run: >-
+          gh release create "book-v$VERSION" release/* --target "$GITHUB_SHA"
+          --title "Учебник Hephaestus $VERSION" --notes-file "docs/textbook/release-notes/$VERSION.md"

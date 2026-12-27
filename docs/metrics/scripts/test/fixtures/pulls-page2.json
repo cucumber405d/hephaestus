@@ -1,0 +1,41 @@
+[
+  {
+    "url": "{{api}}/repos/example-org/synthetic-repo/pulls/103",
+    "number": 103,
+    "state": "closed",
+    "title": "fix: repair b",
+    "created_at": "2026-11-02T00:00:00Z",
+    "closed_at": "2026-11-05T10:00:00Z",
+    "merged_at": "2026-11-05T10:00:00Z",
+    "merge_commit_sha": "{{sha:103}}",
+    "base": {
+      "ref": "main"
+    }
+  },
+  {
+    "url": "{{api}}/repos/example-org/synthetic-repo/pulls/102",
+    "number": 102,
+    "state": "closed",
+    "title": "feat: b",
+    "created_at": "2026-11-02T00:00:00Z",
+    "closed_at": "2026-11-04T10:00:00Z",
+    "merged_at": "2026-11-04T10:00:00Z",
+    "merge_commit_sha": "{{sha:102}}",
+    "base": {
+      "ref": "main"
+    }
+  },
+  {
+    "url": "{{api}}/repos/example-org/synthetic-repo/pulls/101",
+    "number": 101,
+    "state": "closed",
+    "title": "feat: a",
+    "created_at": "2026-11-02T00:00:00Z",
+    "closed_at": "2026-11-03T12:00:00Z",
+    "merged_at": "2026-11-03T12:00:00Z",
+    "merge_commit_sha": "{{sha:101}}",
+    "base": {
+      "ref": "main"
+    }
+  }
+]

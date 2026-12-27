@@ -7,3 +7,4 @@
 * xref:intro/this-book.adoc[]
 * xref:intro/domain.adoc[]
 * xref:intro/lifecycle-map.adoc[]
+* xref:intro/author.adoc[]

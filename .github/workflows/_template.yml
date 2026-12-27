@@ -29,7 +29,7 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  # cancel stale runs only for PRs; every commit on main gets built
+  # cancel stale runs only for PRs; on main GitHub keeps the running one and the newest that waits
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:

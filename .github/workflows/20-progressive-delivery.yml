@@ -74,6 +74,9 @@ jobs:
         run: |
           20-progressive-delivery/scripts/test/drill-fixture.sh
           20-progressive-delivery/scripts/test/sink-fixture.sh
+          python3 20-progressive-delivery/scripts/test/incident_test.py
+          python3 20-progressive-delivery/scripts/test/rollback_test.py
+          20-progressive-delivery/scripts/test/budget-gate-test.sh
 
       - name: SLO rules are what Sloth generates, load in promtool, keep the burn rates
         run: 20-progressive-delivery/scripts/test/slo-fixture.sh

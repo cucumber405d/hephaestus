@@ -38,6 +38,18 @@ docker compose -f 22-quality-gates/compose.yaml down      # всё забыть 
 UI — http://localhost:9000, логин `admin`, пароль — в `22-quality-gates/target/sonar-state/admin-password` (только
 у вас на диске). Повторный запуск берёт его оттуда; после `down` скрипт сгенерирует новый.
 
+## Лицензии зависимостей
+
+```bash
+22-quality-gates/licences/licences.sh                    # все подпроекты с pom.xml, ~3 мин (первый раз ~8)
+22-quality-gates/licences/licences.sh 02-rest-service    # только 02, ~10 с
+22-quality-gates/licences/fixture-test.sh                # правила на маленьких SBOM: GPL, AGPL, OR, AND, исключения
+```
+
+Проверка остановилась? Прочитать текст лицензии, а не только её название. Лицензия подходит — название в `names` или
+исключение с причиной в `exceptions.json`; не подходит — другая библиотека. Политика и причины —
+[ADR-0048](../../docs/adr/0048-licence-allow-list.md); это инженерная политика, не юридическая консультация.
+
 ## Проверки без Maven
 
 ```bash

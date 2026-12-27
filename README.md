@@ -43,11 +43,14 @@ GitOps (Argo CD), service mesh, observability (OpenTelemetry), supply-chain secu
 Shared domain: "Hephaestus' Workshop" (orders, inventory, forge, payment, delivery).
 
 - Спецификация: [docs/superpowers/specs/2026-11-05-hephaestus-root-design.md](docs/superpowers/specs/2026-11-05-hephaestus-root-design.md)
-- Домен: [docs/domain.md](docs/domain.md)
+- Домен: [docs/domain.md](docs/domain.md); продукт (канва, Event Storming, истории, оценка): [docs/product](docs/product/README.md)
+- Настройки самого репозитория в OpenTofu: [repository/](repository/README.md)
 - Каталог технологий: [docs/technology-catalog.md](docs/technology-catalog.md)
 - Решения: [docs/adr/](docs/adr/)
 - Архитектура (arc42): [docs/arc42/README.md](docs/arc42/README.md), модель C4: [docs/architecture/workspace.dsl](docs/architecture/workspace.dsl)
 - Старт: [docs/start.md](docs/start.md)
+- Эксплуатация: [runbook к алертам](docs/runbooks/README.md), [разборы инцидентов](docs/postmortems/README.md), [метрики DORA](docs/metrics/dora.md)
+- Безопасность: [модель угроз](docs/security/threat-model.md), [ASVS 5.0, уровень 1](docs/security/asvs-l1.md)
 - Дальше: [docs/follow-ups.md](docs/follow-ups.md)
 
 ## License

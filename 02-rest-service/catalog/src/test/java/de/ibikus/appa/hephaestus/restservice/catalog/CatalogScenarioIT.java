@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -90,5 +91,31 @@ class CatalogScenarioIT {
                 .andExpect(MATCHES_CONTRACT);
 
         mvc.perform(get(itemPath)).andExpect(status().isNotFound()).andExpect(MATCHES_CONTRACT);
+    }
+
+    /** The answer 413 is part of the contract wherever a body is sent. */
+    @Test
+    void aTooLargeBodyIsAnsweredAsTheContractSays() throws Exception {
+        var itemPath = "/api/items/" + UUID.randomUUID();
+        var padding = " ".repeat(100_000);
+        var item = """
+                {"name":"Big","price":{"amount":"1","currency":"EUR"},"categoryId":"%s"}""".formatted(UUID.randomUUID()) + padding;
+
+        for (var request : List.of(
+                post("/api/categories").contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Big\"}" + padding),
+                post("/api/items")
+                        .header("Idempotency-Key", UUID.randomUUID().toString())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(item),
+                put(itemPath)
+                        .header("If-Match", "\"0\"")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(item),
+                patch(itemPath)
+                        .header("If-Match", "\"0\"")
+                        .contentType("application/merge-patch+json")
+                        .content("{\"name\":\"Big\"}" + padding))) {
+            mvc.perform(request).andExpect(status().isContentTooLarge()).andExpect(MATCHES_CONTRACT);
+        }
     }
 }

@@ -2,8 +2,8 @@
 :description: Контракт OpenAPI каталога шаг за шагом: структура документа, генерация интерфейсов и DTO, проверка ответов тестом, Swagger UI на рукописном контракте и тот же контракт в портале Backstage.
 
 Глава xref:design/api-and-contracts.adoc#api-rest[2.5.1] объясняет, что такое OpenAPI и почему в {hephaestus}
-контракт пишется до кода. Эта статья — о том, как это сделано в сервисе на Spring Boot: от файла контракта до
-страницы, где API можно потрогать руками. Путь контракта в каталоге такой: рукописный YAML → сгенерированные
+контракт пишется до кода. Эта глава — о том, как это сделано в сервисе на Spring Boot: от файла контракта до
+страницы, где API можно попробовать в браузере. Путь контракта в каталоге такой: рукописный YAML → сгенерированные
 интерфейсы и DTO → контроллеры, которые их реализуют → тесты, сверяющие ответы с контрактом → Swagger UI в сервисе
 → тот же контракт в портале разработчика.
 
@@ -19,9 +19,9 @@ link:{gh-blob}/02-rest-service/requests.http[`requests.http`]. {sp-27}: конт
 [[openapi-what]]
 == 4.2.11.1 Что такое OpenAPI и Swagger UI
 
-*link:{w-openapi}[OpenAPI]* (*_OpenAPI Specification_*) — формат описания HTTP API в YAML или JSON. До версии 3.0 он
-назывался Swagger; в 2015 году спецификацию передали OpenAPI Initiative и переименовали, а имя Swagger осталось за
-инструментами вокруг неё. Каталог написан на версии 3.1, которая совместима с JSON Schema.
+*link:{w-openapi}[OpenAPI]* (*_OpenAPI Specification_*) — формат описания HTTP API в YAML или JSON. Раньше он
+назывался Swagger; в конце 2015 года спецификацию передали OpenAPI Initiative и вскоре переименовали, а имя Swagger
+осталось за инструментами вокруг неё. Каталог написан на версии 3.1, которая совместима с JSON Schema.
 
 Документ OpenAPI состоит из нескольких частей:
 
@@ -43,7 +43,7 @@ link:{gh-blob}/02-rest-service/requests.http[`requests.http`]. {sp-27}: конт
 
 [source,yaml]
 ----
-include::example$02/catalog/src/main/resources/static/catalog-api.yaml[lines=1..17]
+include::example$02/catalog/src/main/resources/static/catalog-api.yaml[lines=1..18]
 ----
 
 Операция создания изделия показывает почти всё, что умеет OpenAPI: обязательный заголовок с ограничениями,
@@ -51,7 +51,7 @@ include::example$02/catalog/src/main/resources/static/catalog-api.yaml[lines=1..
 
 [source,yaml]
 ----
-include::example$02/catalog/src/main/resources/static/catalog-api.yaml[lines=152..192]
+include::example$02/catalog/src/main/resources/static/catalog-api.yaml[lines=155..197]
 ----
 
 Типовые ответы `BadRequest`, `Conflict` и `UnprocessableContent` описаны один раз и все отдают Problem Details
@@ -60,7 +60,7 @@ include::example$02/catalog/src/main/resources/static/catalog-api.yaml[lines=152
 
 [source,yaml]
 ----
-include::example$02/catalog/src/main/resources/static/catalog-api.yaml[lines=343..357]
+include::example$02/catalog/src/main/resources/static/catalog-api.yaml[lines=352..366]
 ----
 
 Шаблон `^\d{1,10}(\.\d{1,2})?$` повторяет ограничения домена (`Money`, глава
@@ -107,14 +107,14 @@ include::example$02/catalog/pom.xml[lines=131..154]
 include::example$02/catalog/src/main/java/de/ibikus/appa/hephaestus/restservice/catalog/adapter/in/web/ItemsController.java[lines=39..52]
 ----
 
-Сигнатура `createItem(String idempotencyKey, ItemInputDto itemInputDto)` пришла из контракта: поменяй в YAML имя
-заголовка или схему тела — и контроллер перестанет компилироваться.
+Сигнатура `createItem(String idempotencyKey, ItemInputDto itemInputDto)` пришла из контракта. Если в YAML добавить
+или убрать параметр либо переименовать схему тела, контроллер перестанет компилироваться.
 
 Подводные камни генерации:
 
-* *Генератор проверяет раньше контроллера.* Объяви `If-Match` обязательным — и сгенерированный код сам ответит
-  `400` на запрос без него, а осмысленный `428` контроллер вернуть не успеет. Поэтому в контракте заголовок
-  необязателен, а обязательность проверяет контроллер.
+* *Обязательность проверяется раньше контроллера.* Если объявить `If-Match` обязательным, Spring по аннотации
+  сгенерированного интерфейса сам ответит `400` на запрос без него, и до осмысленного `428` дело не дойдёт. Поэтому в
+  контракте заголовок необязателен, а обязательность проверяет контроллер.
 * *DTO не различает «поля нет» и `null`.* Для JSON Merge Patch это разные операции, поэтому тело `PATCH` в контракте
   — свободный объект, и контроллер разбирает его как `Map` (`MergePatchParser`).
 * *Генератор видит только сигнатуры.* Код ответа, заголовок или тело ошибки он не проверит: контроллер, отвечающий
@@ -137,7 +137,7 @@ include::example$02/catalog/src/test/java/de/ibikus/appa/hephaestus/restservice/
 
 [source,java]
 ----
-include::example$02/catalog/src/test/java/de/ibikus/appa/hephaestus/restservice/catalog/CatalogScenarioIT.java[lines=32..48]
+include::example$02/catalog/src/test/java/de/ibikus/appa/hephaestus/restservice/catalog/CatalogScenarioIT.java[lines=33..49]
 ----
 
 Тест проверен мутацией: если контроллер ответит `200` вместо `201`, валидатор падает сам — «Response status 200
@@ -152,12 +152,12 @@ springdoc по умолчанию строит документ по контр�
 
 [source,yaml]
 ----
-include::example$02/catalog/src/main/resources/application.yaml[lines=28..34]
+include::example$02/catalog/src/main/resources/application.yaml[lines=32..38]
 ----
 
-Здесь подводный камень, на котором UI однажды пропал. `springdoc.api-docs.enabled=false` выключает всю
-автоконфигурацию springdoc, вместе со Swagger UI: UI условен на бин `SpringDocConfiguration`, а его больше никто не
-создаёт. Страница отвечала 404, а тест проверял только, что `/v3/api-docs` выключен. Решение из FAQ springdoc —
+Здесь подводный камень, на котором UI однажды пропал. `springdoc.api-docs.enabled=false` выключает всю автоконфигурацию
+springdoc, вместе со Swagger UI: он создаётся только при наличии бина `SpringDocConfiguration`, а этот бин больше никто
+не создаёт. Страница отвечала 404, а тест проверял только, что `/v3/api-docs` выключен. Решение из FAQ springdoc —
 объявить три бина вручную:
 
 [source,java]
@@ -170,7 +170,7 @@ include::example$02/catalog/src/main/java/de/ibikus/appa/hephaestus/restservice/
 
 [source,java]
 ----
-include::example$02/catalog/src/test/java/de/ibikus/appa/hephaestus/restservice/catalog/OperationsIT.java[lines=46..60]
+include::example$02/catalog/src/test/java/de/ibikus/appa/hephaestus/restservice/catalog/OperationsIT.java[lines=47..61]
 ----
 
 Как пользоваться: запустить сервис с профилем `local` (глава xref:build/spring-service.adoc#spring-config[4.2.2]),

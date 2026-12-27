@@ -103,7 +103,8 @@
 | Secrets: K8s Secrets + **External Secrets Operator** / Sealed Secrets / **HashiCorp Vault / OpenBao** | ★/◆ | 12-factor config без секретов в Git |
 | cert-manager | ◆ | TLS-сертификаты в кластере |
 | Supply chain: **SBOM (CycloneDX)**, **Trivy**/Grype, **Cosign/Sigstore**, SLSA | ◆ | Подпись и сканирование образов (важно из-за EU Cyber Resilience Act) |
-| OWASP Dependency-Check, OWASP ASVS / API Top 10 | ◆ | |
+| OWASP Dependency-Check, OWASP ASVS / API Top 10 | ◆ | модель угроз (STRIDE) и ASVS 5.0 L1 для 02 и 07 — `docs/security` |
+| Проверка лицензий: CycloneDX Maven Plugin и список разрешённых | ◆ | 22, ADR-0048 |
 | Pod Security Standards, NetworkPolicies, RBAC | ★ | Безопасность в кластере |
 | Kyverno / OPA Gatekeeper | ○ | Policy as Code |
 

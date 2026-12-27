@@ -56,12 +56,23 @@ public class OrderService implements PlaceOrderUseCase, OrderQuery, Availability
         // A repeat of a stored request is answered from the database: Inventory is not asked again
         var stored = idempotencyKey.isPresent() ? orders.findById(orderId) : Optional.<Order>empty();
         if (stored.isPresent()) {
-            return stored.get();
+            return ownedBy(customerId, stored.get());
         }
         var reservationId = inventory.reserve(orderId, normalized);
         var order = new Order(orderId, customerId, OrderStatus.CONFIRMED, normalized, reservationId, clock.instant());
         // A concurrent repeat may have stored it first: then that order is the answer
-        return orders.insertOrGet(order);
+        return ownedBy(customerId, orders.insertOrGet(order));
+    }
+
+    /**
+     * The customer is part of the hashed order id, so this can only fail if somebody finds a second preimage of MD5.
+     * Then it is an error of the server, not an answer with somebody else's order.
+     */
+    private static Order ownedBy(String customerId, Order order) {
+        if (!order.customerId().equals(customerId)) {
+            throw new IllegalStateException("Order " + order.id() + " belongs to another customer");
+        }
+        return order;
     }
 
     /**

@@ -62,6 +62,9 @@ jobs:
         with:
           subproject: 10-outbox-saga
 
+      - name: Rules of the support card
+        run: python3 10-outbox-saga/scripts/test/support_test.py
+
       - name: End-to-end test
         run: 10-outbox-saga/scripts/e2e.sh
 

@@ -1,0 +1,16 @@
+[
+  {
+    "sha": "0000000000000000000000000000000000000007",
+    "commit": {
+      "author": {
+        "name": "Synthetic",
+        "date": "2026-11-25T08:00:00Z"
+      },
+      "committer": {
+        "name": "Synthetic",
+        "date": "2026-11-25T08:00:00Z"
+      },
+      "message": "synthetic"
+    }
+  }
+]

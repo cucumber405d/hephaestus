@@ -1,0 +1,76 @@
+# Releases of the contracts of 14 (docs/releases.md there). A push to main which changes the contracts updates one pull
+# request, "release contracts x.y.z", with the changelog and the version in every file; merging it makes the tag, the
+# GitHub release and the JAR in GitHub Packages. A release made by hand (the first one) is published the same way.
+name: contracts-release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "14-contracts-grpc/contracts/**"
+      - "release-please-config.json"
+      - ".release-please-manifest.json"
+      - ".github/workflows/contracts-release.yml"
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+
+jobs:
+  release-pr:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    outputs:
+      tag: ${{ steps.release.outputs['14-contracts-grpc/contracts--tag_name'] }}
+    steps:
+      - uses: googleapis/release-please-action@v5
+        id: release
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  publish:
+    needs: release-pr
+    # after a release made here, or by hand; never for a release of the book
+    if: >-
+      always() && (startsWith(needs.release-pr.outputs.tag, 'contracts-v')
+      || (github.event_name == 'release' && startsWith(github.event.release.tag_name, 'contracts-v')))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    env:
+      TAG: ${{ needs.release-pr.outputs.tag || github.event.release.tag_name }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.TAG }}
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+          server-id: github
+
+      - name: The tag names the version of the files
+        run: |
+          14-contracts-grpc/scripts/check-version.sh
+          14-contracts-grpc/scripts/check-version.sh | grep -q "contracts ${TAG#contracts-v} "
+
+      # The tests ran before the merge; a version once published can never be overwritten
+      - name: Publish the JAR
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: >-
+          ./mvnw -B -ntp -f 14-contracts-grpc/pom.xml -pl contracts deploy -DskipTests -DskipITs
+          -DaltDeploymentRepository=github::https://maven.pkg.github.com/${GITHUB_REPOSITORY}

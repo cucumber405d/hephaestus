@@ -42,8 +42,13 @@ spec:
           env:
             - name: PORT
               value: "8080"
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: redis
+                  key: password
             - name: REDIS_URL
-              value: redis://redis:6379
+              value: redis://:$(REDIS_PASSWORD)@redis:6379
             - name: ORDERING_URL
               value: http://ordering
             - name: INVENTORY_URL
@@ -119,7 +124,7 @@ spec:
       targetPort: http
 ---
 # Infrastructure entry (Envoy, platform Gateway API) -> application entry (Spring Cloud Gateway) -> services.
-# http://secure-shop.localtest.me (log in at /oauth2/authorization/keycloak, e.g. alice/alice)
+# http://secure-shop.localtest.me (log in at /oauth2/authorization/keycloak, users: docs/start.md)
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:

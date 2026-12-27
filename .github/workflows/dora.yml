@@ -1,0 +1,46 @@
+# DORA metrics of the last twelve weeks (docs/metrics/dora.md): the Git history and the GitHub API, read only. The table is
+# the summary of the run, the CSV its artifact; nothing is committed.
+name: dora
+
+on:
+  schedule:
+    - cron: "17 4 * * 1"   # Mondays, 04:17 UTC: the week before is complete
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+  actions: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+jobs:
+  metrics:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0              # the whole history: the script refuses a shallow clone
+          persist-credentials: false
+
+      - name: Tests of the script
+        run: python3 docs/metrics/scripts/test/test_dora.py
+
+      - name: Metrics
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 docs/metrics/scripts/dora.py --api "$GITHUB_REPOSITORY" \
+            --since "$(date -u -d '12 weeks ago' +%F)" --csv dora.csv --markdown dora.md
+          { echo "## DORA"; echo; cat dora.md; } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: dora
+          path: |
+            dora.csv
+            dora.md
+          retention-days: 90

@@ -34,4 +34,8 @@ assert burn("ticket") == [1.0, 3.0], burn("ticket")
 PY
 MSYS_NO_PATHCONV=1 docker run --rm -v "$(hostpath "$TMP"):/r" --entrypoint promtool prom/prometheus:v3.7.3 check rules /r/rules.yaml \
     || fail "promtool"
+# what the rules record: a budget of 1 without any error, no NaN after an idle hour, a page at 30 % errors
+cp scripts/test/slo-rules-test.yaml "$TMP/"
+MSYS_NO_PATHCONV=1 docker run --rm -v "$(hostpath "$TMP"):/r" --entrypoint promtool prom/prometheus:v3.7.3 test rules /r/slo-rules-test.yaml \
+    || fail "the rules record something else"
 echo "slo fixture OK"

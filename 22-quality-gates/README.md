@@ -31,7 +31,8 @@
 | SonarQube | `compose.yaml`, `sonar/quality-gate.json`, `scripts/sonar.sh`, `scripts/sonar_gate.py` |
 | Renovate | `../renovate.json`, `# renovate:` в `../platform/apps/values.yaml` |
 | Проверки | `scripts/gate.sh`, `scripts/test/`, `../.github/workflows/22-quality-gates.yml` |
-| Решения | [ADR-0031](../docs/adr/0031-quality-gates.md), [ADR-0032](../docs/adr/0032-renovate.md) |
+| Лицензии зависимостей | `licences/licences.sh`, `licences/policy.json`, `licences/exceptions.json` |
+| Решения | [ADR-0031](../docs/adr/0031-quality-gates.md), [ADR-0032](../docs/adr/0032-renovate.md), [ADR-0048](../docs/adr/0048-licence-allow-list.md) |
 
 **Документы:** [start](docs/start.md) — команды; [architecture](docs/architecture.md) — как устроено;
 [learning-notes](docs/learning-notes.md) — числа, ловушки, выводы.

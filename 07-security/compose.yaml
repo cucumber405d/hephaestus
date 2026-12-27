@@ -1,5 +1,6 @@
 # The whole 07 stack from the Jib images (build: ../mvnw -f pom.xml package jib:dockerBuild -DskipTests) plus Keycloak.
-#   docker compose up -d   -> log in at http://localhost:8080/oauth2/authorization/keycloak (alice/alice, bob/bob, admin/admin)
+#   docker compose up -d   -> log in at http://localhost:8080/oauth2/authorization/keycloak as alice, bob or
+#   admin; the passwords are in docs/start.md
 # Keycloak's public address is http://localhost:8180 (that is the "iss" of every token); the services reach it inside
 # Compose as http://keycloak:8080 for keys and tokens (backchannel). Secrets here are for local use only.
 services:
@@ -85,8 +86,16 @@ services:
   # The gateway's session store: a user who logged in through one gateway is known to the other (Twelve-Factor VI)
   redis:
     image: redis:8-alpine
+    # Sessions only: no persistence, a memory limit and the policy for a full store - why this one: k8s/redis.yaml
+    command: ["--save", "", "--appendonly", "no", "--maxmemory", "96mb", "--maxmemory-policy", "allkeys-lru",
+              "--requirepass", "${REDIS_PASSWORD:-redis-password-local-only}"]
+    environment:
+      # For redis-cli in the health check
+      REDISCLI_AUTH: ${REDIS_PASSWORD:-redis-password-local-only}
+    mem_limit: 128m
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      # redis-cli ends with 0 also when the answer is NOAUTH
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
       interval: 2s
       timeout: 2s
       retries: 30
@@ -95,7 +104,7 @@ services:
     image: hephaestus/security-gateway:${IMAGE_TAG:-jib}
     environment:
       PORT: "8080"
-      REDIS_URL: redis://redis:6379
+      REDIS_URL: redis://:${REDIS_PASSWORD:-redis-password-local-only}@redis:6379
       ORDERING_URL: http://ordering:8080
       INVENTORY_URL: http://inventory:8080
       # The browser is sent to the public address; the gateway itself talks to Keycloak inside Compose
@@ -119,7 +128,7 @@ services:
     image: hephaestus/security-gateway:${IMAGE_TAG:-jib}
     environment:
       PORT: "8080"
-      REDIS_URL: redis://redis:6379
+      REDIS_URL: redis://:${REDIS_PASSWORD:-redis-password-local-only}@redis:6379
       ORDERING_URL: http://ordering:8080
       INVENTORY_URL: http://inventory:8080
       OAUTH2_ISSUER: http://localhost:8180/realms/hephaestus

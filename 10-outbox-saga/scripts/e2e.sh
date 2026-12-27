@@ -59,6 +59,12 @@ wait_history() {
 }
 faults() { curl -fs -o /dev/null -X PUT -H 'Content-Type: application/json' -d "$2" "$1/admin/faults"; }
 heal() { for s in "$PAYMENT" "$INVENTORY" "$DELIVERY"; do curl -fs -o /dev/null -X DELETE "$s/admin/faults"; done; }
+# support <id> <text>: the card of the first line says <text> and needs no engineer
+support() {
+    local card
+    card=$(python3 scripts/support.py "$1" "$ORDERING") || fail "support card of $1: $card"
+    grep -q -- "$2" <<< "$card" || fail "the support card does not say '$2': $card"
+}
 wait_ready() {
     for url in "$@"; do
         for _ in $(seq 1 90); do
@@ -77,12 +83,14 @@ for style in $STYLES; do
     id=$(order alice "$style" HAMMER-01 1)
     wait_status "$id" CONFIRMED 30 || fail "$style happy path: $(status "$id")"
     history "$id"
+    support "$id" "доставка назначена"
     ok "$style: CONFIRMED"
 
     echo "==> [$style] 2. credit limit (bob, 50 EUR)"
     id=$(order bob "$style" ANVIL-01 1)
     wait_status "$id" REJECTED 30 || fail "$style credit limit: $(status "$id")"
     [ "$(reason "$id")" = "credit limit exceeded" ] || fail "$style credit limit reason: $(reason "$id")"
+    support "$id" "деньги не списывались"
     ok "$style: REJECTED at payment, no compensation needed"
 
     echo "==> [$style] 3. out of stock -> refund"
@@ -90,6 +98,7 @@ for style in $STYLES; do
     wait_status "$id" REJECTED 30 || fail "$style out of stock: $(status "$id")"
     wait_history "$id" "PaymentRefunded" || fail "$style: payment was not refunded"
     history "$id"
+    support "$id" "деньги уже возвращены"
     ok "$style: REJECTED at stock, payment refunded"
 
     echo "==> [$style] 4. delivery fails -> release + refund"

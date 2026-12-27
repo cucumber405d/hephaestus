@@ -32,8 +32,8 @@ copy() {
 # The changed contract is a new version; the provider is rebuilt against it, the pact stays the consumer's.
 bump() {
     local dir="$1"
-    sed -i '0,/<version>1.2.0<\/version>/s//<version>1.3.0-scenario<\/version>/' "$dir/contracts/pom.xml"
-    sed -i 's|<contracts.version>1.2.0</contracts.version>|<contracts.version>1.3.0-scenario</contracts.version>|' \
+    sed -i '/x-release-please-version/s|<version>[^<]*<|<version>1.3.0-scenario<|' "$dir/contracts/pom.xml"
+    sed -i '/x-release-please-version/s|<contracts.version>[^<]*<|<contracts.version>1.3.0-scenario<|' \
         "$dir/forge-service/pom.xml"
 }
 

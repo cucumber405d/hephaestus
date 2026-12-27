@@ -1,0 +1,25 @@
+name: A subproject does not work / Подпроект не работает
+description: A build, a script or a stack fails
+labels: [bug]
+body:
+  - type: input
+    id: subproject
+    attributes:
+      label: Subproject / Подпроект
+      placeholder: 10-outbox-saga
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Command and output / Команда и вывод
+      render: shell
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System / Система
+      description: Operating system, Docker version, commit
+    validations:
+      required: true
