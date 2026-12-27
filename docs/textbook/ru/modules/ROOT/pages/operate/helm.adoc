@@ -1,0 +1,313 @@
+= 6.1.19 Helm изнутри
+:description: Helm для программиста, который с ним не работал: чарт, значения и релиз, путь одной установки, пять опытов в терминале с настоящим выводом, споры за поля в Helm 4, таблица неполадок и выбор между Helm и Kustomize.
+
+*Helm* придумали в октябре 2015 года на хакатоне в компании Deis и через месяц показали на первой конференции KubeCon.
+Работа у него та же, что у `apt` в Linux: поставить чужую программу одной командой.
+
+Беда была вот какая. Чтобы запустить в Kubernetes что-нибудь серьёзное, скажем, систему наблюдения, нужны десятки объектов: поды,
+сервисы, права, настройки. Автор программы выкладывал их файлами и писал: «скачайте, исправьте под себя, примените».
+Каждый исправлял в своих местах. Через три месяца выходила новая версия, и никто уже не помнил, что он тогда менял.
+
+В Helm автор отдаёт не файлы, а бланк с пропусками. Вы заполняете только пропуски: сколько копий, какое имя, какой адрес.
+Вышла новая версия — вставляете свои ответы в новый бланк. Не понравилось — возвращаете прошлый.
+
+Программист на Java узнает в этом сразу две вещи. Бланк — это JSP или Thymeleaf, только на выходе не HTML, а YAML. А сам
+пакет с версией и зависимостями — это артефакт Maven, и лежит он в таком же хранилище.
+
+Первые версии держали внутри кластера собственного помощника по имени *Tiller* с правами почти на всё. В ноябре 2019 года
+Helm 3 от него избавился. *Helm 4* вышел в ноябре 2025 года, к десятилетию проекта; что в нём изменилось для вас, покажет
+опыт 4.
+
+[TIP]
+.В {hephaestus}
+====
+Чужие компоненты платформы ставятся чартами; их версии собраны в одном файле,
+link:{gh-blob}/platform/apps/values.yaml[`platform/apps/values.yaml`]. Сам этот каталог тоже чарт: из него Argo CD получает
+список приложений (глава xref:transition/gitops.adoc#go-app-of-apps[5.6.7]).
+====
+
+[[helm-parts]]
+== 6.1.19.1 Из чего состоит
+
+[mermaid]
+....
+%%{init: {"htmlLabels": false, "flowchart": {"htmlLabels": false, "wrappingWidth": 1000}, "themeVariables": {"edgeLabelBackground": "#f4f4f4"}, "fontFamily": "Noto Sans, sans-serif"}}%%
+flowchart LR
+  subgraph c["Чарт"]
+    t["Шаблоны"]
+    v["values.yaml<br/>ответы автора"]
+  end
+  you["Ваши ответы<br/>--values, --set"] --> h
+  t --> h["helm<br/>на вашем компьютере"]
+  v --> h
+  h -- "готовый YAML" --> api["API-сервер"]
+  h -- "запись о релизе" --> s[("Secret<br/>в кластере")]
+....
+
+* *Чарт* (*_chart_*) — пакет: папка с шаблонами, значениями по умолчанию и файлом `Chart.yaml`, где имя и версия.
+* *Значения* (*_values_*) — ответы на пропуски. Автор дал свои, ваши важнее.
+* *Релиз* (*_release_*) — чарт, установленный под именем. Один чарт можно поставить пять раз под пятью именами, как один
+  класс даёт пять объектов.
+* *Ревизия* (*_revision_*) — номер состояния релиза. Каждое изменение, и даже откат, добавляет новую.
+* *Репозиторий* — место, откуда берут чарты. Годится и обычный реестр образов: чарт умеет лежать рядом с ними.
+
+Чего на схеме нет, так это части Helm внутри кластера. Он приходит, делает своё и уходит. *За кластером он не следит*: этим
+Helm и отличается от Argo CD и от контроллеров предыдущей главы.
+
+[[helm-path]]
+== 6.1.19.2 Путь одной установки
+
+. *Собрать значения.* Берётся `values.yaml` чарта, поверх него ваши файлы по порядку, поверх них `--set`. Последний
+  побеждает.
+. *Заполнить бланк.* Шаблоны превращаются в YAML. Это просто подстановка текста: кластер в ней не участвует.
+. *Отправить.* Готовые объекты уходят в API-сервер. Он первый, кто проверяет, есть ли в них смысл.
+. *Записать.* Рядом, в Secret, остаётся запись о ревизии: какой был чарт, какие значения, что получилось.
+. *Уйти.* По умолчанию Helm не ждёт, пока поды поднимутся. «STATUS: deployed» значит «отдал», а не «работает».
+
+[[helm-try]]
+== 6.1.19.3 Попробовать самому
+
+Нужен кластер из главы xref:operate/kubernetes.adoc#k8s-try[6.1.18] и команда `helm`. Напишем самый маленький чарт:
+
+[source,bash]
+----
+mkdir -p lamps/templates
+cat > lamps/Chart.yaml <<'END'
+apiVersion: v2
+name: lamps
+version: 0.1.0
+END
+cat > lamps/values.yaml <<'END'
+count: 2
+image: traefik/whoami:v1.11.0
+END
+cat > lamps/templates/lamps.yaml <<'END'
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}
+spec:
+  replicas: {{ .Values.count }}
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Release.Name }}
+    spec:
+      containers:
+        - name: lamp
+          image: {{ .Values.image }}
+END
+----
+
+В двойных скобках стоят пропуски. `.Values.count` — ответ из `values.yaml`, `.Release.Name` — имя, которое вы дадите при
+установке.
+
+*Опыт 1. Посмотреть, ничего не ставя.*
+
+[source,bash]
+----
+helm template hall lamps --set count=5 | head -8
+----
+
+[source,yaml]
+----
+---
+# Source: lamps/templates/lamps.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hall
+spec:
+  replicas: 5
+----
+
+Это лучшая команда Helm. Кластер ей не нужен, испортить она ничего не может, а показывает ровно то, что будет отправлено.
+С чужим чартом начинайте с неё.
+
+Попробуйте и `--set count=two`. Шаблон спокойно напечатает `replicas: two`: ему всё равно, он работает с текстом.
+Возмутится только API-сервер при установке: `expected numeric (int or float), got string`. Автор чарта может помочь и
+раньше, положив рядом `values.schema.json` с типами значений.
+
+*Опыт 2. Один чарт, два релиза.*
+
+[source,bash]
+----
+helm install hall lamps
+helm install porch lamps --set count=1
+helm list
+kubectl get deployments
+----
+
+Появятся `hall` с двумя лампами и `porch` с одной. Они ничего не знают друг о друге, и удаляют их порознь.
+
+*Опыт 3. Изменить и вернуть.*
+
+[source,bash]
+----
+helm upgrade hall lamps --set count=4
+helm rollback hall 1
+helm history hall
+kubectl get secrets
+----
+
+[source,text]
+----
+REVISION  STATUS      CHART        DESCRIPTION
+1         superseded  lamps-0.1.0  Install complete
+2         superseded  lamps-0.1.0  Upgrade complete
+3         deployed    lamps-0.1.0  Rollback to 1
+
+NAME                          TYPE                 DATA   AGE
+sh.helm.release.v1.hall.v1    helm.sh/release.v1   1      1s
+sh.helm.release.v1.hall.v2    helm.sh/release.v1   1      0s
+sh.helm.release.v1.hall.v3    helm.sh/release.v1   1      0s
+sh.helm.release.v1.porch.v1   helm.sh/release.v1   1      1s
+----
+
+Откат не стёр историю, а дописал в неё третью строку. И вся память Helm лежит в обычных Secret рядом с приложением.
+Отсюда два вывода. Историю увидит любой, у кого есть доступ к namespace, не только вы. А пароль, переданный
+через `--set`, останется в ней вместе со всеми значениями, поэтому паролей так не передают
+(глава xref:operate/secrets-certs.adoc[6.3]).
+
+И ещё: откат возвращает *объекты*, а не данные. Если новая версия успела изменить схему базы, база останется новой.
+
+*Опыт 4. Кто хозяин цифры.* Ночью ламп не хватило, и кто-то добавил их руками. Утром приходит обычное обновление:
+
+[source,bash]
+----
+kubectl scale deployment hall --replicas=7
+helm upgrade hall lamps
+----
+
+[source,text]
+----
+Error: UPGRADE FAILED: conflict occurred while applying object default/hall apps/v1, Kind=Deployment:
+Apply failed with 1 conflict: conflict with "kubectl" with subresource "scale" using apps/v1: .spec.replicas
+----
+
+Helm 4 отказался. Он просит API-сервер применять изменения на своей стороне (*_server-side apply_*), а тот помнит для каждого поля,
+кто менял его последним. Поле `replicas` теперь принадлежит `kubectl`, и молча отнять его нельзя.
+Сообщение длинное, но читается просто: *кто* мешает и *какое* поле.
+
+Дальше решает человек. Если ночная правка больше не нужна, Helm забирает поле себе:
+
+[source,bash]
+----
+helm upgrade hall lamps --force-conflicts
+sleep 5; kubectl get deployment hall          # снова 2/2
+----
+
+Если же число копий должен менять автомасштаб, спор не выигрывают, а прекращают: убирают `replicas` из шаблона совсем.
+Так и сделано в {sp-12}, где этим полем владеет KEDA (глава xref:operate/scaling.adoc[6.2]).
+
+*Опыт 5. Плохая версия.* Поставим образ, которого нет, сначала как обычно:
+
+[source,bash]
+----
+helm upgrade hall lamps --set image=traefik/whoami:v9.9.9
+sleep 15; kubectl get pods -l app=hall
+helm rollback hall
+----
+
+[source,text]
+----
+STATUS: deployed
+
+NAME                    READY   STATUS             RESTARTS   AGE
+hall-575458c588-h8h4h   1/1     Running            0          38s
+hall-575458c588-vq5ll   1/1     Running            0          37s
+hall-799cdf84b6-99g9l   0/1     ImagePullBackOff   0          15s
+----
+
+Helm отчитался об успехе, а новый под не поднимется никогда. Теперь попросим его дождаться результата:
+
+[source,bash]
+----
+helm upgrade hall lamps --set image=traefik/whoami:v9.9.9 --rollback-on-failure --timeout 20s
+helm history hall
+----
+
+[source,text]
+----
+Error: UPGRADE FAILED: release hall failed, and has been rolled back due to rollback-on-failure being set:
+resource Deployment/default/hall not ready. status: InProgress, message: Updated: 1/2
+----
+
+Через двадцать секунд Helm признал неудачу и сам вернул прошлую ревизию. В сценариях CI ставьте этот ключ всегда. В
+Helm 3 он назывался `--atomic`, и в старых статьях вы встретите его под этим именем.
+
+Уберите за собой: `helm uninstall hall porch`.
+
+[[helm-hephaestus]]
+== 6.1.19.4 Как это устроено на платформе
+
+Команду `helm` в {hephaestus} человек почти не набирает. Один раз её запускает `bootstrap.sh`, чтобы поставить Argo CD.
+Дальше чарты разворачивает сам Argo CD:
+
+[source,yaml]
+----
+include::example$repo/platform/apps/templates/keda.yaml[lines=2..26]
+----
+
+Здесь видно оба языка сразу. Это шаблон чарта `platform/apps`: версия подставляется из `values.yaml`. А то, что
+получится, просит Argo CD взять *другой* чарт, `keda`, из чужого репозитория.
+
+Argo CD использует Helm только как `helm template`: заполняет бланк, а применяет и сверяет сам. Поэтому `helm list` на такой
+платформе пуст, и историю смотрят в Argo CD и в Git. Версию чарта указывают точно, а поднимает её Renovate отдельным
+pull request (глава xref:acquire/dependencies.adoc[3.2]).
+
+[[helm-trouble]]
+== 6.1.19.5 Когда что-то не так
+
+[cols="2,3,3"]
+|===
+| Что видно | Частая причина | Что делать
+
+| `STATUS: deployed`, а приложение не работает | Helm не ждал подов | `--wait` или `--rollback-on-failure`; `kubectl get pods`
+| `conflict with "kubectl"` | поле изменили в обход Helm | решить, чьё оно; `--force-conflicts` или убрать поле из шаблона
+| `another operation … is in progress` | прошлый запуск оборвали, ревизия осталась в `pending` | `helm history`, затем `helm rollback`
+| `error converting YAML to JSON` | съехал отступ в шаблоне | `helm template`; для вложенных кусков — `nindent`
+| значение не действует | ошибка в имени: лишние ключи Helm молча пропускает | сравнить с `helm show values`; `helm get values`
+| после обновления чарта операторы жалуются на незнакомые поля | файлы из папки `crds` ставятся один раз и больше не обновляются | обновить CRD отдельно, как советует автор чарта
+| вместо `true` приходит строка | `--set-string` или кавычки в значениях | `helm template` и посмотреть глазами
+|===
+
+[[helm-choose]]
+== 6.1.19.6 Helm или Kustomize
+
+Короткое правило: *чужое — Helm, своё — Kustomize*.
+
+* *Чужую программу* вы не хотите понимать целиком. Вам нужны десять настроек и обновления, это и есть чарт.
+* *Свой сервис* вы понимаете целиком. Готовый YAML с небольшими поправками для каждого окружения читается легче, чем
+  шаблон, где условие стоит внутри условия.
+* *Чарт для своих сервисов* окупается, когда одинаковых сервисов десятки и одна команда даёт остальным общий бланк. Тогда
+  сравните его и с Crossplane (глава xref:transition/iac.adoc#iac-crossplane[5.5.2]).
+* *Если у вас три файла*, хватит `kubectl apply -f`.
+
+Можно и вместе: Kustomize умеет развернуть чарт и поправить в результате то, для чего автор не оставил пропуска. Держите
+это на крайний случай: при каждом обновлении чарта поправку придётся проверять заново.
+
+[[helm-sources]]
+== 6.1.19.7 Источники
+
+* https://helm.sh/blog/helm-turns-ten[Helm Turns 10] — первый коммит, 19 октября 2015 года.
+* https://helm.sh/community/history[The History of the Project] — Tiller, Helm 3 и Helm 4.
+* https://helm.sh/docs/chart_template_guide/getting_started/[The Chart Template Developer's Guide].
+* https://kubernetes.io/docs/reference/using-api/server-side-apply/[Kubernetes: Server-Side Apply] — кому принадлежит
+  поле и что такое конфликт.
+
+[[helm-questions]]
+== 6.1.19.8 Вопросы для самопроверки
+
+* Чем чарт отличается от релиза? — <<helm-parts>>
+* Что в кластере остаётся от Helm после установки? — <<helm-parts>>
+* Что значит `STATUS: deployed`? — <<helm-path>>
+* Как посмотреть, что поставит чужой чарт, ничего не ставя? — <<helm-try>>
+* Почему нельзя передавать пароль через `--set`? — <<helm-try>>
+* Почему обновление отказалось трогать `replicas`, и какие есть два выхода? — <<helm-try>>
+* Чего не вернёт `helm rollback`? — <<helm-try>>
+* Почему на платформе `helm list` пуст? — <<helm-hephaestus>>
+* Когда своему сервису нужен чарт, а когда хватит Kustomize? — <<helm-choose>>
