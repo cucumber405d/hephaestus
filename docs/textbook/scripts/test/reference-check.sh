@@ -20,6 +20,33 @@ printf '{"no such term": "x"}\n' > "$work/docs/textbook/scripts/terms.json"
 if check; then echo "FAIL  a correction for a term that is gone goes unnoticed"; exit 1; fi
 echo "ok    fixtures: a new term, a new subproject and a stale correction are reported"
 
+# A part's first page lists its chapters by hand: a chapter that is only in the menu is missing there
+parts_check() {   # parts_check <ROOT module>
+    python3 - "$1" <<'PY'
+import pathlib, re, sys
+root = pathlib.Path(sys.argv[1])
+parts = []
+for stars, page in re.findall(r"^(\*+) xref:([\w/-]+\.adoc)", (root / "nav.adoc").read_text(encoding="utf-8"), re.M):
+    if len(stars) == 1:
+        parts.append((page, []))
+    else:
+        parts[-1][1].append((len(stars) - 1, page))
+bad = 0
+for index, chapters in parts:
+    text = (root / "pages" / index).read_text(encoding="utf-8")
+    listed = [(len(s), p) for s, p in re.findall(r"^(\*+) xref:([\w/-]+\.adoc)", text, re.M)]
+    if listed != chapters:
+        bad += 1
+        lost = [p for _, p in chapters if p not in [q for _, q in listed]]
+        print(f"FAIL  {index}: its list of chapters is not the navigation's, missing: {', '.join(lost) or 'none (order or level)'}")
+sys.exit(1 if bad else 0)
+PY
+}
+parts_check docs/textbook/ru/modules/ROOT
+sed -i '/cloud-native.adoc/d' "$work/docs/textbook/ru/modules/ROOT/pages/design/index.adoc"
+if parts_check "$work/docs/textbook/ru/modules/ROOT" > /dev/null; then echo "FAIL  a chapter missing in its part goes unnoticed"; exit 1; fi
+echo "ok    every part lists all its chapters; a missing one is reported"
+
 # Without the init line a Mermaid diagram draws its texts as HTML, and the PDF shows empty boxes
 python3 - <<'PY'
 import pathlib, re, sys
