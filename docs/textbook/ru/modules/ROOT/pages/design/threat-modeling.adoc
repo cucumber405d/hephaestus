@@ -118,7 +118,7 @@ BAO --> NS : секреты через\nExternal Secrets
 [[tm-r]]
 === 2.7.3.3 R — отказ от действия
 
-* *Кто что выкатил.* Каждый выпуск — коммит в Git с ревью (глава xref:transition/gitops.adoc#go-release[5.6.9]);
+* *Кто что выкатил.* Каждый выпуск — коммит в Git с ревью (глава xref:transition/gitops.adoc#go-release[5.6.12]);
   подпись образа записана в публичный журнал прозрачности Rekor (глава
   xref:transition/supply-chain.adoc#sc-rekor[5.3.5]).
 * *Что случилось с заказом.* История саги хранит каждый шаг, трейс связывает HTTP, Kafka и outbox (глава

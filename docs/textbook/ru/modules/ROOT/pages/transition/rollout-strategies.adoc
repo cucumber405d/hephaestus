@@ -178,7 +178,7 @@ include::example$repo/platform/apps/templates/progressive-delivery.yaml[lines=23
 
 `ignoreDifferences` убирает поле из сравнения, а `RespectIgnoreDifferences` — ещё и из синхронизации: без второго
 синхронизация по другой причине всё равно переписала бы веса. Это общий приём для полей, которыми владеет
-контроллер, а не Git (глава xref:transition/gitops.adoc#go-server-side[5.6.7]).
+контроллер, а не Git (глава xref:transition/gitops.adoc#go-server-side[5.6.10]).
 
 [[ro-flags]]
 == 5.7.8 Feature flags

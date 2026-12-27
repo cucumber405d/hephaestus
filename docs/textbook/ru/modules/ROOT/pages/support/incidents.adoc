@@ -80,7 +80,7 @@ include::example$20/k8s/observability/prometheusrule-slo.yaml[lines=199..202]
 * *Выключение функции* — флаг выключает новое поведение без релиза (глава
   xref:transition/rollout-strategies.adoc#ro-flags[5.7.8]).
 * *Откат конфигурации* — `git revert` коммита в GitOps-репозитории, Argo CD вернёт кластер (глава
-  xref:transition/gitops.adoc#go-release[5.6.9]).
+  xref:transition/gitops.adoc#go-release[5.6.12]).
 * *Деградация* — circuit breaker и запасной ответ вместо ошибки (глава
   xref:build/reliability.adoc#rel-fallback[4.4.6]).
 
