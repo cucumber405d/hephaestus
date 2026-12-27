@@ -114,6 +114,20 @@ jobs:
             sleep 20
           done
 
+      - name: The password of Argo CD in this throw-away cluster
+        continue-on-error: true
+        run: |
+          password=$(kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d)
+          echo "::add-mask::$password"
+          echo "ARGOCD_PASSWORD=$password" >> "$GITHUB_ENV"
+
+      - name: "Evidence: Argo CD"
+        continue-on-error: true
+        uses: ./.github/actions/evidence
+        with:
+          script: argocd
+          artifact: evidence-12-argocd
+
       - name: Peak sale, autoscaling only
         env:
           PEAK_RATE: "8"
@@ -128,6 +142,13 @@ jobs:
           # 4-vCPU runner, Delivery stood still for over two minutes and the saga rejected orders by step timeout
           ROLLOUT_ONE_BY_ONE: "true"
         run: 12-scaling-operations/scripts/peak.sh rollout
+
+      - name: "Evidence: the peak in Grafana"
+        continue-on-error: true
+        uses: ./.github/actions/evidence
+        with:
+          script: peak
+          artifact: evidence-12-peak
 
       - name: Diagnostics
         if: failure()

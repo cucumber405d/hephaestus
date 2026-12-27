@@ -84,6 +84,13 @@ jobs:
           path: 28-bdd-e2e/target/cucumber/
           if-no-files-found: ignore
 
+      - name: "Evidence: the login"
+        continue-on-error: true
+        uses: ./.github/actions/evidence
+        with:
+          script: login
+          artifact: evidence-07
+
       - name: Stop the stack
         if: always()
         run: docker compose -p hephaestus-07 down -v || true
