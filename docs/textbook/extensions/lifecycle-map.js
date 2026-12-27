@@ -1,7 +1,7 @@
 'use strict'
 
 // Builds the table "which chapter is where" for chapter 0.4 from the book itself: the parts and chapters in
-// navigation order, the subprojects each chapter mentions ({sp-NN}) and the state of its text. The page holds the
+// navigation order, the subprojects each chapter mentions ({sp-NN}). The page holds the
 // line "lifecycle-map::[]"; this extension replaces it with an AsciiDoc table before the page is converted, so the
 // map can never disagree with the book. No placeholder, or an empty map, is an error.
 
@@ -39,7 +39,7 @@ module.exports.register = function ({ config }) {
 }
 
 // tag::read[]
-// [{ ref, chapters: [{ ref, subprojects: ['02', ...], state }] }] in navigation order; an article nested under a
+// [{ ref, chapters: [{ ref, subprojects: ['02', ...] }] }] in navigation order; an article nested under a
 // chapter (***) is listed as a chapter of the same part
 function readNav (text, pageOf) {
   const parts = []
@@ -52,42 +52,29 @@ function readNav (text, pageOf) {
       const page = pageOf(m[2])
       const source = page ? page.contents.toString() : ''
       const subprojects = [...new Set([...source.matchAll(SP_RX)].map((s) => s[1]))].sort()
-      parts[parts.length - 1].chapters.push({ ref: m[2], subprojects, state: stateOf(source) })
+      parts[parts.length - 1].chapters.push({ ref: m[2], subprojects })
     }
   }
   return parts
 }
 
-// A stub still says "Текст главы — в работе"; a written chapter with an open gap still has a "Частично" or
-// "Пока нет" box; anything else is done
-function stateOf (source) {
-  if (source.includes('Текст главы — в работе')) return 'заготовка'
-  if (/^\.(Частично|Пока нет) в /m.test(source)) return 'есть пробелы'
-  return 'готова'
-}
 // end::read[]
 
 function table (parts) {
   const rows = []
-  let done = 0
-  let total = 0
   for (const part of parts) {
     part.chapters.forEach((chapter, i) => {
-      total++
-      if (chapter.state === 'готова') done++
       const partCell = i === 0 ? `.${part.chapters.length}+| xref:${part.ref}[]\n` : ''
       const sp = chapter.subprojects.map((n) => `{sp-${n}}`).join(', ') || '—'
-      rows.push(`${partCell}| xref:${chapter.ref}[] | ${sp} | ${chapter.state}`)
+      rows.push(`${partCell}| xref:${chapter.ref}[] | ${sp}`)
     })
   }
   return [
-    '[cols="2,4,2,1"]',
+    '[cols="2,4,2"]',
     '|===',
-    '| Часть | Глава | Подпроекты | Текст',
+    '| Часть | Глава | Подпроекты',
     '',
     ...rows,
     '|===',
-    '',
-    `Готово глав: ${done} из ${total}.`,
   ].join('\n')
 }

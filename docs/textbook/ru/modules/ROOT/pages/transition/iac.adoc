@@ -225,7 +225,7 @@ include::example$repo/platform/components/crossplane/rbac.yaml[lines=3..24]
 API платформы.
 
 [[iac-lessons]]
-=== 5.5.2.7 Цифры и уроки
+=== 5.5.2.7 Цифры и выводы
 
 [cols="3,1"]
 |===
@@ -240,9 +240,9 @@ API платформы.
   Выигрыш — со второй команды и в том, что команда больше не знает про CNPG, секреты и порядок миграций.
 * *go-templating против patch-and-transform.* Та же `Database` на patch-and-transform — 91 строка против 57. У него
   нет условий «создать ресурс, только если» — стадии `App` на нём не выразить.
-* *Короткие имена конфликтуют.* `kubectl get app` — это и наш `App`, и `Application` Argo CD. Сразу после установки
-  XRD кэш kubectl ещё не знает новый ресурс, и `app` уходит к Argo CD: первый прогон E2E десять минут не видел
-  готовый `App`. В скриптах — только полные имена (`apps.platform.hephaestus.ibikus.de`).
+* *Короткие имена конфликтуют.* `kubectl get app` — это и `App` платформы, и `Application` Argo CD. Сразу после
+  установки XRD кэш kubectl ещё не знает новый ресурс, и `app` уходит к Argo CD: команда честно ждёт готовности не того
+  ресурса. В скриптах — только полные имена (`apps.platform.hephaestus.ibikus.de`).
 
 [[iac-compare]]
 === 5.5.2.8 Crossplane, Helm, оператор

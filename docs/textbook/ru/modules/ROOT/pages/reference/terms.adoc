@@ -493,7 +493,7 @@
 | Список разрешённых лицензий | licence allow list | xref:acquire/licenses-sbom.adoc#lic-check[3.3.4.1]
 | Сплющенный POM | flattened POM | xref:transition/releases.adoc#ver-release-please[5.4.6.1]
 | Способствующий фактор | contributing factors | xref:support/postmortems.adoc#pm-causes[8.2.3]
-| Срок | lead time | xref:discover/backlog.adoc#bl-human[1.4.2.4]
+| Срок | lead time | xref:discover/backlog.adoc#bl-effort[1.4.2.4]
 | Срок жизни (TTL) | time to live | xref:design/storage-choice.adoc#store-kv[2.6.8.3]
 | Срочное изменение | emergency change | xref:transition/change-management.adoc#cm-itil[5.8.1]
 | Ссылка между спанами | span links | xref:deliver/observability.adoc#obs-outbox[7.1.4]
@@ -597,7 +597,7 @@
 | Чарт | chart | xref:operate/platform.adoc#pl-kustomize[6.1.7]
 | Частичный отказ | partial failure | xref:build/reliability.adoc#rel-what[4.4.1]
 | Чистая архитектура | Clean Architecture, Onion Architecture | xref:design/patterns.adoc#patterns-architecture[2.8.4]
-| Чистые часы | effort | xref:discover/backlog.adoc#bl-human[1.4.2.4]
+| Чистые часы | effort | xref:discover/backlog.adoc#bl-effort[1.4.2.4]
 |===
 
 .Ш

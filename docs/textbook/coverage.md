@@ -84,3 +84,10 @@
 | 3. Безопасность и поставка | OpenBao и External Secrets, cert-manager, Kyverno, Cosign и Trivy, GitHub Actions |
 | 4. Процессы и данные | Temporal, Debezium, Flyway, Valkey, Resilience4j, Testcontainers, Pact |
 | 5. Платформа для команд | Crossplane, Knative, Backstage, Chaos Mesh, flagd, Skaffold |
+
+# Голос книги
+
+Книга говорит с читателем, а не о работе над ней. Урок остаётся, дневник уходит: вместо «первая версия делала X, ревью нашло Y»
+пишем «если сделать X, случится Y, поэтому Z». Чего в примере нет, называем границей примера, без «пока». О работе с ИИ и об
+авторе говорят две главы, 0.2 и 0.6. За этим следит [`finished.py`](scripts/finished.py): каждая глава × каждый вид рабочей вставки. Истории о
+поломках сборки самой книги — в [`build-notes.adoc`](build-notes.adoc).

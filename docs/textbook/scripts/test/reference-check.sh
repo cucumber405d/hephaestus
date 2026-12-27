@@ -58,3 +58,14 @@ for page in sorted(pathlib.Path("docs/textbook/ru/modules/ROOT/pages").rglob("*.
 print("\n".join("FAIL  " + b for b in bad) or "ok    every Mermaid diagram keeps its texts in the PDF")
 sys.exit(1 if bad else 0)
 PY
+
+# The book speaks to its reader, not about our work on it: every chapter is held against every kind of working note
+python3 docs/textbook/scripts/finished.py
+notes=("Этого пока нет." "Так вышло по решению Dmitry." "Это нашло ревью, а ревью нашло многое." "Порт занят с 7 декабря 2026 года."
+       "Планы лежат в docs/superpowers." "При проверке вышло девять.")
+for note in "${notes[@]}"; do
+    rm -rf "$work/pages"; mkdir -p "$work/pages"
+    printf '= 1.1 Глава\n\n%s\n' "$note" > "$work/pages/chapter.adoc"
+    if python3 docs/textbook/scripts/finished.py "$work/pages" > /dev/null; then echo "FAIL  goes unnoticed: $note"; exit 1; fi
+done
+echo "ok    fixtures: each of the ${#notes[@]} kinds of working notes is reported"

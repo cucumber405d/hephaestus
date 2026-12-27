@@ -92,7 +92,7 @@ include::example$repo/docs/adr/README.md[lines=7..14]
 [[dec-log-choice]]
 === 2.2.2.1 Сайт или реестр
 
-Инструмент проверили на настоящих ADR {hephaestus} в декабре 2026 года:
+Проверка инструмента на настоящих ADR {hephaestus}:
 
 [cols="2,3"]
 |===
