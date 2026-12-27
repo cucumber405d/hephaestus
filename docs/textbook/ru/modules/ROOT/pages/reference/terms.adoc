@@ -3,7 +3,7 @@
 :description: Все термины книги с английским оригиналом и разделом, где дано определение.
 
 Как термин называется по-русски, как в оригинале и в каком разделе он объяснён. Если разделов несколько, первым
-стоит тот, что раньше в книге. Терминов в указателе: 554. Его собирает скрипт из текста глав, поэтому он не
+стоит тот, что раньше в книге. Терминов в указателе: 556. Его собирает скрипт из текста глав, поэтому он не
 отстаёт от книги.
 
 .А
@@ -114,7 +114,7 @@
 | Доменное событие | domain event | xref:intro/domain.adoc#domain-events[0.3.5], xref:discover/domain-discovery.adoc#dd-storming[1.2.1]
 | Доска | Blackboard | xref:design/patterns.adoc#patterns-architecture[2.8.4]
 | Доставка не менее одного раза | at-least-once | xref:design/data.adoc#data-outbox[2.6.3], xref:operate/scaling.adoc#sc2-noloss[6.2.8]
-| Дрейф | drift | xref:transition/iac.adoc[5.5]
+| Дрейф | drift | xref:intro/key-ideas.adoc#idea-desired[0.5.2], xref:transition/iac.adoc[5.5]
 |===
 
 .Е
@@ -127,7 +127,7 @@
 .Ж
 [cols="4,4,2"]
 |===
-| Желаемое состояние | desired state | xref:transition/iac.adoc[5.5]
+| Желаемое состояние | desired state | xref:intro/key-ideas.adoc#idea-desired[0.5.2], xref:transition/iac.adoc[5.5]
 | Жизненный цикл | lifecycle | xref:intro/lifecycle-map.adoc#lifecycle-what[0.4.1]
 | Журнал аудита | Audit Trail | xref:design/patterns.adoc#patterns-security[2.8.9]
 | Журнал предзаписи | write-ahead log | xref:design/data.adoc#data-cdc[2.6.4]
@@ -163,8 +163,7 @@
 .И
 [cols="4,4,2"]
 |===
-| Идемпотентность | idempotency | xref:build/spring-service.adoc#spring-tx[4.2.6]
-| Идемпотентный получатель | Idempotent Receiver | xref:design/patterns.adoc#patterns-security[2.8.9], xref:build/service-communication.adoc#comm-consumers[4.3.7], xref:build/reliability.adoc#rel-idempotent[4.4.10]
+| Идемпотентный получатель | Idempotent Receiver | xref:design/patterns.adoc#patterns-security[2.8.9], xref:build/reliability.adoc#rel-idempotent[4.4.10]
 | Издатель — подписчик | Publish / Subscribe | xref:design/patterns.adoc#patterns-distributed[2.8.5]
 | Изменение | change | xref:transition/change-management.adoc[5.8]
 | Инверсия управления | Inversion of Control | xref:design/patterns.adoc#patterns-testing[2.8.10]
@@ -212,6 +211,7 @@
 | Контрактный тест | contract test | xref:design/api-and-contracts.adoc[2.5], xref:design/api-and-contracts.adoc[2.5.4.1], xref:build/testing.adoc#test-levels[4.8.1.1]
 | Контроллер допуска | admission controller | xref:transition/supply-chain.adoc#sc-why[5.3.1]
 | Контроллер страницы | Page Controller | xref:design/patterns.adoc#patterns-ui[2.8.8]
+| Контроллером | controller | xref:intro/key-ideas.adoc#idea-reconcile[0.5.3]
 | Конфиденциальность, целостность, доступность | Confidentiality, Integrity, Availability, CIA | xref:design/patterns.adoc#patterns-security[2.8.9]
 | Конформист | conformist | xref:intro/domain.adoc#domain-map[0.3.4], xref:design/strategic-ddd.adoc#ddd-patterns[2.3.3.1]
 | Критерии приёмки | acceptance criteria | xref:discover/requirements.adoc#rq-stories[1.3.1]
@@ -264,7 +264,7 @@
 .Н
 [cols="4,4,2"]
 |===
-| Наблюдаемое состояние | observed state | xref:transition/iac.adoc[5.5]
+| Наблюдаемое состояние | observed state | xref:intro/key-ideas.adoc#idea-desired[0.5.2], xref:transition/iac.adoc[5.5]
 | Наблюдатель | Observer | xref:design/patterns.adoc[2.8.3.3]
 | Надзирающий агент | Supervisor / Critic Agent | xref:design/patterns.adoc[2.8.11.2]
 | Нарезка документов | Document Chunking Strategy | xref:design/patterns.adoc[2.8.11.3]
@@ -307,6 +307,7 @@
 | Одновременные запросы | in-flight requests | xref:operate/scaling.adoc#sc2-knative[6.2.10]
 | Окно изменений | change window | xref:transition/change-management.adoc#cm-freeze[5.8.5]
 | Окно контекста | context window | xref:build/ai-service.adoc#ai-terms[4.11.1]
+| Операция идемпотентна | idempotent | xref:build/reliability.adoc#rel-retry[4.4.3]
 | Оптимистическая блокировка | optimistic locking | xref:design/data.adoc#data-es[2.6.5], xref:build/spring-service.adoc#spring-locking[4.2.7], xref:build/cqrs-es.adoc#es-command[4.5.3]
 | Опубликованный язык | published language | xref:design/strategic-ddd.adoc#ddd-patterns[2.3.3.1]
 | Орган согласования | change authority | xref:transition/change-management.adoc#cm-itil[5.8.1]
@@ -586,6 +587,7 @@
 | Цепочки и графы выполнения | Chain / Graph Execution | xref:design/patterns.adoc[2.8.11.4]
 | Цикл восприятия и действия | Perception-Action Loop, Sense–Think–Act | xref:design/patterns.adoc[2.8.11.2]
 | Цикл обратной связи | Reflection Loop | xref:design/patterns.adoc[2.8.11.2]
+| Цикл сверки | reconcile loop | xref:intro/key-ideas.adoc#idea-reconcile[0.5.3]
 |===
 
 .Ч
