@@ -32,16 +32,6 @@ link:{w-observability}[*Наблюдаемость*] (*_observability_*) — с�
 Сигналы ценны *вместе*. Метрика показывает, что система стала медленной, трасса — какой запрос был медленным и где,
 а логи этой трассы — что при этом произошло. Трассу и логи связывает общий идентификатор трассы.
 
-[TIP]
-.В {hephaestus}
-====
-{sp-11} — сага заказа из {sp-10} (глава xref:build/reliability.adoc#rel-saga[4.4.8]) с полной телеметрией:
-link:{gh-blob}/11-observability/docs/architecture.md[`architecture.md`],
-link:{gh-blob}/11-observability/docs/learning-notes.md[`learning-notes.md`]. На платформе тот же стек работает в
-компоненте `observability` (`grafana.localtest.me`). Метрики кластера для правил SLO и анализа выкатки собирает
-kube-prometheus-stack из {sp-20}, глава xref:deliver/slo.adoc[7.2].
-====
-
 [[obs-stack]]
 == 7.1.1 OpenTelemetry и стек LGTM
 

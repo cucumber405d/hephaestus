@@ -19,16 +19,6 @@ link:{w-llm}[*Большая языковая модель*] (*_large language m
 правил и цен, каждый раз отвечает немного иначе и ошибается тем же уверенным тоном, каким говорит правду. Глава
 показывает, как построить вокруг такой части сервис, на который можно положиться.
 
-[TIP]
-.В {hephaestus}
-====
-{sp-31}: помощник мастерской отвечает по справочнику кузнеца и каталогу. Модель работает локально через Ollama.
-Устройство — link:{gh-blob}/31-ai-advisor/docs/architecture.md[`architecture.md`], уроки —
-link:{gh-blob}/31-ai-advisor/docs/learning-notes.md[`learning-notes.md`], решения —
-link:{gh-blob}/docs/adr/0046-model-proposes-human-confirms.md[ADR-0046] и
-link:{gh-blob}/docs/adr/0047-judge-the-model-by-code.md[ADR-0047].
-====
-
 [[ai-terms]]
 == 4.11.1 Слова, без которых не обойтись
 

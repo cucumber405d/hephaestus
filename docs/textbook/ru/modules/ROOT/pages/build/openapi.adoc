@@ -17,15 +17,6 @@
 интерфейсы и DTO → контроллеры, которые их реализуют → тесты, сверяющие ответы с контрактом → Swagger UI в сервисе
 → тот же контракт в портале разработчика.
 
-[TIP]
-.В {hephaestus}
-====
-{sp-02}: контракт
-link:{gh-blob}/02-rest-service/catalog/src/main/resources/static/catalog-api.yaml[`catalog-api.yaml`], Swagger UI
-на `http://localhost:8080/swagger-ui/index.html` при запуске с профилем `local`, готовые запросы —
-link:{gh-blob}/02-rest-service/requests.http[`requests.http`]. {sp-27}: контракт каталога в портале Backstage.
-====
-
 [[openapi-what]]
 == 4.2.11.1 Что такое OpenAPI и Swagger UI
 

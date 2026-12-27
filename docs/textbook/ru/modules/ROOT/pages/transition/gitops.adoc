@@ -58,16 +58,6 @@ Argo зрелым. Сегодня это один из двух самых из�
 В {hephaestus} этот агент разворачивает всю платформу, а описание — каталог `platform/` и манифесты подпроектов в
 репозитории на GitHub.
 
-[TIP]
-.В {hephaestus}
-====
-{sp-05}: link:{gh-blob}/05-platform-gitops/docs/architecture.md[`architecture.md`],
-link:{gh-blob}/05-platform-gitops/docs/learning-notes.md[`learning-notes.md`]; платформа — link:{gh-tree}/platform[`platform/`].
-Об операторах и Gateway API, которые Argo CD здесь устанавливает, рассказывает глава xref:operate/platform.adoc[6.1], о
-секретах в GitOps — глава xref:operate/secrets-certs.adoc[6.3], о постепенной выкатке — глава
-xref:transition/rollout-strategies.adoc[5.7].
-====
-
 [[go-pull]]
 == 5.6.1 Вытягивание вместо заталкивания
 

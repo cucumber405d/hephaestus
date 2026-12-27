@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import de.ibikus.appa.hephaestus.security.ordering.application.fakes.FakeInventory;
 import de.ibikus.appa.hephaestus.security.ordering.application.fakes.InMemoryOrderRepository;
+import de.ibikus.appa.hephaestus.security.ordering.domain.AuditEntry;
+import de.ibikus.appa.hephaestus.security.ordering.domain.AuditEntry.Action;
 import de.ibikus.appa.hephaestus.security.ordering.domain.InsufficientStockException;
 import de.ibikus.appa.hephaestus.security.ordering.domain.InvalidValueException;
 import de.ibikus.appa.hephaestus.security.ordering.domain.InventoryUnavailableException;
@@ -27,8 +29,8 @@ class OrderServiceTest {
 
     private final FakeInventory inventory = new FakeInventory();
     private final InMemoryOrderRepository orders = new InMemoryOrderRepository();
-    private final OrderService service =
-            new OrderService(inventory, orders, Clock.fixed(Instant.parse("2026-11-17T10:00:00Z"), ZoneOffset.UTC));
+    private final OrderService service = new OrderService(
+            inventory, orders, orders, Clock.fixed(Instant.parse("2026-11-17T10:00:00Z"), ZoneOffset.UTC));
 
     @Test
     void placedOrderIsConfirmedWithItsReservation() {
@@ -38,6 +40,16 @@ class OrderServiceTest {
         assertThat(order.customerId()).isEqualTo(ALICE);
         assertThat(order.reservationId()).isNotNull();
         assertThat(orders.findById(order.id())).contains(order);
+    }
+
+    @Test
+    void onlyForeignReadsAreRecorded() {
+        var id = service.place(ALICE, List.of(new OrderLine("ANVIL-01", 1))).id();
+
+        service.get(id, new Requester(ALICE, false));
+        service.get(id, new Requester("admin-sub", true));
+
+        assertThat(orders.audit()).containsExactly(ALICE + " ORDER_PLACED", "admin-sub FOREIGN_ORDER_READ");
     }
 
     @Test
@@ -181,7 +193,8 @@ class OrderServiceTest {
     @Test
     void aRepeatNeverReturnsTheOrderOfAnotherCustomer() {
         var lines = List.of(new OrderLine("ANVIL-01", 2));
-        orders.insertOrGet(orderOfBob(OrderService.orderIdFor(ALICE, "key-1", lines)));
+        var bobs = orderOfBob(OrderService.orderIdFor(ALICE, "key-1", lines));
+        orders.insertOrGet(bobs, new AuditEntry(bobs.createdAt(), "bob-sub", Action.ORDER_PLACED, bobs.id()));
 
         assertThatThrownBy(() -> service.place(ALICE, lines, Optional.of("key-1")))
                 .isInstanceOf(IllegalStateException.class)

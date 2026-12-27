@@ -16,14 +16,6 @@
 хранилищах, каждое под свою задачу. Предыдущие разделы главы обходились одним PostgreSQL. Здесь вопрос другой: когда
 его мало, чем его дополнить и во что это обойдётся.
 
-[TIP]
-.В {hephaestus}
-====
-{sp-30}: карточки изделий в PostgreSQL и те же карточки в MongoDB, корзина в Valkey, поиск в OpenSearch, который
-наполняет Debezium. Решения — link:{gh-blob}/docs/adr/0042-storage-per-task.md[ADR-0042] и
-link:{gh-blob}/docs/adr/0043-search-as-cdc-projection.md[ADR-0043].
-====
-
 [[store-kinds]]
 == 2.6.8.1 Какие бывают хранилища
 

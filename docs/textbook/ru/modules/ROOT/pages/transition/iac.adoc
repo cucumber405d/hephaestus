@@ -24,15 +24,6 @@ link:{w-iac}[*Инфраструктура как код*] (*_infrastructure as 
 описанное оставалось правдой, xref:intro/key-ideas.adoc#idea-reconcile[*цикл сверки*].
 ====
 
-[TIP]
-.В {hephaestus}
-====
-{sp-04} — манифесты и Kustomize; {sp-05} — платформа под Argo CD (глава xref:transition/gitops.adoc[5.6]);
-{sp-25} — платформенные API на Crossplane: link:{gh-blob}/25-crossplane/docs/architecture.md[`architecture.md`],
-link:{gh-blob}/25-crossplane/docs/learning-notes.md[`learning-notes.md`],
-link:{gh-blob}/docs/adr/0035-crossplane-platform-apis.md[ADR-0035].
-====
-
 [#iac-terms]
 .Желаемое состояние
 Описать инфраструктуру можно двумя способами:

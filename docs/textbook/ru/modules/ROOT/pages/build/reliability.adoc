@@ -20,15 +20,6 @@
 заказ до конца или отменить сделанное, когда общей транзакции нет. В {sp-10} такая сага написана вручную, в {sp-17} она
 же перенесена на движок Temporal.
 
-[TIP]
-.В {hephaestus}
-====
-{sp-08}: три способа защитить один вызов —
-link:{gh-blob}/08-resilience/docs/learning-notes.md[`learning-notes.md`]. {sp-10}: outbox и сага в двух стилях —
-link:{gh-blob}/10-outbox-saga/docs/learning-notes.md[`learning-notes.md`]. {sp-17}: сага на Temporal и учения —
-link:{gh-blob}/17-workflow-orchestration/docs/learning-notes.md[`learning-notes.md`].
-====
-
 [[rel-what]]
 == 4.4.1 Что такое надёжность
 

@@ -3,7 +3,7 @@
 :description: Все термины книги с английским оригиналом и разделом, где дано определение.
 
 Как термин называется по-русски, как в оригинале и в каком разделе он объяснён. Если разделов несколько, первым
-стоит тот, что раньше в книге. Терминов в указателе: 563. Его собирает скрипт из текста глав, поэтому он не
+стоит тот, что раньше в книге. Терминов в указателе: 565. Его собирает скрипт из текста глав, поэтому он не
 отстаёт от книги.
 
 .А
@@ -129,7 +129,7 @@
 |===
 | Желаемое состояние | desired state | xref:intro/key-ideas.adoc#idea-desired[0.5.2], xref:transition/iac.adoc[5.5]
 | Жизненный цикл | lifecycle | xref:intro/lifecycle-map.adoc#lifecycle-what[0.4.1]
-| Журнал аудита | Audit Trail | xref:design/patterns.adoc#patterns-security[2.8.9]
+| Журнал аудита | Audit Trail | xref:design/threat-modeling.adoc#tm-r[2.7.3.3], xref:design/patterns.adoc#patterns-security[2.8.9]
 | Журнал предзаписи | write-ahead log | xref:design/data.adoc#data-cdc[2.6.4]
 | Журнал решений | decision log | xref:design/decisions.adoc#dec-log4brains[2.2.2]
 | Журнал событий | event store | xref:design/data.adoc#data-es[2.6.5]
@@ -302,6 +302,7 @@
 | Объектное хранилище | object storage | xref:operate/backup-dr.adoc#dr-store[6.4.6.1]
 | Ограждающий токен | fencing token | xref:design/patterns.adoc#patterns-distributed[2.8.5]
 | Ограждения | Guardrails, Output Validation | xref:design/patterns.adoc[2.8.11.4]
+| Ограничение частоты | rate limiting | xref:design/threat-modeling.adoc#tm-d[2.7.3.5]
 | Ограниченный контекст | bounded context | xref:intro/domain.adoc#domain-contexts[0.3.3], xref:design/strategic-ddd.adoc#ddd-contexts[2.3.2]
 | Ограничитель частоты запросов | rate limiter | xref:design/patterns.adoc#patterns-distributed[2.8.5], xref:build/reliability.adoc#rel-bulkhead[4.4.5], xref:transition/ci.adoc#ci-cache[5.1.5]
 | Одиночка | Singleton | xref:design/patterns.adoc[2.8.3.1]
@@ -325,6 +326,7 @@
 | Офсет | offsets | xref:build/service-communication.adoc#comm-consumers[4.3.7]
 | Оценка | estimation | xref:discover/backlog.adoc#bl-priority[1.4.2]
 | Оценка | evaluation | xref:build/ai-service.adoc#ai-tests[4.11.7]
+| Оценочные карты | scorecards | xref:deliver/developer-portal.adoc#dp-next[7.3.10]
 | Очередь сообщений и outbox | Message Queue, Transactional Outbox | xref:design/data.adoc#data-outbox[2.6.3], xref:design/patterns.adoc#patterns-distributed[2.8.5]
 | Ошибки аутентификации и авторизации | improper authentication & authorization | xref:design/owasp-cloud-native.adoc#cnas-3[2.10.4]
 |===

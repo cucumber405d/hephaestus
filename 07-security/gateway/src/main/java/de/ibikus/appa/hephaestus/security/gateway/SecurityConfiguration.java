@@ -7,6 +7,7 @@ import java.util.Set;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -29,6 +30,7 @@ import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
 import org.springframework.security.oauth2.jwt.JwtDecoderFactory;
 import org.springframework.security.oauth2.jwt.JwtIssuerValidator;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
 import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
@@ -55,7 +57,12 @@ import org.springframework.session.SessionIdGenerator;
 class SecurityConfiguration {
 
     @Bean
-    SecurityFilterChain bff(HttpSecurity http, ClientRegistrationRepository registrations) throws Exception {
+    SecurityFilterChain bff(
+            HttpSecurity http,
+            ClientRegistrationRepository registrations,
+            StringRedisTemplate redis,
+            @Value("${shop.rate-limit-per-minute}") int perMinute)
+            throws Exception {
         var authorizationRequests = new DefaultOAuth2AuthorizationRequestResolver(
                 registrations, OAuth2AuthorizationRequestRedirectFilter.DEFAULT_AUTHORIZATION_REQUEST_BASE_URI);
         // PKCE also for a confidential client: a stolen authorization code is useless without the verifier
@@ -81,6 +88,8 @@ class SecurityConfiguration {
                 // Local logout (POST /logout with the CSRF header): ends the gateway session. The Keycloak SSO
                 // session stays, the next login goes through without a password form.
                 .logout(logout -> logout.logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler()));
+        // Behind the authorization: only calls that would go on to a backend are counted
+        http.addFilterAfter(new RateLimitFilter(redis, perMinute), AuthorizationFilter.class);
         return http.build();
     }
 

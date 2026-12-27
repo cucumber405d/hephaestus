@@ -11,7 +11,7 @@
 идею второй: раз запись ведётся строками журнала, читать удобнее из другого места. Одна модель, чтобы решать, другая —
 чтобы показывать. Это и есть *CQRS*.
 
-Цена у подхода заметная, и глава о ней честно говорит. Для списка категорий он не нужен. Для наряда в кузнице, где
+Цена у подхода заметная. Для списка категорий он не нужен. Для наряда в кузнице, где
 спросят «кто, когда и почему отменил», он в самый раз.
 
 Глава xref:design/data.adoc#data-es[2.6.5] объяснила, *что* такое event sourcing и CQRS и чем они платят за свои
@@ -23,16 +23,6 @@
 ====
 Событие в журнале не исправляют, а дописывают следующее: это xref:intro/key-ideas.adoc#idea-immutable[*неизменяемость*], та же, что у `record` и у
 коммита.
-====
-
-[TIP]
-.В {hephaestus}
-====
-{sp-16}: forge-service на журнале событий в PostgreSQL —
-link:{gh-blob}/16-cqrs-event-sourcing/docs/architecture.md[`architecture.md`],
-link:{gh-blob}/16-cqrs-event-sourcing/docs/learning-notes.md[`learning-notes.md`]; решения —
-link:{gh-blob}/docs/adr/0018-global-order-by-transaction-id.md[ADR-0018] и
-link:{gh-blob}/docs/adr/0019-journal-as-outbox.md[ADR-0019].
 ====
 
 [[es-what]]

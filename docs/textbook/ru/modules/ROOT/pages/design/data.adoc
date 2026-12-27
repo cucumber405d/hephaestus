@@ -17,14 +17,6 @@
 вопросы по порядку, от простого к сложному, на подпроектах, где каждый следующий шаг вырос из ограничения
 предыдущего.
 
-[TIP]
-.В {hephaestus}
-====
-{sp-02} — схема и миграции; {sp-09} — проблема двойной записи; {sp-10} — outbox; {sp-15} — доставка через CDC;
-{sp-16} — event sourcing и CQRS. Решения — ADR
-link:{gh-blob}/docs/adr/0015-outbox-delivery-by-cdc.md[0015]–link:{gh-blob}/docs/adr/0019-journal-as-outbox.md[0019].
-====
-
 [[data-what]]
 == 2.6.1 Что это такое
 

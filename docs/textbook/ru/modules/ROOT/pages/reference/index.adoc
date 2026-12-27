@@ -5,3 +5,4 @@
 
 * xref:reference/terms.adoc[]
 * xref:reference/subprojects.adoc[]
+* xref:reference/code.adoc[]

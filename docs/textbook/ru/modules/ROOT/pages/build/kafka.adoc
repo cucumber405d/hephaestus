@@ -12,14 +12,6 @@
 
 Java здесь почти не будет. Всё, что вы увидите в терминале, ваш код делает теми же запросами.
 
-[TIP]
-.В {hephaestus}
-====
-Kafka из {sp-09}: link:{gh-blob}/09-events-kafka/compose.yaml[`compose.yaml`], сценарии с готовыми сервисами —
-link:{gh-blob}/09-events-kafka/docs/start.md[`docs/start.md`]. На платформе её ставит Strimzi:
-link:{gh-blob}/platform/components/kafka/kafka.yaml[`kafka.yaml`].
-====
-
 [[kafka-parts]]
 == 4.3.12.1 Из чего состоит Kafka
 
@@ -299,7 +291,7 @@ Partition:2	Offset:1	clara	order 8
 docker compose -p hephaestus-09 down -v
 ----
 
-Дальше то же самое стоит увидеть с настоящими сервисами: сбой, повторы, DLT и переотправку показывают сценарии 3–5 в
+Сбой, повторы, DLT и переотправку на настоящих сервисах показывают сценарии 3–5 в
 link:{gh-blob}/09-events-kafka/docs/start.md[`docs/start.md`].
 
 [[kafka-spring]]

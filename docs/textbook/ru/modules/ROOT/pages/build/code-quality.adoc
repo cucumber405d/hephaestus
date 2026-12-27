@@ -16,15 +16,6 @@
 ничего не проверяет. В {sp-22} такие проверки собраны в один профиль корневого POM. Строгий режим включён в {sp-02},
 а отчёт строится по всему монорепозиторию.
 
-[TIP]
-.В {hephaestus}
-====
-{sp-22}: профиль `quality`, отчёт, SonarQube и Renovate —
-link:{gh-blob}/22-quality-gates/docs/architecture.md[`architecture.md`], цифры и выводы —
-link:{gh-blob}/22-quality-gates/docs/learning-notes.md[`learning-notes.md`]. Обновления зависимостей (Renovate) — в
-главе xref:acquire/dependencies.adoc[3.2].
-====
-
 [[qa-what]]
 == 4.9.1 Уровни проверки
 

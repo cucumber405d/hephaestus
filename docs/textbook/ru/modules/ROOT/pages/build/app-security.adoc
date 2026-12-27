@@ -18,14 +18,6 @@
 *кто* к ним пришёл и *что* ему можно: пользователь входит через Keycloak, браузер получает только cookie сессии,
 шлюз превращает её в токен, а каждый сервис проверяет токен сам.
 
-[TIP]
-.В {hephaestus}
-====
-{sp-07}: шлюз-BFF, заказы и склад под Keycloak —
-link:{gh-blob}/07-security/docs/architecture.md[`architecture.md`],
-link:{gh-blob}/07-security/docs/learning-notes.md[`learning-notes.md`].
-====
-
 [[sec-what]]
 == 4.6.1 Кто и что можно
 
@@ -101,7 +93,7 @@ link:{w-xss}[XSS] — внедрённый на страницу чужой ск
 
 [source,java]
 ----
-include::example$07/gateway/src/main/java/de/ibikus/appa/hephaestus/security/gateway/SecurityConfiguration.java[lines=57..85]
+include::example$07/gateway/src/main/java/de/ibikus/appa/hephaestus/security/gateway/SecurityConfiguration.java[lines=59..94]
 ----
 
 * *Вход — `oauth2Login`*, поток Authorization Code с PKCE, конфиденциальный клиент `shop-gateway`.
@@ -264,7 +256,7 @@ include::example$07/ordering/src/main/java/de/ibikus/appa/hephaestus/security/or
 
 [source,java]
 ----
-include::example$07/ordering/src/main/java/de/ibikus/appa/hephaestus/security/ordering/application/service/OrderService.java[lines=94..99]
+include::example$07/ordering/src/main/java/de/ibikus/appa/hephaestus/security/ordering/application/service/OrderService.java[lines=99..109]
 ----
 
 * *Чужой заказ — `404`, а не `403`.* Ответ `403` подтвердил бы, что заказ с таким номером существует, и номера
@@ -323,9 +315,9 @@ include::example$07/k8s/network-policies.yaml[lines=1..37]
 Это два независимых слоя — как link:{w-firewall}[межсетевой экран] и пропуск. Сеть сужает поверхность атаки: к
 складу снаружи не подключиться вовсе. Токен проверяет права: под внутри разрешённого направления всё равно
 предъявляет токен. Оба слоя вместе — это *нулевое доверие* (*_zero trust_*) внутри namespace: соседству в сети не
-доверяют. Следующий шаг — взаимный TLS между сервисами (*_mTLS_*) в service mesh ({sp-19}, глава
-xref:operate/platform.adoc[6.1]); секреты клиентов из OpenBao вместо Git — {sp-21}, глава
-xref:operate/secrets-certs.adoc[6.3].
+доверяют. Дальше по той же дороге лежат взаимный TLS между сервисами (*_mTLS_*) в service mesh ({sp-19}, глава
+xref:operate/platform.adoc[6.1]); и секреты клиентов из OpenBao вместо Git ({sp-21}, глава
+xref:operate/secrets-certs.adoc[6.3]).
 
 [[sec-sources]]
 == 4.6.11 Источники

@@ -4,7 +4,7 @@
 # GATEWAY_CONNECT_TIMEOUT, GATEWAY_READ_TIMEOUT (defaults 1 s and 5 s),
 # OAUTH2_ISSUER (public "iss"), OAUTH2_AUTHORIZATION_URI (public: the browser goes there),
 # OAUTH2_TOKEN_URI and OAUTH2_JWK_SET_URI (internal: only the gateway talks to them), SHOP_GATEWAY_CLIENT_SECRET,
-# REDIS_URL (the session store).
+# REDIS_URL (the session store and the rate counters), RATE_LIMIT_PER_MINUTE (API requests per user, default 300).
 spring:
   application:
     name: gateway
@@ -92,6 +92,8 @@ server:
 shop:
   oauth2:
     issuer: ${OAUTH2_ISSUER}
+  # Per user, over all replicas (RateLimitFilter); above it the API answers 429 with Retry-After
+  rate-limit-per-minute: ${RATE_LIMIT_PER_MINUTE:300}
 
 management:
   endpoint:

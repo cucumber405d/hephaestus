@@ -16,13 +16,6 @@
 *что* сделано, но молчит о том, какие были варианты и чем за выбор заплатили. Без записи решение либо боятся трогать,
 либо переделывают и повторяют старые ошибки.
 
-[TIP]
-.В {hephaestus}
-====
-Решения — в link:{gh-tree}/docs/adr[`docs/adr`], правила — link:{gh-blob}/docs/adr/0000-use-madr.md[ADR-0000];
-проверки структуры — {sp-02} (ArchUnit) и {sp-13} (Spring Modulith).
-====
-
 [[dec-adr]]
 == 2.2.1 ADR, формат MADR
 
@@ -161,8 +154,8 @@ include::example$repo/docs/adr/scripts/adr_check.py[tag=status]
 include::example$13/legacy/src/test/java/de/ibikus/appa/hephaestus/monolith/legacy/LegacyStructureTest.java[tag=verify]
 ----
 
-Тест на старом монолите закрепляет известные нарушения: если кто-то случайно «починит» монолит, тест упадёт —
-картинка «до» нужна учебнику. Подробно — глава xref:design/architecture-styles.adoc#styles-modular[2.4.3].
+Тест на старом монолите закрепляет известные нарушения: если кто-то случайно «починит» монолит, тест упадёт. Так
+видно, что изменилось при переходе к модулям. Подробно — глава xref:design/architecture-styles.adoc#styles-modular[2.4.3].
 
 Связка «ADR + проверка» — лучшая форма решения: ADR объясняет *почему*, тест гарантирует *что*. Раздел
 «Подтверждение» в шаблоне MADR как раз и спрашивает, какой тест это проверяет.

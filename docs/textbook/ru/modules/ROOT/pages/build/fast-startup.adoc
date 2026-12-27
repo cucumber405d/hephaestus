@@ -18,15 +18,6 @@
 image (исполняемого файла без JVM), и каждый вариант измерен на одном ноутбуке и в kind. Глава объясняет, что делает
 каждый способ, сколько он даёт и чем за это платят.
 
-[TIP]
-.В {hephaestus}
-====
-{sp-18}: каталог из {sp-02} в пяти вариантах —
-link:{gh-blob}/18-fast-startup/docs/architecture.md[`architecture.md`], замеры и выводы —
-link:{gh-blob}/18-fast-startup/docs/learning-notes.md[`learning-notes.md`], решение —
-link:{gh-blob}/docs/adr/0024-default-startup-path.md[ADR-0024].
-====
-
 [[fs-why]]
 == 4.7.1 Куда уходит старт
 

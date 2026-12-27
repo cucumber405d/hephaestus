@@ -27,18 +27,7 @@ radius_*) — долю пользователей, которых заденет
 
 Первые два работают на уровне *версий* (поды, трафик), третий — на уровне *поведения* внутри одной версии.
 
-[TIP]
-.В {hephaestus}
-====
-Canary и blue-green — {sp-20}: link:{gh-blob}/20-progressive-delivery/docs/architecture.md[`architecture.md`],
-учения — link:{gh-blob}/20-progressive-delivery/docs/learning-notes.md[`learning-notes.md`],
-link:{gh-blob}/docs/adr/0027-progressive-delivery-argo-rollouts.md[ADR-0027]. Флаги — {sp-23}:
-link:{gh-blob}/23-feature-flags/docs/architecture.md[`architecture.md`],
-link:{gh-blob}/23-feature-flags/docs/learning-notes.md[`learning-notes.md`],
-link:{gh-blob}/docs/adr/0033-feature-flags-openfeature-flagd.md[ADR-0033]. SLO и бюджет ошибок {sp-20} — глава
-xref:deliver/slo.adoc[7.2]. Замеры главы сделаны на учебном сервисе заказов: *Ordering* принимает заказ и вызывает
-*Inventory*, который хранит остатки.
-====
+Замеры главы сделаны на сервисе заказов {sp-20}: *Ordering* принимает заказ и вызывает *Inventory*, который хранит остатки.
 
 [[ro-rolling]]
 == 5.7.1 Отправная точка: rolling update

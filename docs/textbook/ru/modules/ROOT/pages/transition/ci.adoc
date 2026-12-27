@@ -24,15 +24,6 @@ xref:transition/rollout-strategies.adoc[5.7].
 переиспользуемые workflow и собственные composite actions. Глава разбирает их устройство и ошибки, на которых оно
 выросло.
 
-[TIP]
-.В {hephaestus}
-====
-Все файлы — в link:{gh-tree}/.github[`.github/`]. Порядок задач, права и публикация образа подробно описаны в
-{sp-03} (link:{gh-blob}/03-containers-ci/docs/learning-notes.md[`learning-notes.md`], раздел «CI и GHCR»), ответы
-на вопросы по ходу работы — в link:{gh-blob}/docs/textbook/questions.md[`questions.md`], раздел «GitHub Actions».
-Сами образы — тема главы xref:transition/images.adoc[5.2].
-====
-
 [[ci-terms]]
 == 5.1.1 Словарь GitHub Actions
 

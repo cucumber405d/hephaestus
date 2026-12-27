@@ -552,6 +552,7 @@ ext:
           - gateway/src/test/java/**/GatewayBffIT.java
           - gateway/src/main/java/**/gateway/SecurityConfiguration.java
           - gateway/src/main/java/**/gateway/KeycloakHttp.java
+          - gateway/src/main/java/**/gateway/RateLimitFilter.java
           - keycloak/hephaestus-realm.json
           - k8s/network-policies.yaml
           - ordering/src/main/resources/application.yaml
@@ -560,6 +561,8 @@ ext:
           - ordering/src/main/java/**/domain/Requester.java
           - ordering/src/main/java/**/service/OrderService.java
           - ordering/src/main/java/**/inventory/InventoryClientConfiguration.java
+          - ordering/src/main/java/**/persistence/JpaOrderRepository.java
+          - ordering/src/main/resources/db/migration/V2__audit.sql
         into: modules/ROOT/examples/07
     - scan:
         dir: 22-quality-gates

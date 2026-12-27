@@ -24,14 +24,6 @@
 меняет. К этой мысли глава возвращается не раз.
 ====
 
-[TIP]
-.В {hephaestus}
-====
-{sp-06}: шлюз, заказы и склад по HTTP —
-link:{gh-blob}/06-service-communication/docs/learning-notes.md[`learning-notes.md`]. {sp-09}: заказы и уведомления
-через Kafka — link:{gh-blob}/09-events-kafka/docs/learning-notes.md[`learning-notes.md`].
-====
-
 [[comm-what]]
 == 4.3.1 Синхронно и асинхронно
 

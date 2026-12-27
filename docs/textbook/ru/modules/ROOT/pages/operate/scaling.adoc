@@ -18,20 +18,6 @@ Kubernetes умеет это автоматически: *автомасштаб
 желаемое число реплик; дальше работает обычный xref:intro/key-ideas.adoc#idea-reconcile[цикл сверки]. Глава отвечает на два вопроса: *какой* сигнал выбрать и что ещё сломается, когда реплик станет больше. Опыт
 {sp-12}: ломается не сам сервис, а всё вокруг — база, квоты, правила выселения, Argo CD.
 
-[TIP]
-.В {hephaestus}
-====
-{sp-12}: link:{gh-blob}/12-scaling-operations/docs/architecture.md[`architecture.md`], выводы —
-link:{gh-blob}/12-scaling-operations/docs/learning-notes.md[`learning-notes.md`], решения —
-link:{gh-blob}/docs/adr/0002-autoscaling-keda-kafka-lag.md[ADR-0002],
-link:{gh-blob}/docs/adr/0003-no-loss-on-scaling-and-rollouts.md[ADR-0003],
-link:{gh-blob}/docs/adr/0008-connection-budget.md[ADR-0008]. Knative — {sp-26}:
-link:{gh-blob}/26-knative/docs/architecture.md[`architecture.md`],
-link:{gh-blob}/26-knative/docs/learning-notes.md[`learning-notes.md`],
-link:{gh-blob}/docs/adr/0036-knative-serverless.md[ADR-0036]. Как быстрый старт ускоряет реакцию на нагрузку —
-глава xref:build/fast-startup.adoc#fs-k8s[4.7.7].
-====
-
 [[sc2-signal]]
 == 6.2.1 Сигнал: CPU или очередь
 

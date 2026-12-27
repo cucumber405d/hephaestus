@@ -1,0 +1,276 @@
+= 10.3 Код и решения к главам
+:description: Для каждой главы книги: подпроекты Hephaestus, где лежит её код, документы с устройством и выводами и записанные архитектурные решения.
+
+В главах код показан кусками. Здесь перечислено, где он лежит целиком, где описано устройство примера и какие решения
+за ним стоят. Числа в столбце «Решения» — номера ADR; что это такое, рассказывает глава xref:design/decisions.adoc[2.2].
+
+[cols="1,2,4,2"]
+|===
+| Глава | Подпроекты | Документы и файлы | Решения
+
+| xref:intro/domain.adoc[0.3]
+| —
+| link:{gh-blob}/docs/domain.md[`domain.md`]
+| —
+
+| xref:discover/business-goals.adoc[1.1]
+| {sp-12}
+| —
+| link:{gh-blob}/docs/adr/0001-peak-sale-success-criteria.md[0001]
+
+| xref:discover/domain-discovery.adoc[1.2]
+| —
+| link:{gh-blob}/docs/domain.md[`domain.md`]
+| —
+
+| xref:discover/requirements.adoc[1.3]
+| {sp-28}, {sp-12}, {sp-20}, {sp-22}
+| —
+| —
+
+| xref:discover/backlog.adoc[1.4]
+| —
+| link:{gh-blob}/docs/technology-catalog.md[`technology-catalog.md`]
+| —
+
+| xref:design/architecture-as-code.adoc[2.1]
+| {sp-13}
+| link:{gh-blob}/docs/architecture/workspace.dsl[`workspace.dsl`], link:{gh-blob}/docs/arc42/README.md[документ arc42]
+| link:{gh-blob}/docs/adr/0045-architecture-model-and-arc42.md[0045]
+
+| xref:design/decisions.adoc[2.2]
+| {sp-02}, {sp-13}
+| —
+| link:{gh-blob}/docs/adr/0000-use-madr.md[0000]
+
+| xref:design/strategic-ddd.adoc[2.3]
+| {sp-13}, {sp-02}, {sp-14}
+| link:{gh-blob}/docs/domain.md[`domain.md`]
+| —
+
+| xref:design/architecture-styles.adoc[2.4]
+| {sp-13}, {sp-02}, {sp-06}, {sp-10}, {sp-14}
+| —
+| link:{gh-blob}/docs/adr/0009-strangler-fig-new-to-new.md[0009], link:{gh-blob}/docs/adr/0010-module-boundaries-and-events.md[0010], link:{gh-blob}/docs/adr/0011-anti-corruption-layers.md[0011]
+
+| xref:design/data.adoc[2.6]
+| {sp-02}, {sp-09}, {sp-10}, {sp-15}, {sp-16}
+| —
+| link:{gh-blob}/docs/adr/0015-outbox-delivery-by-cdc.md[0015], link:{gh-blob}/docs/adr/0019-journal-as-outbox.md[0019]
+
+| xref:design/storage-choice.adoc[2.6.8]
+| {sp-30}
+| —
+| link:{gh-blob}/docs/adr/0042-storage-per-task.md[0042], link:{gh-blob}/docs/adr/0043-search-as-cdc-projection.md[0043]
+
+| xref:design/threat-modeling.adoc[2.7]
+| {sp-07}, {sp-19}, {sp-21}
+| link:{gh-blob}/docs/security/threat-model.md[модель угроз], link:{gh-blob}/docs/security/asvs-l1.md[проверка по ASVS]
+| link:{gh-blob}/docs/adr/0050-audit-trail-in-the-order-transaction.md[0050], link:{gh-blob}/docs/adr/0051-rate-limit-in-the-gateway.md[0051]
+
+| xref:design/cloud-native.adoc[2.9]
+| —
+| link:{gh-blob}/docs/twelve-factor-audit.md[`twelve-factor-audit.md`]
+| link:{gh-blob}/docs/adr/0039-twelve-factor-living-audit.md[0039]
+
+| xref:acquire/stack.adoc[3.1]
+| {sp-01}, {sp-02}, {sp-03}, {sp-04}
+| link:{gh-blob}/pom.xml[`pom.xml`]
+| link:{gh-blob}/docs/adr/0001-parent-inherits-spring-boot-starter-parent.md[0001]
+
+| xref:acquire/dependencies.adoc[3.2]
+| {sp-14}, {sp-22}
+| link:{gh-blob}/pom.xml[`pom.xml`], link:{gh-blob}/renovate.json[`renovate.json`]
+| —
+
+| xref:acquire/licenses-sbom.adoc[3.3]
+| {sp-21}, {sp-22}
+| —
+| —
+
+| xref:acquire/dev-environments.adoc[3.4]
+| {sp-02}, {sp-03}, {sp-05}, {sp-20}
+| —
+| —
+
+| xref:build/modern-java.adoc[4.1]
+| {sp-01}
+| link:{gh-blob}/01-modern-java/docs/learning-notes.md[выводы 01]
+| —
+
+| xref:build/spring-service.adoc[4.2]
+| {sp-02}
+| link:{gh-blob}/02-rest-service/docs/architecture.md[устройство 02], link:{gh-blob}/02-rest-service/docs/learning-notes.md[выводы 02]
+| —
+
+| xref:build/openapi.adoc[4.2.11]
+| {sp-02}, {sp-27}
+| link:{gh-blob}/02-rest-service/catalog/src/main/resources/static/catalog-api.yaml[`catalog-api.yaml`], link:{gh-blob}/02-rest-service/requests.http[`requests.http`]
+| —
+
+| xref:build/service-communication.adoc[4.3]
+| {sp-06}, {sp-09}
+| link:{gh-blob}/06-service-communication/docs/learning-notes.md[выводы 06], link:{gh-blob}/09-events-kafka/docs/learning-notes.md[выводы 09]
+| —
+
+| xref:build/kafka.adoc[4.3.12]
+| {sp-09}
+| link:{gh-blob}/09-events-kafka/compose.yaml[`compose.yaml`], link:{gh-blob}/09-events-kafka/docs/start.md[запуск 09], link:{gh-blob}/platform/components/kafka/kafka.yaml[`kafka.yaml`]
+| —
+
+| xref:build/reliability.adoc[4.4]
+| {sp-08}, {sp-10}, {sp-17}
+| link:{gh-blob}/08-resilience/docs/learning-notes.md[выводы 08], link:{gh-blob}/10-outbox-saga/docs/learning-notes.md[выводы 10], link:{gh-blob}/17-workflow-orchestration/docs/learning-notes.md[выводы 17]
+| —
+
+| xref:build/cqrs-es.adoc[4.5]
+| {sp-16}
+| link:{gh-blob}/16-cqrs-event-sourcing/docs/architecture.md[устройство 16], link:{gh-blob}/16-cqrs-event-sourcing/docs/learning-notes.md[выводы 16]
+| link:{gh-blob}/docs/adr/0018-global-order-by-transaction-id.md[0018], link:{gh-blob}/docs/adr/0019-journal-as-outbox.md[0019]
+
+| xref:build/app-security.adoc[4.6]
+| {sp-07}
+| link:{gh-blob}/07-security/docs/architecture.md[устройство 07], link:{gh-blob}/07-security/docs/learning-notes.md[выводы 07]
+| —
+
+| xref:build/fast-startup.adoc[4.7]
+| {sp-18}, {sp-02}
+| link:{gh-blob}/18-fast-startup/docs/architecture.md[устройство 18], link:{gh-blob}/18-fast-startup/docs/learning-notes.md[выводы 18]
+| link:{gh-blob}/docs/adr/0024-default-startup-path.md[0024]
+
+| xref:build/testing.adoc[4.8]
+| {sp-02}, {sp-14}, {sp-28}, {sp-10}, {sp-12}, {sp-19}
+| —
+| link:{gh-blob}/docs/adr/0038-bdd-e2e-cucumber.md[0038], link:{gh-blob}/docs/adr/0004-load-generation-gatling.md[0004]
+
+| xref:build/code-quality.adoc[4.9]
+| {sp-22}
+| link:{gh-blob}/22-quality-gates/docs/architecture.md[устройство 22], link:{gh-blob}/22-quality-gates/docs/learning-notes.md[выводы 22]
+| —
+
+| xref:build/ai-service.adoc[4.11]
+| {sp-31}
+| link:{gh-blob}/31-ai-advisor/docs/architecture.md[устройство 31], link:{gh-blob}/31-ai-advisor/docs/learning-notes.md[выводы 31]
+| link:{gh-blob}/docs/adr/0046-model-proposes-human-confirms.md[0046], link:{gh-blob}/docs/adr/0047-judge-the-model-by-code.md[0047]
+
+| xref:transition/ci.adoc[5.1]
+| {sp-03}
+| link:{gh-tree}/.github[`.github`], link:{gh-blob}/03-containers-ci/docs/learning-notes.md[выводы 03]
+| —
+
+| xref:transition/images.adoc[5.2]
+| {sp-03}
+| link:{gh-blob}/03-containers-ci/docs/learning-notes.md[выводы 03]
+| —
+
+| xref:transition/supply-chain.adoc[5.3]
+| {sp-21}
+| link:{gh-blob}/21-supply-chain-secrets/docs/architecture.md[устройство 21], link:{gh-blob}/21-supply-chain-secrets/docs/learning-notes.md[выводы 21]
+| link:{gh-blob}/docs/adr/0029-signed-images-admission.md[0029]
+
+| xref:transition/releases.adoc[5.4]
+| {sp-14}, {sp-06}, {sp-19}
+| —
+| —
+
+| xref:transition/iac.adoc[5.5]
+| {sp-04}, {sp-05}, {sp-25}
+| link:{gh-blob}/25-crossplane/docs/architecture.md[устройство 25], link:{gh-blob}/25-crossplane/docs/learning-notes.md[выводы 25]
+| link:{gh-blob}/docs/adr/0035-crossplane-platform-apis.md[0035]
+
+| xref:transition/gitops.adoc[5.6]
+| {sp-05}
+| link:{gh-blob}/05-platform-gitops/docs/architecture.md[устройство 05], link:{gh-blob}/05-platform-gitops/docs/learning-notes.md[выводы 05], link:{gh-tree}/platform[`platform`]
+| —
+
+| xref:transition/rollout-strategies.adoc[5.7]
+| {sp-20}, {sp-23}
+| link:{gh-blob}/20-progressive-delivery/docs/architecture.md[устройство 20], link:{gh-blob}/20-progressive-delivery/docs/learning-notes.md[выводы 20], link:{gh-blob}/23-feature-flags/docs/architecture.md[устройство 23], link:{gh-blob}/23-feature-flags/docs/learning-notes.md[выводы 23]
+| link:{gh-blob}/docs/adr/0027-progressive-delivery-argo-rollouts.md[0027], link:{gh-blob}/docs/adr/0033-feature-flags-openfeature-flagd.md[0033]
+
+| xref:transition/change-management.adoc[5.8]
+| {sp-20}
+| —
+| —
+
+| xref:operate/platform.adoc[6.1]
+| {sp-04}, {sp-05}, {sp-19}
+| link:{gh-blob}/04-k8s-basics/docs/learning-notes.md[выводы 04], link:{gh-blob}/05-platform-gitops/docs/learning-notes.md[выводы 05], link:{gh-blob}/19-service-mesh/docs/architecture.md[устройство 19], link:{gh-blob}/19-service-mesh/docs/learning-notes.md[выводы 19]
+| link:{gh-blob}/docs/adr/0025-service-mesh-istio-ambient.md[0025], link:{gh-blob}/docs/adr/0026-resilience-mesh-or-code.md[0026]
+
+| xref:operate/helm.adoc[6.1.19]
+| —
+| link:{gh-blob}/platform/apps/values.yaml[`values.yaml`]
+| —
+
+| xref:operate/scaling.adoc[6.2]
+| {sp-12}, {sp-26}
+| link:{gh-blob}/12-scaling-operations/docs/architecture.md[устройство 12], link:{gh-blob}/12-scaling-operations/docs/learning-notes.md[выводы 12], link:{gh-blob}/26-knative/docs/architecture.md[устройство 26], link:{gh-blob}/26-knative/docs/learning-notes.md[выводы 26]
+| link:{gh-blob}/docs/adr/0002-autoscaling-keda-kafka-lag.md[0002], link:{gh-blob}/docs/adr/0003-no-loss-on-scaling-and-rollouts.md[0003], link:{gh-blob}/docs/adr/0008-connection-budget.md[0008], link:{gh-blob}/docs/adr/0036-knative-serverless.md[0036]
+
+| xref:operate/secrets-certs.adoc[6.3]
+| {sp-21}
+| link:{gh-blob}/21-supply-chain-secrets/docs/architecture.md[устройство 21], link:{gh-blob}/21-supply-chain-secrets/docs/learning-notes.md[выводы 21]
+| link:{gh-blob}/docs/adr/0030-secrets-openbao-external-secrets.md[0030]
+
+| xref:operate/backup-dr.adoc[6.4]
+| {sp-05}, {sp-16}, {sp-15}, {sp-21}, {sp-29}
+| link:{gh-blob}/29-backup-dr/docs/learning-notes.md[выводы 29]
+| link:{gh-blob}/docs/adr/0041-backup-seaweedfs-barman-plugin.md[0041]
+
+| xref:operate/finops.adoc[6.5]
+| {sp-12}, {sp-18}, {sp-26}
+| —
+| —
+
+| xref:deliver/observability.adoc[7.1]
+| {sp-11}, {sp-10}, {sp-20}
+| link:{gh-blob}/11-observability/docs/architecture.md[устройство 11], link:{gh-blob}/11-observability/docs/learning-notes.md[выводы 11]
+| —
+
+| xref:deliver/slo.adoc[7.2]
+| {sp-20}
+| link:{gh-blob}/20-progressive-delivery/docs/architecture.md[устройство 20], link:{gh-blob}/20-progressive-delivery/docs/learning-notes.md[выводы 20]
+| link:{gh-blob}/docs/adr/0028-slo-as-code-burn-rate.md[0028]
+
+| xref:deliver/developer-portal.adoc[7.3]
+| {sp-27}
+| link:{gh-blob}/27-backstage/docs/architecture.md[устройство 27], link:{gh-blob}/27-backstage/docs/learning-notes.md[выводы 27]
+| link:{gh-blob}/docs/adr/0037-backstage-portal.md[0037]
+
+| xref:support/incidents.adoc[8.1]
+| {sp-20}
+| link:{gh-blob}/docs/runbooks/README.md[`README.md`]
+| —
+
+| xref:support/postmortems.adoc[8.2]
+| —
+| link:{gh-tree}/docs/postmortems[`postmortems`]
+| —
+
+| xref:support/chaos.adoc[8.3]
+| {sp-15}, {sp-12}, {sp-24}
+| link:{gh-blob}/15-cdc-debezium/docs/learning-notes.md[выводы 15], link:{gh-blob}/24-chaos-engineering/docs/architecture.md[устройство 24], link:{gh-blob}/24-chaos-engineering/docs/learning-notes.md[выводы 24]
+| link:{gh-blob}/docs/adr/0034-chaos-mesh.md[0034]
+
+| xref:support/service-desk.adoc[8.4]
+| {sp-27}, {sp-25}
+| —
+| —
+
+| xref:improve/dora.adoc[9.1]
+| —
+| link:{gh-blob}/docs/metrics/scripts/dora.py[`dora.py`], link:{gh-blob}/docs/metrics/dora.md[`dora.md`]
+| —
+
+| xref:improve/tech-debt.adoc[9.2]
+| —
+| —
+| —
+
+| xref:improve/retrospectives.adoc[9.3]
+| —
+| link:{gh-tree}/docs/review[`review`]
+| —
+
+|===

@@ -30,14 +30,6 @@ Initiative (OCI), поэтому образ, собранный любым сп�
 работает у пользователей, — один и тот же.
 ====
 
-[TIP]
-.В {hephaestus}
-====
-{sp-03}: Dockerfile-файлы, конфигурация Jib и Buildpacks, образные тесты, сравнение —
-link:{gh-blob}/03-containers-ci/docs/learning-notes.md[`learning-notes.md`]. Как образ попадает в реестр из CI — в
-главе xref:transition/ci.adoc[5.1], подпись и проверка образа — в главе xref:transition/supply-chain.adoc[5.3].
-====
-
 [[img-anatomy]]
 == 5.2.1 Из чего состоит образ
 

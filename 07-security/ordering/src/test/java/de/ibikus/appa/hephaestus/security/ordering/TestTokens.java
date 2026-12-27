@@ -13,6 +13,8 @@ public final class TestTokens {
     public static final String ALICE = "a11ce000-0000-4000-8000-000000000001";
     public static final String CAROL = "ca201000-0000-4000-8000-000000000003";
 
+    public static final String ADMIN = "ad000000-0000-4000-8000-000000000004";
+
     private TestTokens() {}
 
     public static RequestPostProcessor user(String subject, String... roles) {
@@ -34,6 +36,6 @@ public final class TestTokens {
     }
 
     public static RequestPostProcessor admin() {
-        return user("ad000000-0000-4000-8000-000000000004", "admin");
+        return user(ADMIN, "admin");
     }
 }
