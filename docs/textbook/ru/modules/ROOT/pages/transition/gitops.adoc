@@ -1,6 +1,10 @@
 = 5.6 GitOps: Argo CD
 :description: Когда и зачем придумали Argo CD, какую работу он делает и из чего состоит; принципы GitOps, путь одного изменения, Synced и Healthy, опыты своими руками, единственная императивная установка, App-of-Apps на Helm-чарте с профилями, Argo CD управляет сам собой, волны и хуки, server-side diff и apply, ветка PR в CI, выпуск сменой тега, ловушки.
 
+.Ладья вернулась, где стоять должна
+[caption=""]
+image::5.6-ship-back-in-dock.jpg["Ладья снова стоит на своём месте в доке",420,pdfwidth=55%,align=center]
+
 *Argo CD* придумали в 2018 году в американской компании Intuit, которая делает программы для налогов и бухгалтерии. Работа у него
 одна: следить, чтобы в кластере Kubernetes работало ровно то, что записано в Git.
 
@@ -57,16 +61,6 @@ Argo зрелым. Сегодня это один из двух самых из�
 
 В {hephaestus} этот агент разворачивает всю платформу, а описание — каталог `platform/` и манифесты подпроектов в
 репозитории на GitHub.
-
-[TIP]
-.В {hephaestus}
-====
-{sp-05}: link:{gh-blob}/05-platform-gitops/docs/architecture.md[`architecture.md`],
-link:{gh-blob}/05-platform-gitops/docs/learning-notes.md[`learning-notes.md`]; платформа — link:{gh-tree}/platform[`platform/`].
-Об операторах и Gateway API, которые Argo CD здесь устанавливает, рассказывает глава xref:operate/platform.adoc[6.1], о
-секретах в GitOps — глава xref:operate/secrets-certs.adoc[6.3], о постепенной выкатке — глава
-xref:transition/rollout-strategies.adoc[5.7].
-====
 
 [[go-pull]]
 == 5.6.1 Вытягивание вместо заталкивания
@@ -418,6 +412,12 @@ include::example$repo/.github/workflows/05-platform-gitops.yml[lines=59..63]
 `smoke.sh` ждёт, пока *все* приложения станут `Synced` и `Healthy`, и проверяет, что Gateway отдаёт Argo CD, Grafana и
 API каталога. Перед ним задача `render` прогоняет `helm template` для нескольких профилей: опечатка в шаблоне
 обнаруживается за секунды, а не после долгого подъёма кластера.
+
+Полную платформу поднимает workflow {sp-12}: семнадцать приложений, все `Synced` и `Healthy`. В поле Target Revision у
+приложений репозитория стоит хеш коммита, который проверяет этот прогон.
+
+.Платформа в Argo CD, первая страница из двух (https://github.com/cucumber405d/hephaestus/actions/runs/52173264619[прогон CI])
+image::evidence/argocd-applications-1.png["Argo CD: приложения argocd, cnpg, envoy-gateway, kafka, keda и другие, все Healthy и Synced",900,pdfwidth=80%,align=center]
 
 [[go-release]]
 == 5.6.12 Выпуск — это коммит

@@ -122,6 +122,13 @@ jobs:
       - name: The portal on kind
         run: 27-backstage/scripts/e2e.sh
 
+      - name: "Evidence: the portal"
+        continue-on-error: true
+        uses: ./.github/actions/evidence
+        with:
+          script: portal
+          artifact: evidence-27
+
       # 28: the same checks as Gherkin scenarios
       - uses: actions/setup-java@v5
         with:

@@ -3,8 +3,11 @@ package de.ibikus.appa.hephaestus.security.ordering.application.service;
 import de.ibikus.appa.hephaestus.security.ordering.application.port.in.AvailabilityQuery;
 import de.ibikus.appa.hephaestus.security.ordering.application.port.in.OrderQuery;
 import de.ibikus.appa.hephaestus.security.ordering.application.port.in.PlaceOrderUseCase;
+import de.ibikus.appa.hephaestus.security.ordering.application.port.out.AuditTrail;
 import de.ibikus.appa.hephaestus.security.ordering.application.port.out.InventoryPort;
 import de.ibikus.appa.hephaestus.security.ordering.application.port.out.OrderRepository;
+import de.ibikus.appa.hephaestus.security.ordering.domain.AuditEntry;
+import de.ibikus.appa.hephaestus.security.ordering.domain.AuditEntry.Action;
 import de.ibikus.appa.hephaestus.security.ordering.domain.Order;
 import de.ibikus.appa.hephaestus.security.ordering.domain.OrderLine;
 import de.ibikus.appa.hephaestus.security.ordering.domain.OrderNotFoundException;
@@ -25,11 +28,13 @@ public class OrderService implements PlaceOrderUseCase, OrderQuery, Availability
 
     private final InventoryPort inventory;
     private final OrderRepository orders;
+    private final AuditTrail audit;
     private final Clock clock;
 
-    public OrderService(InventoryPort inventory, OrderRepository orders, Clock clock) {
+    public OrderService(InventoryPort inventory, OrderRepository orders, AuditTrail audit, Clock clock) {
         this.inventory = inventory;
         this.orders = orders;
+        this.audit = audit;
         this.clock = clock;
     }
 
@@ -61,7 +66,8 @@ public class OrderService implements PlaceOrderUseCase, OrderQuery, Availability
         var reservationId = inventory.reserve(orderId, normalized);
         var order = new Order(orderId, customerId, OrderStatus.CONFIRMED, normalized, reservationId, clock.instant());
         // A concurrent repeat may have stored it first: then that order is the answer
-        return ownedBy(customerId, orders.insertOrGet(order));
+        var entry = new AuditEntry(order.createdAt(), customerId, Action.ORDER_PLACED, orderId);
+        return ownedBy(customerId, orders.insertOrGet(order, entry));
     }
 
     /**
@@ -91,11 +97,15 @@ public class OrderService implements PlaceOrderUseCase, OrderQuery, Availability
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public Order get(UUID id, Requester requester) {
-        return orders.findById(id)
+        var order = orders.findById(id)
                 .filter(requester::mayRead)
                 .orElseThrow(() -> new OrderNotFoundException("Order " + id + " not found"));
+        if (!order.customerId().equals(requester.subject())) {
+            audit.append(new AuditEntry(clock.instant(), requester.subject(), Action.FOREIGN_ORDER_READ, id));
+        }
+        return order;
     }
 
     @Override

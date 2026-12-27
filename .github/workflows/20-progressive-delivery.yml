@@ -159,6 +159,19 @@ jobs:
       - name: Progressive delivery end to end
         run: 20-progressive-delivery/scripts/e2e.sh
 
+      - name: Prometheus for the pictures
+        continue-on-error: true
+        run: |
+          nohup kubectl -n monitoring port-forward svc/kube-prometheus-stack-prometheus 9090:9090 >/dev/null 2>&1 &
+          sleep 5
+
+      - name: "Evidence: the releases in Prometheus"
+        continue-on-error: true
+        uses: ./.github/actions/evidence
+        with:
+          script: canary
+          artifact: evidence-20
+
       - uses: ./.github/actions/maven-cache
         with:
           subproject: 28-bdd-e2e

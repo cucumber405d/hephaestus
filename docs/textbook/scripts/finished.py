@@ -2,7 +2,8 @@
 """The book speaks to its reader, not about the work on the book.
 
 Every chapter is held against every kind of working note: a gap ("not yet"), who decided or wrote it, the diary of our
-mistakes, dates and pull requests of this repository, working files, reports of a check. One hit fails the build.
+mistakes, dates and pull requests of this repository, working files, hints and boxes with lists of files (their place
+is the appendix, reference/code.adoc), reports of a check. One hit fails the build.
 
   finished.py [pages directory]   prints the matrix chapter x kind and every hit; exit code 1 if there is one
 """
@@ -18,10 +19,13 @@ KINDS = {
              r"ревью (?:это )?(?:нашло|опровергло)|первый прогон|сначала показалось|учени[ея] \d+ нашло|мы наступили",
     "dates": r"\b\d{1,2} (?:ноября|декабря) 2026|\bPR #\d|на момент (?:перевода|решения)|волн\w+ (?:подпроектов|исправлений)",
     "kitchen": r"docs/superpowers|claude\.md|docs/follow-ups\.md",
+    "hint": r"^\[TIP\]|^\.В \{hephaestus\}|^\.Есть в \{hephaestus\}|что добавить в|почему этого нет в \{|следующий шаг, в \{|"
+            r"названы?\s+честно|записан\w* честно|записаны, но не сделаны|для собеседования полезно|нужна учебнику",
     "report": r"при проверке вышло|вывод ниже настоящий|проверено мной|это сверено",
 }
 # Places where the words belong to the subject itself: (page, kind) -> why
 ALLOWED = {
+    ("intro/index.adoc", "people"): "the poem that opens the book is signed by its two authors",
     ("intro/author.adoc", "people"): "the page about the author names him and the tools",
     ("intro/this-book.adoc", "people"): "the page on how the book is made says the same in one sentence",
     ("improve/tech-debt.adoc", "kitchen"): "the list of postponed work is the example of the chapter",

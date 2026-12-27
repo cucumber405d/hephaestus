@@ -1,6 +1,10 @@
 = 5.1 CI на GitHub Actions: workflow, кэши, матрицы, composite actions
 :description: Как устроен CI Hephaestus на GitHub Actions: workflow на подпроект с фильтрами путей, переиспользуемые workflow, граф задач и матрицы, кэш Maven по подпроектам и история с HTTP 429, composite actions, минимальные права токена и сторожевые проверки.
 
+.Сам молот бьёт по сотне мелких штук
+[caption=""]
+image::5.1-self-striking-hammer.jpg["Механический молот сам бьёт по кругу из множества мелких деталей",420,pdfwidth=55%,align=center]
+
 Пятеро программистов две недели пишут каждый своё. В пятницу решают собрать всё вместе. Не собирается. Выходные уходят
 на то, чтобы понять, чья правка мешает чьей. Это состояние получило имя «ад слияний», и когда-то его считали
 неизбежным.
@@ -23,15 +27,6 @@ xref:transition/rollout-strategies.adoc[5.7].
 В {hephaestus} CI работает на GitHub Actions. У каждого подпроекта свой workflow, а общие шаги вынесены в
 переиспользуемые workflow и собственные composite actions. Глава разбирает их устройство и ошибки, на которых оно
 выросло.
-
-[TIP]
-.В {hephaestus}
-====
-Все файлы — в link:{gh-tree}/.github[`.github/`]. Порядок задач, права и публикация образа подробно описаны в
-{sp-03} (link:{gh-blob}/03-containers-ci/docs/learning-notes.md[`learning-notes.md`], раздел «CI и GHCR»), ответы
-на вопросы по ходу работы — в link:{gh-blob}/docs/textbook/questions.md[`questions.md`], раздел «GitHub Actions».
-Сами образы — тема главы xref:transition/images.adoc[5.2].
-====
 
 [[ci-terms]]
 == 5.1.1 Словарь GitHub Actions

@@ -15,6 +15,8 @@ on:
       - ".github/workflows/build-subproject.yml"
       - ".github/workflows/publish-image.yml"
       - "28-bdd-e2e/**"
+      - "docs/evidence/scripts/**"
+      - ".github/actions/evidence/**"
       - ".github/workflows/11-observability.yml"
   pull_request:
     paths:
@@ -28,6 +30,8 @@ on:
       - ".github/workflows/build-subproject.yml"
       - ".github/workflows/publish-image.yml"
       - "28-bdd-e2e/**"
+      - "docs/evidence/scripts/**"
+      - ".github/actions/evidence/**"
       - ".github/workflows/11-observability.yml"
   workflow_dispatch:
 
@@ -83,6 +87,21 @@ jobs:
           name: bdd-report-11
           path: 28-bdd-e2e/target/cucumber/
           if-no-files-found: ignore
+
+      # Evidence: three minutes of customers on the same stack, then pictures of Grafana with commit and run in the footer
+      - name: Customers for the pictures
+        continue-on-error: true
+        run: docs/evidence/scripts/traffic.sh 180
+
+      - name: The last metrics and spans arrive
+        run: sleep 15
+
+      - name: "Evidence: Grafana"
+        continue-on-error: true
+        uses: ./.github/actions/evidence
+        with:
+          script: saga
+          artifact: evidence-11
 
       - name: Stop the stack
         if: always()

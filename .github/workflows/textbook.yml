@@ -9,6 +9,8 @@ on:
     branches: [main]
     paths:
       - "docs/textbook/**"
+      # pictures of the running system in the chapters
+      - "docs/evidence/**"
       # subprojects the chapters include code from (ext.collector in docs/textbook/ru/antora.yml)
       - "pom.xml"
       - "renovate.json"
@@ -69,6 +71,8 @@ on:
   pull_request:
     paths:
       - "docs/textbook/**"
+      # pictures of the running system in the chapters
+      - "docs/evidence/**"
       - "pom.xml"
       - "renovate.json"
       - "platform/**"

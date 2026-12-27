@@ -62,7 +62,7 @@ PY
 # The book speaks to its reader, not about our work on it: every chapter is held against every kind of working note
 python3 docs/textbook/scripts/finished.py
 notes=("Этого пока нет." "Так вышло по решению Dmitry." "Это нашло ревью, а ревью нашло многое." "Порт занят с 7 декабря 2026 года."
-       "Планы лежат в docs/superpowers." "При проверке вышло девять.")
+       "Планы лежат в docs/superpowers." "При проверке вышло девять." ".В {hephaestus}")
 for note in "${notes[@]}"; do
     rm -rf "$work/pages"; mkdir -p "$work/pages"
     printf '= 1.1 Глава\n\n%s\n' "$note" > "$work/pages/chapter.adoc"

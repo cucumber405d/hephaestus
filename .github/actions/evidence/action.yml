@@ -1,0 +1,30 @@
+# Pictures of the running system (docs/evidence/README.md), taken by the job that has just tested it.
+# Call it with "continue-on-error: true": a picture that fails must not turn a green test red.
+name: evidence
+description: Photograph the running system with one of docs/evidence/scripts and keep the pictures as an artifact
+inputs:
+  script:
+    description: Script in docs/evidence/scripts without .mjs
+    required: true
+  artifact:
+    description: Name of the artifact
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        SCRIPT: ${{ inputs.script }}
+        # on a pull request GITHUB_SHA is a temporary merge commit
+        EVIDENCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+      run: |
+        npm ci --prefix docs/evidence/scripts --no-audit --no-fund
+        node "docs/evidence/scripts/$SCRIPT.mjs" "evidence/$SCRIPT"
+
+    # Also after a failure: the picture of what went wrong is the quickest explanation
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: ${{ inputs.artifact }}
+        path: evidence/${{ inputs.script }}/
+        if-no-files-found: ignore

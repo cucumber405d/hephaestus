@@ -1,6 +1,10 @@
 = 6.1 Платформа: Kubernetes, Gateway API, service mesh
 :description: Как сервисы Hephaestus живут в Kubernetes: объекты и связи, пробы, ресурсы и JVM, корректное завершение, миграция как Job, безопасность пода, Kustomize, общий кластер kind, операторы, Gateway API на входе и Istio Ambient внутри — mTLS, авторизация L4 и L7, маршруты и выброс больных подов.
 
+.Гефест построил дом в три этажа
+[caption=""]
+image::6.1-three-storey-house.jpg["Каменный дом в три этажа, на каждом горят огни и работают люди",420,pdfwidth=55%,align=center]
+
 *Kubernetes* появился в 2014 году. Его открыла миру компания Google, и работа у него такая: держать запущенными
 программы, которых много, на серверах, которых тоже много.
 
@@ -39,18 +43,6 @@ xref:transition/gitops.adoc[5.6]). Вы описываете xref:intro/key-idea
 ====
 Kubernetes весь построен на xref:intro/key-ideas.adoc#idea-desired[*желаемом состоянии*] и xref:intro/key-ideas.adoc#idea-reconcile[*цикле сверки*]: вы записываете, что
 должно быть, а контроллеры без конца приводят к этому кластер. Эти же две идеи повторяются в GitOps, операторах и Crossplane.
-====
-
-[TIP]
-.В {hephaestus}
-====
-{sp-04}: link:{gh-blob}/04-k8s-basics/docs/learning-notes.md[`learning-notes.md`]; {sp-05}:
-link:{gh-blob}/05-platform-gitops/docs/learning-notes.md[`learning-notes.md`]; {sp-19}:
-link:{gh-blob}/19-service-mesh/docs/architecture.md[`architecture.md`],
-link:{gh-blob}/19-service-mesh/docs/learning-notes.md[`learning-notes.md`],
-link:{gh-blob}/docs/adr/0025-service-mesh-istio-ambient.md[ADR-0025],
-link:{gh-blob}/docs/adr/0026-resilience-mesh-or-code.md[ADR-0026]. Масштабирование — глава
-xref:operate/scaling.adoc[6.2].
 ====
 
 [[pl-objects]]
@@ -329,10 +321,12 @@ include::example$19/k8s/mesh/enrol.yaml[]
 Приложения о mesh не знают: тот же образ, тот же `http://inventory`, никаких сертификатов в коде. Цена ambient ниже,
 чем у sidecar: нет прокси в каждом поде, нет перезапуска подов при обновлении прокси.
 
-Две ловушки включения:
+Что бывает при включении:
 
-* *Сначала метка namespace, потом поды.* Под, стартовавший до включения, остаётся вне mesh до перезапуска. Поэтому
-  `enrol.yaml` стоит в волне −1, а сквозной тест (E2E) проверяет у каждого пода аннотацию перенаправления.
+* *Поды входят в mesh на ходу, без перезапуска.* Новые соединения ztunnel перехватывает сразу после метки. А открытые
+  раньше повисают: клиент с пулом увидит таймауты, пока не откроет соединения заново. Поэтому `enrol.yaml` стоит в волне −1,
+  до подов, а на работающей системе метку вешают в тихий час. Сквозной тест (E2E) проверяет у каждого пода аннотацию
+  перенаправления.
 * *Job миграции в ambient завершается как обычно*, потому что прокси живёт вне пода. В режиме sidecar Job не завершался
   из-за работающего прокси, пока Istio 1.27 не начал по умолчанию запускать sidecar как особый init-контейнер.
 

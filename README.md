@@ -53,6 +53,22 @@ Shared domain: "Hephaestus' Workshop" (orders, inventory, forge, payment, delive
 - Безопасность: [модель угроз](docs/security/threat-model.md), [ASVS 5.0, уровень 1](docs/security/asvs-l1.md)
 - Дальше: [docs/follow-ups.md](docs/follow-ups.md)
 
+## Доказательства
+
+Экраны работающей системы снимает GitHub Actions во время сквозного теста. Под каждым снимком — коммит, время и ссылка на
+прогон, а все снимки и способ их повторить собраны в [docs/evidence](docs/evidence/README.md).
+
+**EN.** The running system, photographed by GitHub Actions during the end-to-end tests; every picture carries its commit, time
+and run.
+
+| Один заказ через четыре сервиса и Kafka | Распродажа: подов становится больше |
+|---|---|
+| [![Трасса заказа в Tempo](docs/evidence/saga-trace.png)](docs/evidence/saga-trace.png) | [![Масштабирование под нагрузкой в Grafana](docs/evidence/peak-scaling.png)](docs/evidence/peak-scaling.png) |
+
+| 17 приложений в Argo CD, всё из Git | Canary: хороший и плохой выпуск |
+|---|---|
+| [![Приложения в Argo CD](docs/evidence/argocd-applications-1.png)](docs/evidence/argocd-applications-1.png) | [![Запросы по версиям в Prometheus](docs/evidence/canary-requests.png)](docs/evidence/canary-requests.png) |
+
 ## License
 
 [Apache License 2.0](LICENSE)

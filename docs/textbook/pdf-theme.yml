@@ -90,3 +90,10 @@ role:
   tagline:
     font-size: 15
     font-color: '#555555'
+# The caption stands under its picture: centred for the drawings, left for the diagrams
+image:
+  caption-align: inherit
+# The names under the poem that opens the book: readable, the default is pale and tiny
+verse:
+  cite-font-size: 10
+  cite-font-color: '#555555'

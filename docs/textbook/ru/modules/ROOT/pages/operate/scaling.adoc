@@ -1,6 +1,10 @@
 = 6.2 Масштабирование: HPA, KEDA, serverless (Knative)
 :description: Как сервисы Hephaestus растут под нагрузкой и не теряют заказы: HPA по CPU и KEDA по лагу Kafka, партиции как решение о ёмкости, фантомный лаг, бюджет соединений, квота против PDB, ребалансировки, сверка вместо метрики, Knative с масштабом до нуля, холодный старт и ревизии.
 
+.Пришла толпа — зажёг сто горнов враз
+[caption=""]
+image::6.2-crowd-hundred-furnaces.jpg["Перед толпой разом загорается длинный ряд горнов",420,pdfwidth=55%,align=center]
+
 Перед праздниками в магазине открывают вторую кассу, а в понедельник утром её закрывают. Никто не держит двенадцать
 кассиров круглый год ради одного декабря. С серверами долго делали именно это: покупали с запасом на худший день, и
 триста шестьдесят дней в году они грели воздух.
@@ -17,20 +21,6 @@
 Kubernetes умеет это автоматически: *автомасштабировщик* (*_autoscaler_*) следит за сигналом нагрузки и меняет
 желаемое число реплик; дальше работает обычный xref:intro/key-ideas.adoc#idea-reconcile[цикл сверки]. Глава отвечает на два вопроса: *какой* сигнал выбрать и что ещё сломается, когда реплик станет больше. Опыт
 {sp-12}: ломается не сам сервис, а всё вокруг — база, квоты, правила выселения, Argo CD.
-
-[TIP]
-.В {hephaestus}
-====
-{sp-12}: link:{gh-blob}/12-scaling-operations/docs/architecture.md[`architecture.md`], выводы —
-link:{gh-blob}/12-scaling-operations/docs/learning-notes.md[`learning-notes.md`], решения —
-link:{gh-blob}/docs/adr/0002-autoscaling-keda-kafka-lag.md[ADR-0002],
-link:{gh-blob}/docs/adr/0003-no-loss-on-scaling-and-rollouts.md[ADR-0003],
-link:{gh-blob}/docs/adr/0008-connection-budget.md[ADR-0008]. Knative — {sp-26}:
-link:{gh-blob}/26-knative/docs/architecture.md[`architecture.md`],
-link:{gh-blob}/26-knative/docs/learning-notes.md[`learning-notes.md`],
-link:{gh-blob}/docs/adr/0036-knative-serverless.md[ADR-0036]. Как быстрый старт ускоряет реакцию на нагрузку —
-глава xref:build/fast-startup.adoc#fs-k8s[4.7.7].
-====
 
 [[sc2-signal]]
 == 6.2.1 Сигнал: CPU или очередь
@@ -196,6 +186,12 @@ xref:transition/gitops.adoc#go-waves[5.6.9]), а в волне 3 лежал ка
 
 Статическое членство (`group.instance.id`) не используется. Оно помогает при перезапуске того же пода, но мешает
 уменьшать число реплик: партиции ушедшего пода ждут истечения сессии.
+
+На графиках видны две волны заказов, до 480 в минуту. Ordering вырастает с одного пода до пяти, вслед за очередью подтягиваются
+остальные сервисы. Линии принятых и завершённых заказов почти совпадают: система успевает.
+
+.Распродажа, Grafana (https://github.com/cucumber405d/hephaestus/actions/runs/52173264619[прогон CI])
+image::evidence/peak-scaling.png["Дашборд Grafana: число подов по сервисам, отставание в Kafka, принятые и завершённые заказы, задержка",900,pdfwidth=95%,align=center]
 
 [[sc2-reconcile]]
 == 6.2.9 Сверка вместо метрики
