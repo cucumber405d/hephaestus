@@ -3,7 +3,7 @@
 :description: Все термины книги с английским оригиналом и разделом, где дано определение.
 
 Как термин называется по-русски, как в оригинале и в каком разделе он объяснён. Если разделов несколько, первым
-стоит тот, что раньше в книге. Терминов в указателе: 556. Его собирает скрипт из текста глав, поэтому он не
+стоит тот, что раньше в книге. Терминов в указателе: 557. Его собирает скрипт из текста глав, поэтому он не
 отстаёт от книги.
 
 .А
@@ -463,6 +463,7 @@
 | Сжатие контекста | Context Compression, Summarization | xref:design/patterns.adoc[2.8.11.1]
 | Сигнал | signal | xref:build/reliability.adoc#rel-temporal-messages[4.4.13]
 | Синхронное взаимодействие | synchronous communication | xref:build/service-communication.adoc#comm-what[4.3.1]
+| Синхронными | in-sync replicas | xref:build/kafka.adoc#kafka-replicas[4.3.12.3]
 | Сквозной тест | end-to-end test | xref:build/testing.adoc#test-levels[4.8.1.1]
 | Скорость сжигания бюджета | burn rate | xref:deliver/slo.adoc#slo-burnrate[7.2.4]
 | Слабые журналы и мониторинг | ineffective logging & monitoring | xref:design/owasp-cloud-native.adoc#cnas-10[2.10.11]

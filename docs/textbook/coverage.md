@@ -63,7 +63,7 @@
 # Описания инструментов
 
 Замер того же дня: ни в одном разделе, названном по инструменту, нет схемы, а у многих нет и своего раздела. Образец нового
-описания — Argo CD, глава 5.6. Что в нём есть:
+описания — Argo CD, глава 5.6; по нему же сделана Kafka, глава 4.3.12. Что в нём есть:
 
 0. *Рассказ, около половины страницы, первым на странице.* Первая фраза: в каком году, где и для какой работы придумали. Дальше
    своими словами: какая была беда, почему прежнего не хватало, что изменилось для программиста на Java, который с этим ещё не
@@ -79,7 +79,7 @@
 
 | Очередь | Инструменты |
 |---|---|
-| 1. На них держится платформа | Kafka и Strimzi, Helm и Kustomize, Istio, Keycloak, CloudNativePG |
+| 1. На них держится платформа | Helm и Kustomize, Istio, Keycloak, CloudNativePG (Kafka готова) |
 | 2. Наблюдаемость и выкатка | OpenTelemetry, Prometheus, Grafana с Loki и Tempo, Argo Rollouts, KEDA |
 | 3. Безопасность и поставка | OpenBao и External Secrets, cert-manager, Kyverno, Cosign и Trivy, GitHub Actions |
 | 4. Процессы и данные | Temporal, Debezium, Flyway, Valkey, Resilience4j, Testcontainers, Pact |
