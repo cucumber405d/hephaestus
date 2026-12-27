@@ -25,6 +25,7 @@ KINDS = {
 }
 # Places where the words belong to the subject itself: (page, kind) -> why
 ALLOWED = {
+    ("intro/index.adoc", "people"): "the poem that opens the book is signed by its two authors",
     ("intro/author.adoc", "people"): "the page about the author names him and the tools",
     ("intro/this-book.adoc", "people"): "the page on how the book is made says the same in one sentence",
     ("improve/tech-debt.adoc", "kitchen"): "the list of postponed work is the example of the chapter",

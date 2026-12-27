@@ -21,7 +21,10 @@ runs:
         npm ci --prefix docs/evidence/scripts --no-audit --no-fund
         node "docs/evidence/scripts/$SCRIPT.mjs" "evidence/$SCRIPT"
 
+    # Also after a failure: the picture of what went wrong is the quickest explanation
     - uses: actions/upload-artifact@v4
+      if: always()
       with:
         name: ${{ inputs.artifact }}
         path: evidence/${{ inputs.script }}/
+        if-no-files-found: ignore

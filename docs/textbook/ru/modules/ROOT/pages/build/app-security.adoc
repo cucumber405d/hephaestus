@@ -1,6 +1,10 @@
 = 4.6 Безопасность приложения: OAuth2, Keycloak, BFF
 :description: Как в Hephaestus устроены вход и права: OAuth2 и OpenID Connect с Keycloak, вход Authorization Code с PKCE через шлюз-BFF, CSRF, проверка JWT в сервисах (подпись, iss, aud), роли и владение, токен сервиса, таймауты к Keycloak и сетевые политики подпроекта 07.
 
+.И Цербер нюхает жетон в руке
+[caption=""]
+image::4.6-cerberus-sniffs-token.jpg["Трёхголовый Цербер обнюхивает жетон, который ему протягивает рука",420,pdfwidth=65%,align=center]
+
 Раньше каждая программа сама спрашивала пароль и сама его хранила. У сотрудника набиралось двенадцать паролей, на деле
 один и тот же, и утечка в самой слабой программе открывала все остальные. А если сайту нужны были ваши контакты из
 почты, он просил — пароль от почты. И люди давали.
@@ -174,6 +178,11 @@ include::example$07/keycloak/hephaestus-realm.json[lines=67..97]
 ----
 include::example$07/gateway/src/test/java/de/ibikus/appa/hephaestus/security/gateway/GatewayBffIT.java[lines=127..152]
 ----
+
+Шаг «форма входа» глазами покупательницы: магазин отправил браузер в Keycloak, пароль магазин не увидит.
+
+.Вход в мастерскую, Keycloak (https://github.com/cucumber405d/hephaestus/actions/runs/52173264690[прогон CI])
+image::evidence/login-keycloak.png["Форма входа Keycloak «Hephaestus workshop» с именем alice",900,pdfwidth=75%,align=center]
 
 [[sec-csrf]]
 == 4.6.5 CSRF

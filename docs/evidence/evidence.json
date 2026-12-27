@@ -1,0 +1,51 @@
+[
+  {
+    "file": "login-keycloak.png",
+    "title": "07-security: the shop sends the browser to Keycloak (Authorization Code with PKCE)",
+    "commit": "9db59017",
+    "taken": "2026-12-27 21:26 UTC",
+    "run": "https://github.com/cucumber405d/hephaestus/actions/runs/52173264690"
+  },
+  {
+    "file": "saga-dashboard.png",
+    "title": "11-observability: the order saga under load, Grafana",
+    "commit": "9db59017",
+    "taken": "2026-12-27 21:40 UTC",
+    "run": "https://github.com/cucumber405d/hephaestus/actions/runs/52173264728"
+  },
+  {
+    "file": "saga-trace.png",
+    "title": "11-observability: one order through four services and Kafka, Tempo",
+    "commit": "9db59017",
+    "taken": "2026-12-27 21:40 UTC",
+    "run": "https://github.com/cucumber405d/hephaestus/actions/runs/52173264728"
+  },
+  {
+    "file": "argocd-applications-1.png",
+    "title": "Argo CD: 17 Applications of the platform, everything from Git",
+    "commit": "9db59017",
+    "taken": "2026-12-27 21:30 UTC",
+    "run": "https://github.com/cucumber405d/hephaestus/actions/runs/52173264619"
+  },
+  {
+    "file": "argocd-applications-2.png",
+    "title": "Argo CD: 17 Applications of the platform, everything from Git",
+    "commit": "9db59017",
+    "taken": "2026-12-27 21:30 UTC",
+    "run": "https://github.com/cucumber405d/hephaestus/actions/runs/52173264619"
+  },
+  {
+    "file": "peak-scaling.png",
+    "title": "12-scaling-operations: a peak sale, KEDA adds pods and takes them away, Grafana",
+    "commit": "9db59017",
+    "taken": "2026-12-27 21:42 UTC",
+    "run": "https://github.com/cucumber405d/hephaestus/actions/runs/52173264619"
+  },
+  {
+    "file": "canary-requests.png",
+    "title": "20-progressive-delivery: a good and a bad release, requests by version and answer, Prometheus",
+    "commit": "9db59017",
+    "taken": "2026-12-27 21:51 UTC",
+    "run": "https://github.com/cucumber405d/hephaestus/actions/runs/52173264685"
+  }
+]
